@@ -110,8 +110,11 @@ static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int s
         float l_left = side ? e->lid_in : e->lid_out;   // left edge of this eye
         float l_right = side ? e->lid_out : e->lid_in;
         int yl = y1 + (int)(l_left * h), yr = y1 + (int)(l_right * h);
-        draw_tri(layer, x1 - g, y1 - gy, x2 + g, y1 - gy, x2 + g, yr);
-        draw_tri(layer, x1 - g, y1 - gy, x2 + g, yr, x1 - g, yl);
+        // A rectangle down to the higher corner, overlapping one triangle for
+        // the slope: no seam along a shared diagonal (B-028)
+        int ytop = yl < yr ? yl : yr;
+        draw_rect(layer, s_lid_color, LV_OPA_COVER, 0, x1 - g, y1 - gy, x2 + g, ytop + 2);
+        if (yl != yr) draw_tri(layer, x1 - g, ytop, x2 + g, ytop, yl > yr ? x1 - g : x2 + g, yl > yr ? yl : yr);
     }
     // Lower lid (happy): an oval in the background colour pushing up from
     // below, ending just under the glow so it never leaves the visor

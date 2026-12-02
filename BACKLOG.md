@@ -4,9 +4,6 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-025 – Visir-ansiktet får svarta fläckar vid vissa känslor (Låg) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
-Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos), som ritar som prylen. Ögonlocken ritas svarta. På Glöd och Bärnsten smälter de in i den svarta bakgrunden, men på Visir syns de som svarta fläckar på den gröna visiren (glad, ledsen, arg, nyfiken, tänker, sömnig). Rättning: rita ögonlocken i visirens färg och klipp dem till visiren.
-
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
@@ -25,13 +22,11 @@ Förslag:
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord? Ägaren 2026-12-02: ett ord som Espressif tränar kan vi inte göra själva. Alternativ att utreda: ett färdigt engelskt ord, eller ett öppet system där vi tränar ett svenskt ord själva (troligen för tungt för C6, kanske möjligt på ESP-Mosaico).
 
-### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
-- Beslut 2026-12-02: alla fyra riktningar.
+### F-026 – Ondskefullt ansikte (Låg) – väntar på godkänd skiss
+Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
 
-### F-024 – Visa eller dölja texten på skärmen (Låg) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
-- Beslut 2026-12-02: kort tryck på skärmen och ett val i menyn.
+### F-027 – Retroansikte med stora pixlar (Låg) – väntar på godkänd skiss
+Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
@@ -59,6 +54,27 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### B-028 – Tunna sneda streck över ögonen när ögonlocken är halvstängda (Medel)
+Rapporterat av ägaren med foto 2026-12-02. Ögonlocken ritades som två trianglar, och där de möts skymtade ögats glöd fram som en tunn linje (syns vid sömnig, arg, ledsen, nyfiken och tänker).
+- Klar 2026-12-02: ögonlocket ritas som en rektangel plus en enda triangel för lutningen, så att det inte blir någon skarv. Byggd och publicerad, inte provad på prylen än.
+
+### B-025 – Visir-ansiktet får svarta fläckar vid vissa känslor (Låg)
+Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos), som ritar som prylen. Ögonlocken ritas svarta. På Glöd och Bärnsten smälter de in i den svarta bakgrunden, men på Visir syns de som svarta fläckar på den gröna visiren (glad, ledsen, arg, nyfiken, tänker, sömnig). Rättning: rita ögonlocken i visirens färg och klipp dem till visiren.
+
+- Klar 2026-12-02: ögonlocken ritas i visirens färg och håller sig inom visiren. Byggd och publicerad, inte provad på prylen än.
+
+### F-024 – Visa eller dölja texten på skärmen (Låg)
+Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
+- Beslut 2026-12-02: kort tryck på skärmen och ett val i menyn.
+
+- Klar 2026-12-02: kort tryck på ansiktet eller "Text: visas/dold" i menyn. Fel och instruktioner visas i 8 s även när texten är dold. Byggd och publicerad, inte provad på prylen än.
+
+### F-023 – Skärmen vrider sig efter hur prylen står (Medel)
+Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
+- Beslut 2026-12-02: alla fyra riktningar.
+
+- Klar 2026-12-02: skärmen vrids när prylen stått still 0,7 s i ny riktning, inte när den ligger platt. Menyn har "Vrid skärmen: på/av" och "Kalibrera vridning" (håll upprätt, vrid sedan ett kvarts varv medsols), eftersom sensorns montering inte kan kontrolleras härifrån. Byggd och publicerad, inte provad på prylen än.
+
 ### D-016 – Ansiktets design: egen originalfigur (Medel) – före F-009
 EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen originaldesign i samma minimalistiska anda (t.ex. två lysande ögonformer), inte en kopia av EVE:s ögon, namn eller utseende. Ta fram 2–3 skisser som användaren väljer bland.
 
@@ -72,7 +88,7 @@ Rapporterat av ägaren 2026-12-02 under körningen av B-021. Skärmens typsnitt 
 Rapporterat av ägaren 2026-12-02. Testtonen sprakar, och det gör även pipet från Volym + och Volym − i menyn. Claudes röst och den egna inspelningen sprakar inte, men inspelningen är väldigt låg.
 Slutsats: alla pipljud kommer från samma funktion (`audio_beep`), som körs i skärmens tråd och skapar tonen medan den spelas. Högtalaren och uppspelningen av strömmat ljud fungerar. Inspelningen är låg för att mikrofonförstärkningen (30 dB) är lägre än i Waveshares testprogram (max, cirka 37,5 dB), och för att inspelningen spelas upp utan förstärkning.
 Rättning: skapa pipljud i ett eget ljudflöde (fasräknare, mjuk start och slut, lägre nivå), höj mikrofonförstärkningen och normalisera uppspelningen i ljudtestet. Kommer ut via OTA.
-- Klar 2026-12-02: pipljud skapas färdigt i ett eget ljudflöde och spelas i ett svep, på lägre nivå (cirka −21 dBFS) och med mjuk start och slut. Mikrofonförstärkningen är höjd till 36 dB. Ljudtestet normaliserar inspelningen före uppspelning. Högtalaren stängs inte av av ett pip mitt i tal. Provad av ägaren 2026-12-02: pipljuden sprakar inte längre. Därmed fungerar även trådlös uppdatering (F-006) i praktiken. Uppföljning samma dag på ägarens begäran: inspelningen höjs nu efter medelnivå (cirka −16 dBFS, högst 24 dB) med mjuk begränsare, så att den hamnar i nivå med ElevenLabs röst. Inte provad på prylen än.
+- Klar 2026-12-02: pipljud skapas färdigt i ett eget ljudflöde och spelas i ett svep, på lägre nivå (cirka −21 dBFS) och med mjuk start och slut. Mikrofonförstärkningen är höjd till 36 dB. Ljudtestet normaliserar inspelningen före uppspelning. Högtalaren stängs inte av av ett pip mitt i tal. Provad av ägaren 2026-12-02: pipljuden sprakar inte längre. Därmed fungerar även trådlös uppdatering (F-006) i praktiken. Uppföljningar samma dag på ägarens begäran: inspelningen höjs efter medelnivå med mjuk begränsare (cirka −12 dBFS, högst 28 dB). De första 60 ms tas bort, och DC-filter samt mjuk in- och uttoning tar bort klicket i början. Den sista delen är byggd och publicerad men inte provad på prylen än.
 
 ### F-008 – Röstkedja: håll in knappen och prata (Hög) – bygger på F-005, F-007
 Håll knapp → ljud strömmas till Workern medan du pratar → tal-till-text (svenska) → Claude (kort, talvänligt svar på svenska) → text-till-tal strömmas tillbaka och spelas upp direkt. Skärmen visar lyssnar/tänker/pratar. Samtalet minns de senaste replikerna en stund. Minnesbudget: en TLS-anslutning åt gången, ljud i små ringbuffertar.
@@ -136,14 +152,10 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Prioriterat för: att prylen ska kännas färdig att använda.
 
-- **A** – stark modell, medel nivå – Högre ljudtest utan klick (sparad på grenen claude/b021-louder-wip)
-  - B-021
-- **B** – stark modell, hög nivå – Skärmvridning och dölj text
-  - F-023, F-024
-- **C** – stark modell, medel nivå – Visir utan svarta fläckar
-  - B-025
-- **D** – stark modell, hög nivå – Rätta säkerhetskopian
+- **A** – stark modell, medel nivå – Två nya ansikten – väntar på godkända skisser
+  - F-026, F-027
+- **B** – stark modell, hög nivå – Rätta säkerhetskopian
   - B-019
-- **E** – stark modell, medel nivå – Utred väckningsord och EU-väg
+- **C** – stark modell, medel nivå – Utred väckningsord och EU-väg
   - F-010 (utredning), D-017
 - Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
