@@ -67,6 +67,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-02: First hardware test (owner, guided by the INFRA session): installation from the install page (ESP Web Tools, Erase) and Wi-Fi via Improv work. Backup (step 1) failed, see B-019; skipped. Cloudflare and keys not done yet.
 - 2026-12-02: INFRA answered (trythis-infra F-015) and the owner approved it there ("Kör f15 rek", verified in the INFRA session). Decided: Workers Builds with the existing shared build token; `workers_dev = false` and `preview_urls = false`, no routes in wrangler.toml; address prylen.trythis.one wired from trythis-infra (Sweden-only IP block, no browser challenge, so the device gets through from Sweden); the owner enters secret values directly in Cloudflare; key names are registered in trythis-infra/NYCKLAR.md; own Anthropic and ElevenLabs keys for prylen with spending caps. wrangler.toml and docs/SETUP.md updated accordingly.
 - 2026-12-02: Checked the schematic: on/off on the middle key is pure hardware (U3 + Q5), no firmware feature needed. Noted in docs/HARDWARE.md.
 - 2026-12-02: Run A–F: firmware (F-001, F-004, F-005, F-006, F-008, F-009, F-012), install page + Actions (F-002, F-003), Worker (F-007), privacy notes (D-015). Not yet tried on the hardware.

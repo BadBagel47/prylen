@@ -65,7 +65,7 @@ Eget ESP-IDF 5.5-program i `firmware/c6-lcd-1.54/` som återanvänder Waveshares
 
 ### F-002 – Installationssida på GitHub Pages (Hög) – bygger på F-001
 Statisk sida med ESP Web Tools: "Installera" i Chrome på Macen via USB (Web Serial, inga drivrutiner behövs för C6). Publiceras av samma Action som bygger. Kräver engångsåtgärden "GitHub Pages: källa GitHub Actions". Följer WEB.md-grunderna.
-- Klar 2026-12-02: https://badbagel47.github.io/prylen/. Inte provad med prylen än.
+- Klar 2026-12-02: https://badbagel47.github.io/prylen/. Provad av ägaren 2026-12-02: installationen fungerar.
 
 ### F-003 – Spara och återställa fabriksprogrammet (Hög)
 På installationssidan: (a) "Säkerhetskopiera" läser hela minnet (16 MB) från prylen och sparar filen på Macen – stannar där, kan innehålla wifi-lösenordet från fabrikstestet, läggs aldrig i repot; (b) "Återställ fabriksprogram" skriver Waveshares officiella fil (`ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529.bin`, fäst vid en viss version). Ska köras innan första egna installation.
@@ -73,7 +73,7 @@ På installationssidan: (a) "Säkerhetskopiera" läser hela minnet (16 MB) från
 
 ### F-004 – Inställningar via USB (Hög) – bygger på F-001, F-002
 Wifi (Improv-protokollet, stöds av ESP Web Tools direkt efter installation) och senare prylnyckel till mellanservern, via sidan över USB. Värdena går bara mellan Chrome och prylen, sparas krypterat i prylens minne (NVS), aldrig i repot eller på nätet.
-- Klar 2026-12-02: Improv-wifi i ESP Web Tools plus egen inställningsruta (wifi, serveradress, prylnyckel). Inte provad med prylen än.
+- Klar 2026-12-02: Improv-wifi i ESP Web Tools plus egen inställningsruta (wifi, serveradress, prylnyckel). Provad av ägaren 2026-12-02: wifi via ESP Web Tools fungerar. Inställningsrutan är inte provad än.
 
 ### F-005 – Ljudtest: mikrofon och högtalare (Hög) – bygger på F-001
 ES7210 + ES8311 på samma I2S-buss, 16 kHz. Testläge: nivåmätare på skärmen när man pratar; håll knapp = spela in ~3 s till flash, släpp = spela upp. Ett testljud vid start. Bekräftar den otestade ljuddelen innan röstkedjan byggs.
