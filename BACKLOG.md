@@ -4,6 +4,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-020 – "Talsyntesen svarade inte" vid första samtalet (Hög) – väntar på Kör
+Rapporterat av ägaren 2026-12-02. Tal till text och Claude fungerar, men text till tal misslyckas.
+Orsak (hittad 2026-12-02): standardrösten `VOICE_ID` i `worker/wrangler.toml` är fel id (`EXAVITQu4vr4xnJBQwRF`). ElevenLabs standardröst Sarah har id `EXAVITQu4vr4xnSDxMaL` (kontrollerat i ägarens ElevenLabs-konto). ElevenLabs svarar då att rösten inte finns.
+Rättning: byt till rätt id. Visa också ElevenLabs felkod i felmeddelandet på skärmen, så att nästa fel går att se direkt.
+
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
@@ -101,6 +106,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-02 – bygg alltid ett eget förslag från backloggen.
 
 Prioriterat för: att kunna prata med Claude.
+
+- **A00** – stark modell, medel nivå – Rätt standardröst
+  - B-020
 
 - **A0** – stark modell, hög nivå – Rätta säkerhetskopian
   - B-019
