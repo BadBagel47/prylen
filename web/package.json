@@ -1,0 +1,9 @@
+{
+  "name": "prylen-web",
+  "private": true,
+  "description": "Install page for prylen. Vendored browser libraries are copied into the site by the GitHub Action.",
+  "dependencies": {
+    "esp-web-tools": "10.5.2",
+    "esptool-js": "0.7.1"
+  }
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prylen – installation</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyes" aria-hidden="true"><span></span><span></span></div>
+    <h1>Prylen</h1>
+    <p class="lead">Installera och ställ in din pryl direkt från webbläsaren, via USB-kabeln.</p>
+    <p class="version" id="published">Senaste version: hämtar…</p>
+  </header>
+
+  <section id="no-serial" class="card warn" hidden>
+    <h2>Den här webbläsaren kan inte prata med USB</h2>
+    <p>Öppna sidan i <strong>Google Chrome</strong> eller <strong>Microsoft Edge</strong> på datorn.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">1</span> Spara fabriksprogrammet</h2>
+    <p>Gör det här <strong>en gång, innan</strong> du installerar Prylen första gången. Det läser av hela prylens minne och sparar det som en fil på datorn (16 MB, tar några minuter).</p>
+    <p class="note">Filen kan innehålla wifi-lösenordet från fabrikstestet. Behåll den på datorn och dela den inte.</p>
+    <button id="backup" class="btn">Säkerhetskopiera prylen</button>
+    <progress id="backup-progress" max="1" value="0" hidden></progress>
+    <p id="backup-status" class="status" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span> Installera Prylen</h2>
+    <ol>
+      <li>Koppla in prylen med USB-kabeln.</li>
+      <li>Klicka på knappen och välj prylen i listan (oftast "USB JTAG/serial debug unit").</li>
+      <li>Välj <strong>Install Prylen</strong>. Första gången: kryssa i <strong>Erase device</strong>.</li>
+      <li>När det är klart: välj <strong>Connect to Wi-Fi</strong> om det visas. Annars ställer du in wifi i steg 3.</li>
+    </ol>
+    <p class="note">Rutorna som öppnas är på engelska, de kommer från verktyget ESP Web Tools.</p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="btn primary">Installera Prylen</button>
+      <span slot="unsupported">Kräver Chrome eller Edge på en dator.</span>
+      <span slot="not-allowed">Sidan måste öppnas via https.</span>
+    </esp-web-install-button>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span> Inställningar via USB</h2>
+    <p>Wifi-lösenord och prylnyckel skickas bara genom USB-kabeln till prylen och sparas där – inte på internet.</p>
+    <button id="connect" class="btn">Anslut till prylen</button>
+    <div id="settings" hidden>
+      <dl id="info" class="info"></dl>
+
+      <h3>Wifi</h3>
+      <label>Nätverksnamn<input id="ssid" autocomplete="off" spellcheck="false"></label>
+      <label>Lösenord<input id="pass" type="password" autocomplete="off"></label>
+      <button id="save-wifi" class="btn">Spara wifi</button>
+
+      <h3>Server</h3>
+      <label>Adress till din Cloudflare Worker<input id="server" placeholder="https://prylen.ditt-namn.workers.dev" spellcheck="false"></label>
+      <button id="save-server" class="btn">Spara server</button>
+
+      <h3>Prylnyckel</h3>
+      <p>Nyckeln gör att bara din pryl kan använda din server. Skapa en ny, kopiera den till Cloudflare som hemligheten <code>DEVICE_KEY</code>.</p>
+      <button id="new-key" class="btn">Skapa ny prylnyckel</button>
+      <div id="key-box" class="keybox" hidden>
+        <code id="key-value"></code>
+        <button id="copy-key" class="btn small">Kopiera</button>
+        <p class="note">Nyckeln visas bara nu. Klistra in den i Cloudflare innan du stänger sidan.</p>
+      </div>
+      <p id="settings-status" class="status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Återställ</h2>
+    <p>Om du vill gå tillbaka till hur prylen var från början.</p>
+    <esp-web-install-button manifest="manifest-factory.json">
+      <button slot="activate" class="btn">Installera Waveshares fabriksprogram</button>
+    </esp-web-install-button>
+    <p class="note">Kryssa i <strong>Erase device</strong> när du blir tillfrågad.</p>
+    <label class="file">Eller välj din egen säkerhetskopia (.bin)
+      <input id="restore-file" type="file" accept=".bin,application/octet-stream">
+    </label>
+    <button id="restore" class="btn" disabled>Återställ från säkerhetskopia</button>
+    <progress id="restore-progress" max="1" value="0" hidden></progress>
+    <p id="restore-status" class="status" role="status"></p>
+  </section>
+
+  <footer>
+    <p>Källkod: <a href="https://github.com/BadBagel47/prylen">github.com/BadBagel47/prylen</a>. Fabriksprogrammet och kortets grundkod kommer från Waveshare (Apache 2.0).</p>
+  </footer>
+</main>
+</body>
+</html>
