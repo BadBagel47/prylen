@@ -4,6 +4,9 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-025 – Visir-ansiktet får svarta fläckar vid vissa känslor (Låg) – väntar på Kör
+Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos), som ritar som prylen. Ögonlocken ritas svarta. På Glöd och Bärnsten smälter de in i den svarta bakgrunden, men på Visir syns de som svarta fläckar på den gröna visiren (glad, ledsen, arg, nyfiken, tänker, sömnig). Rättning: rita ögonlocken i visirens färg och klipp dem till visiren.
+
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
@@ -20,7 +23,7 @@ Förslag:
 
 ### F-010 – Lokalt väckningsord (Låg) – bygger på F-008
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
-- Fråga (sparas): vilket väckningsord?
+- Fråga (sparas): vilket väckningsord? Ägaren 2026-12-02: ett ord som Espressif tränar kan vi inte göra själva. Alternativ att utreda: ett färdigt engelskt ord, eller ett öppet system där vi tränar ett svenskt ord själva (troligen för tungt för C6, kanske möjligt på ESP-Mosaico).
 
 ### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – väntar på Kör
 Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
@@ -131,20 +134,16 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-02 – bygg alltid ett eget förslag från backloggen.
 
-Prioriterat för: att kunna prata med Claude.
+Prioriterat för: att prylen ska kännas färdig att använda.
 
-
-- **A0** – stark modell, hög nivå – Rätta säkerhetskopian
-  - B-019
-
-- **B** – stark modell, medel nivå – Ansiktets slutliga stil – väntar på svar
-  - D-016
-- **C** – stark modell, hög nivå – Väckningsord – bygger på F-008 – väntar på svar (vilket ord)
-  - F-010
-- **D** – stark modell, medel nivå – Ljudeffekter – bygger på F-008 – väntar på svar
-  - F-018
-- **E0** – stark modell, medel nivå – Skärmvridning och dölj text – väntar på svar
+- **A** – stark modell, medel nivå – Högre ljudtest utan klick (sparad på grenen claude/b021-louder-wip)
+  - B-021
+- **B** – stark modell, hög nivå – Skärmvridning och dölj text
   - F-023, F-024
-- **E** – stark modell, medel nivå – Utred EU-väg för rösten
-  - D-017
-- Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks)
+- **C** – stark modell, medel nivå – Visir utan svarta fläckar
+  - B-025
+- **D** – stark modell, hög nivå – Rätta säkerhetskopian
+  - B-019
+- **E** – stark modell, medel nivå – Utred väckningsord och EU-väg
+  - F-010 (utredning), D-017
+- Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
