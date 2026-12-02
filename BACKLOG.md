@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-007 – Mellanserver: Cloudflare Worker (Hög) – Byggd 2026-12-02, väntar på Cloudflare-steget (docs/SETUP.md) och test
+### F-007 – Mellanserver: Cloudflare Worker (Hög) – Byggd 2026-12-02, väntar på Cloudflare-steget (docs/SETUP.md, trythis-infra F-015) och test
 `worker/` (TypeScript). Uppdateras från GitHub via Cloudflare Workers Builds. API-nycklar som Cloudflare-hemligheter. Kräver prylnyckel i varje anrop så ingen annan kan använda den. Svarslängd och antal anrop begränsas. Talar ett enkelt WebSocket-protokoll med prylen: rått 16 kHz-ljud in, ljud tillbaka – ingen omkodning i Workern (sparar CPU-tid) och ingen Opus-avkodning på prylen.
 - Beslut 2026-12-02: ElevenLabs för tal (Q3), Claude Opus 5.5 på låg nivå (Q4).
 

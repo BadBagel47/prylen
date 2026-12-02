@@ -1,34 +1,43 @@
 # Kom igång med rösten (engångssteg)
 
-> **Obs 2026-12-02:** nycklar och Cloudflare sköts centralt via INFRA. Följ inte steg 1–2 nedan förrän de är anpassade efter INFRA:s upplägg.
+Upplägget är beslutat 2026-12-02 (trythis-infra F-015): Cloudflare bygger servern från repot, nycklarna läggs bara på servern i Cloudflare och adressen `prylen.trythis.one` kopplas från trythis-infra. Inga nycklar skrivs i GitHub eller i en chatt.
 
-Det här görs en gång. Inga nycklar skrivs i chatten eller i repot.
+## 1. Egna nycklar med tak
+1. **Anthropic (Claude):**
+   1. Skapa en egen workspace som heter `prylen`: https://console.anthropic.com/settings/workspaces
+   2. Sätt ett utgiftstak på den workspacen, under dess *Limits*.
+   3. Skapa en API-nyckel **i den workspacen**: https://console.anthropic.com/settings/keys
+2. **ElevenLabs:** skapa en API-nyckel på https://elevenlabs.io/app/settings/api-keys
+   - Behörigheter: bara *Speech to Text* och *Text to Speech*.
+   - Sätt ett kredittak på nyckeln.
 
-## 1. Nycklar från tjänsterna
-1. **Anthropic (Claude):** skapa en API-nyckel på https://console.anthropic.com/settings/keys. Sätt gärna ett utgiftstak under *Limits* (https://console.anthropic.com/settings/limits).
-2. **ElevenLabs:** skapa en API-nyckel på https://elevenlabs.io/app/settings/api-keys. Ge den bara behörigheterna *Speech to Text* och *Text to Speech*. Sätt gärna en kreditgräns på nyckeln.
+Låt båda flikarna vara öppna. Nycklarna klistras in i steg 2.
 
-## 2. Cloudflare Worker från GitHub
-1. Logga in på https://dash.cloudflare.com (gratiskonto räcker att börja med).
-2. Gå till *Workers & Pages* → *Create* → *Import a repository* (Workers Builds) och koppla GitHub-repot `BadBagel47/prylen`.
-3. Inställningar:
-   - Project name: `prylen` (måste matcha `name` i `worker/wrangler.toml`)
+## 2. Servern i Cloudflare
+1. Gå till https://dash.cloudflare.com → *Workers & Pages* → *Create* → *Import a repository*. Välj GitHub-repot `BadBagel47/prylen`.
+2. Inställningar:
+   - Project name: `prylen`
    - Root directory: `worker`
    - Build command: lämna tomt
    - Deploy command: `npx wrangler deploy`
-4. Spara och vänta tills första bygget är klart. Adressen blir ungefär `https://prylen.<ditt-konto>.workers.dev`.
-5. Öppna Workern → *Settings* → *Variables and Secrets* → lägg till tre **Secret**:
+   - API token (under avancerade inställningar): välj den befintliga **shared build token**. Skapa ingen ny.
+3. Spara och vänta tills bygget är klart. Servern får ingen workers.dev-adress, det är meningen.
+4. Öppna Workern `prylen` → *Settings* → *Variables and secrets*. Lägg till tre av typen **Secret**:
    - `ANTHROPIC_API_KEY` – nyckeln från Anthropic
    - `ELEVENLABS_API_KEY` – nyckeln från ElevenLabs
-   - `DEVICE_KEY` – prylnyckeln du skapar på installationssidan (steg 3 där)
-6. Öppna Worker-adressen i webbläsaren. Den ska visa `prylen: redo`.
+   - `DEVICE_KEY` – prylnyckeln, se steg 3
+5. Säg till i INFRA-sessionen att Workern finns. INFRA kopplar då `prylen.trythis.one` och kontrollerar att https://prylen.trythis.one/ visar `prylen: redo`.
 
 ## 3. Prylen
-På installationssidan (https://badbagel47.github.io/prylen/), steg 3: anslut, spara wifi, klistra in Worker-adressen under *Server*, skapa prylnyckeln och kopiera den till Cloudflare (`DEVICE_KEY`).
+På installationssidan https://badbagel47.github.io/prylen/, steg 3:
+1. Anslut till prylen.
+2. Spara wifi.
+3. Skriv in serveradressen `https://prylen.trythis.one` och spara.
+4. Tryck *Skapa ny prylnyckel*, kopiera den och lägg in den som `DEVICE_KEY` i Cloudflare (steg 2.4).
 
 ## Byta röst eller modell
-I Cloudflare under *Variables and Secrets* (vanliga variabler, inte hemligheter):
+Standardvärdena står i `worker/wrangler.toml`:
 - `VOICE_ID` – röst-id från ElevenLabs. Svenska röster finns i röstbiblioteket; lägg till rösten i *My Voices* först.
-- `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `TTS_MODEL`, `STT_MODEL` – standardvärden står i `worker/wrangler.toml`.
+- `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `TTS_MODEL`, `STT_MODEL`
 
-Obs: ändringar i `wrangler.toml` som pushas till GitHub skriver över variabler som ändrats i Cloudflare. Hemligheterna påverkas inte.
+Ändra dem helst i repot, via en agent, eftersom nästa bygge skriver över ändringar som görs direkt i Cloudflare. Hemligheterna påverkas inte av byggen.

@@ -31,7 +31,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 
 ## Publishing
 - Firmware + install page: `.github/workflows/build.yml` builds with ESP-IDF 5.5.1 on every push to main that touches `firmware/`, `web/` or `scripts/`, assembles the site with `scripts/build-site.sh` and deploys to GitHub Pages: https://badbagel47.github.io/prylen/. Devices update themselves from `firmware/c6-lcd-1.54/ota.json` there.
-- Middle server: Cloudflare Worker in `worker/`, deployed by Cloudflare Workers Builds from this repo once the user has connected it ([docs/SETUP.md](docs/SETUP.md)). Check locally with `npm run check` in `worker/`.
+- Middle server: Cloudflare Worker `prylen` in `worker/`, built by Cloudflare Workers Builds (shared build token) once the owner has connected it ([docs/SETUP.md](docs/SETUP.md)). Address https://prylen.trythis.one, wired from trythis-infra; no workers.dev. Check locally with `npm run check` in `worker/`.
 - Agent pushes directly to `main` (works, verified 2026-12-02). Automatic merge is not needed.
 
 ## Decisions
@@ -45,15 +45,15 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02 (Q3): ElevenLabs for both speech-to-text and text-to-speech.
 - 2026-12-02 (Q4): Claude Opus 5.5 at low effort for the assistant.
 - 2026-12-02: Hue (F-011) parked for now. Focus: being able to talk with Claude.
-- 2026-12-02: Keys and Cloudflare (Worker publishing, address, secrets) are handled centrally by the INFRA session/repo (trythis-infra); addresses and DNS are only wired from trythis-infra, so all repos and keys are tracked in one place. Do not set up Cloudflare or keys from this repo. docs/SETUP.md is adjusted after INFRA's answer (asked 2026-12-02).
+- 2026-12-02: Keys and Cloudflare (Worker publishing, address, secrets) are handled centrally by the INFRA session/repo (trythis-infra); addresses and DNS are only wired from trythis-infra, so all repos and keys are tracked in one place. Do not set up Cloudflare or keys from this repo. Setup steps: docs/SETUP.md. Worker settings: Workers Builds with the shared build token, `workers_dev = false`, `preview_urls = false`, no routes; own Anthropic workspace and ElevenLabs key with spending caps; key names registered in trythis-infra/NYCKLAR.md.
 
 ## One-time actions
 | Action | Status | Why |
 |---|---|---|
 | Enable GitHub Pages with source "GitHub Actions" (Settings → Pages) | Done 2026-12-02 (user) | Needed for the install page |
-| Cloudflare account + connect repo with Workers Builds (root `worker/`) | Pending, handled via INFRA (asked 2026-12-02) | Worker updates itself from GitHub; no Cloudflare token in GitHub |
-| API keys as Cloudflare secrets (Anthropic, speech service), plus a device key | Pending, handled via INFRA (asked 2026-12-02) | Keys never pass through the repo or the chat |
-| Spending limit on the Anthropic and speech-service accounts | Pending, handled via INFRA (asked 2026-12-02) | Caps cost if the device key leaks |
+| Cloudflare account + connect repo with Workers Builds (root `worker/`) | Pending (owner), steps in docs/SETUP.md (decided with INFRA) | Worker updates itself from GitHub; no Cloudflare token in GitHub |
+| API keys as Cloudflare secrets (Anthropic, speech service), plus a device key | Pending (owner), steps in docs/SETUP.md (decided with INFRA) | Keys never pass through the repo or the chat |
+| Spending limit on the Anthropic and speech-service accounts | Pending (owner), steps in docs/SETUP.md (decided with INFRA) | Caps cost if the device key leaks |
 | Workflow files: can the agent push `.github/workflows/`? | Works (2026-12-02) | |
 
 ## Environment limitations (2026-12-02, cloud session)
@@ -65,7 +65,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
-- 2026-12-02: INFRA answered (tracked as trythis-infra F-015). Recommended: Workers Builds with the existing shared build token; `workers_dev = false` and `preview_urls = false`, no routes in wrangler.toml; address prylen.trythis.one wired from trythis-infra (Sweden-only IP block, no browser challenge, so the device gets through from Sweden); the owner enters secret values directly in Cloudflare; key names are registered in trythis-infra/NYCKLAR.md; own Anthropic and ElevenLabs keys for prylen with spending caps. Waiting for the owner's yes before changing wrangler.toml and docs/SETUP.md.
+- 2026-12-02: INFRA answered (trythis-infra F-015) and the owner approved it there ("Kör f15 rek", verified in the INFRA session). Decided: Workers Builds with the existing shared build token; `workers_dev = false` and `preview_urls = false`, no routes in wrangler.toml; address prylen.trythis.one wired from trythis-infra (Sweden-only IP block, no browser challenge, so the device gets through from Sweden); the owner enters secret values directly in Cloudflare; key names are registered in trythis-infra/NYCKLAR.md; own Anthropic and ElevenLabs keys for prylen with spending caps. wrangler.toml and docs/SETUP.md updated accordingly.
 - 2026-12-02: Checked the schematic: on/off on the middle key is pure hardware (U3 + Q5), no firmware feature needed. Noted in docs/HARDWARE.md.
 - 2026-12-02: Run A–F: firmware (F-001, F-004, F-005, F-006, F-008, F-009, F-012), install page + Actions (F-002, F-003), Worker (F-007), privacy notes (D-015). Not yet tried on the hardware.
 - 2026-12-02: Repo set up per agent rules 1.14: AGENTS.md, HANDOFF.md, BACKLOG.md, docs/HARDWARE.md. Researched the board, factory firmware, wake word support and memory limits.
