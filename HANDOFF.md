@@ -67,6 +67,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-02: B-021 follow-up (louder audio-test playback, removes the click at the start) is on branch `claude/b021-louder-wip` ([wip], builds locally, not published). The owner asked to wait; merge to main only after the owner's go-ahead.
 - 2026-12-02: B-021 verified by the owner (no more crackle) after an over-the-air update to 0.1.4, so OTA (F-006) works on the hardware.
 - 2026-12-02: Voice chain works end to end on the hardware (owner): hold BOOT, talk, Claude answers with ElevenLabs voice via https://prylen.trythis.one. B-020 (wrong default voice id) fixed on the way.
 - 2026-12-02: First hardware test (owner, guided by the INFRA session): installation from the install page (ESP Web Tools, Erase) and Wi-Fi via Improv work. Backup (step 1) failed, see B-019; skipped. Cloudflare and keys not done yet.
