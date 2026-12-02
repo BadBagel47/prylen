@@ -2,16 +2,16 @@
 
 - Rules version: 1.14 (agent-rules), adapted 2026-12-02
 - Inventory: 2026-12-02 (repo was empty: no branches, PRs or issues; nothing sensitive found)
-- Project language: English for code, comments, commits and README. The assistant speaks **Swedish**. Language of on-screen text and the install page: open question (Q2 in the backlog).
+- Project language: English for code, comments, commits and README. Swedish for everything the user sees: the assistant's voice, on-screen text and the install page.
 - Backlog: [BACKLOG.md](BACKLOG.md) · Hardware: [docs/HARDWARE.md](docs/HARDWARE.md)
 
 ## Current state
-Nothing is built. Only documentation exists. Next step: run group A in the backlog (build in GitHub Actions + install page + factory backup + Wi-Fi setup).
+Run of groups A–F started 2026-12-02 (session branch ccr-bf9e0a06-m6wj7x, pushing to main).
 
 ## Goals (user's order)
 1. Build in GitHub Actions and an install page (GitHub Pages) where the user flashes the device from Chrome on a Mac over USB, with no local installs. Then over-the-air updates if possible.
 2. Voice with Claude: hold a button and talk. Chain speech-to-text → Claude API → text-to-speech via a middle server (Cloudflare Worker deployed from GitHub). Swedish. ElevenLabs is a possible speech service.
-3. (Missing in the user's list – asked 2026-12-02.)
+3. (Missing in the user's list – asked 2026-12-02; Hue was parked the same day.)
 4. Later: local wake word (WakeNet9s).
 5. Assistant with an animated face showing emotions, simple, in the spirit of EVE from WALL-E (must be an original design, see D-016).
 
@@ -32,6 +32,11 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02: Install over USB from Chrome on the Mac; no local installations.
 - 2026-12-02: ESP-Mosaico goes in the same repo, own folder.
 - 2026-12-02: Keep the factory firmware recoverable (user wish).
+- 2026-12-02 (Q1): Own ESP-IDF firmware built on Waveshare's BSP (Apache-2.0). xiaozhi-esp32 is only a reference.
+- 2026-12-02 (Q2): Swedish for on-screen text and the install page. Code, comments, commits and README in English.
+- 2026-12-02 (Q3): ElevenLabs for both speech-to-text and text-to-speech.
+- 2026-12-02 (Q4): Claude Opus 5.5 at low effort for the assistant.
+- 2026-12-02: Hue (F-011) parked for now. Focus: being able to talk with Claude.
 
 ## One-time actions
 | Action | Status | Why |
