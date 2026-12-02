@@ -14,8 +14,8 @@ Bought from Electrokit. Sources: [Waveshare wiki](https://docs.waveshare.com/ESP
 | I2S (shared, one controller) | | MCLK 19, BCLK 20, LRCK 22, DOUT 23, DIN 21; factory demo runs 16 kHz |
 | IMU | QMI8658 (I2C) | |
 | Storage | micro-SD (SPI, shares SCLK) | |
-| Power | LiPo + charger | power manager in BSP (`bsp_power_manager.c`) |
-| Buttons | 3 | GPIO9 = BOOT; others: see BSP `02_button_example` |
+| Power | LiPo + ETA6098 charger, power path Q2/Q3/Q4 | Battery voltage via divider (200k/100k) on GPIO0 (BAT_ADC). Charging runs from USB independently of the power key. `bsp_power_manager.c` |
+| Buttons | 3 | BOOT = GPIO9, PLUS = GPIO18. The third (middle, Key2) is the power key: wired only to U3 (ECJ23001 push-button on/off controller), whose OUTH switches P-MOSFET Q5 between VDD and VSYS (feeds the 3V3 regulator). Hold = off, press = on. Pure hardware: the ESP32 cannot read it or stop a power-off. |
 
 Pins taken from the factory example `examples/ESP32-C6-Touch-LCD-1.54-demo/ESP-IDF-5.5.1/01_factory/components/esp_bsp` (Waveshare repo, commit ac1aee9, 2026-11-19). Verify against the schematic before relying on a pin not listed here.
 

@@ -64,5 +64,6 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-02: Checked the schematic: on/off on the middle key is pure hardware (U3 + Q5), no firmware feature needed. Noted in docs/HARDWARE.md.
 - 2026-12-02: Run A–F: firmware (F-001, F-004, F-005, F-006, F-008, F-009, F-012), install page + Actions (F-002, F-003), Worker (F-007), privacy notes (D-015). Not yet tried on the hardware.
 - 2026-12-02: Repo set up per agent rules 1.14: AGENTS.md, HANDOFF.md, BACKLOG.md, docs/HARDWARE.md. Researched the board, factory firmware, wake word support and memory limits.
