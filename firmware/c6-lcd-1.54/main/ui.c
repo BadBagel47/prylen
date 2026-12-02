@@ -14,6 +14,9 @@ static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
 static char s_status[160];
 static int64_t s_status_until;
+static volatile bool s_status_alert;
+static bool s_text_on = true;
+static lv_obj_t *lbl_text_btn, *lbl_rot_btn;
 static volatile bool s_status_dirty;
 static volatile int s_mic_level;
 static int s_brightness = -1;
@@ -51,6 +54,16 @@ void ui_set_status(const char *text)
     } else {
         s_status_until = 0;
     }
+    s_status_alert = false;
+    s_status_dirty = true;
+}
+
+// Errors and instructions: shown even when the text is turned off (F-024)
+void ui_set_alert(const char *text)
+{
+    strlcpy(s_status, text, sizeof(s_status));
+    s_status_until = esp_timer_get_time() + (s_text_on ? 60LL : 8LL) * 1000000;
+    s_status_alert = true;
     s_status_dirty = true;
 }
 
@@ -61,7 +74,9 @@ static void refresh_cb(lv_timer_t *t)
     bool status_active = s_status_until > esp_timer_get_time();
     if (s_status_dirty || now - last_slow > 1000) {
         s_status_dirty = false;
-        lv_label_set_text(lbl_status, status_active ? s_status : default_status());
+        const char *t = status_active ? ((s_text_on || s_status_alert) ? s_status : "")
+                                      : (s_text_on ? default_status() : "");
+        lv_label_set_text(lbl_status, t);
     }
     if (scr_test && lv_screen_active() == scr_test) lv_bar_set_value(bar_level, s_mic_level, LV_ANIM_OFF);
     if (now - last_slow < 1000) return;
@@ -128,11 +143,23 @@ static lv_obj_t *make_button(lv_obj_t *parent, const char *text, lv_event_cb_t c
     return b;
 }
 
+static void update_toggle_labels(void);
+
+static void set_text_on(bool on)
+{
+    s_text_on = on;
+    settings_set_int("text_on", on);
+    s_status_until = 0;
+    s_status_dirty = true;
+    update_toggle_labels();
+}
+
 static void face_touch_cb(lv_event_t *e)
 {
     lv_event_code_t c = lv_event_get_code(e);
     if (c == LV_EVENT_LONG_PRESSED) voice_button(true);
     else if (c == LV_EVENT_RELEASED) voice_button(false);
+    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy()) set_text_on(!s_text_on);
 }
 
 static void on_audiotest(lv_event_t *e)
@@ -170,6 +197,26 @@ static void on_vol(lv_event_t *e)
     audio_beep(880, 120);
 }
 
+static void update_toggle_labels(void)
+{
+    if (lbl_text_btn) lv_label_set_text(lbl_text_btn, s_text_on ? "Text: visas" : "Text: dold");
+    if (lbl_rot_btn) lv_label_set_text(lbl_rot_btn, orient_get_auto() ? "Vrid skärmen: på" : "Vrid skärmen: av");
+}
+
+static void on_text(lv_event_t *e) { set_text_on(!s_text_on); }
+
+static void on_rot(lv_event_t *e)
+{
+    orient_set_auto(!orient_get_auto());
+    update_toggle_labels();
+}
+
+static void on_calibrate(lv_event_t *e)
+{
+    lv_screen_load(scr_face);
+    orient_calibrate();
+}
+
 static void on_update(lv_event_t *e)
 {
     ota_check_now();
@@ -191,6 +238,8 @@ void ui_init(void)
     lv_obj_add_flag(face, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    s_text_on = settings_get_int("text_on", 1) != 0;
     lbl_status = lv_label_create(scr_face);
     lv_obj_set_width(lbl_status, 220);
     lv_obj_set_style_text_align(lbl_status, LV_TEXT_ALIGN_CENTER, 0);
@@ -226,9 +275,13 @@ void ui_init(void)
     lbl_vol = lv_label_create(col);
     make_button(col, "Volym +", on_vol, (void *)(intptr_t)10);
     make_button(col, "Volym −", on_vol, (void *)(intptr_t)-10);
+    lbl_text_btn = lv_obj_get_child(make_button(col, "", on_text, NULL), 0);
+    lbl_rot_btn = lv_obj_get_child(make_button(col, "", on_rot, NULL), 0);
+    make_button(col, "Kalibrera vridning", on_calibrate, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);
     make_button(col, "Tillbaka", on_back, NULL);
     update_vol_style_labels();
+    update_toggle_labels();
 
     // Audio test screen (F-005)
     scr_test = make_screen();

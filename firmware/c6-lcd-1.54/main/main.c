@@ -54,6 +54,7 @@ void app_main(void)
     power_start();
     display_start(bus);
     ui_init();
+    orient_start(bus);
     wifi_start();
     serial_start();
     voice_init();

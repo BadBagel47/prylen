@@ -55,12 +55,19 @@ const char *face_style_name(int style);
 
 // ui.c
 void ui_init(void);
-void ui_set_status(const char *text);      // thread safe
+void ui_set_status(const char *text);      // thread safe; hidden when text is turned off
+void ui_set_alert(const char *text);       // always shown, also when text is turned off (F-024)
 void ui_next_screen(void);
 bool ui_audio_test_active(void);
 void ui_set_mic_level(int level);
 void ui_activity(void);
 void ui_show_face(void);
+
+// orient.c (F-023)
+void orient_start(i2c_master_bus_handle_t bus);
+void orient_set_auto(bool on);
+bool orient_get_auto(void);
+void orient_calibrate(void);
 
 // voice.c
 void voice_init(void);

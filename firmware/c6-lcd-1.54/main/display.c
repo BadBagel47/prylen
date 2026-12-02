@@ -6,6 +6,8 @@
 static esp_lcd_panel_io_handle_t io;
 static esp_lcd_panel_handle_t panel;
 static esp_lcd_touch_handle_t touch;
+static lv_display_t *s_disp;
+lv_display_t *display_get(void) { return s_disp; }
 void display_start(i2c_master_bus_handle_t bus)
 {
     bsp_display_brightness_init();
@@ -16,9 +18,10 @@ void display_start(i2c_master_bus_handle_t bus)
     lvgl_port_display_cfg_t d = {
         .io_handle = io, .panel_handle = panel, .buffer_size = 240 * 20, .double_buffer = true,
         .hres = 240, .vres = 240, .color_format = LV_COLOR_FORMAT_RGB565,
-        .flags = {.buff_dma = 1, .swap_bytes = 1},
+        .flags = {.buff_dma = 1, .swap_bytes = 1, .sw_rotate = 1},
     };
     lv_display_t *disp = lvgl_port_add_disp(&d);
+    s_disp = disp;
     lvgl_port_touch_cfg_t t = {.disp = disp, .handle = touch};
     lvgl_port_add_touch(&t);
     bsp_display_set_brightness(80);

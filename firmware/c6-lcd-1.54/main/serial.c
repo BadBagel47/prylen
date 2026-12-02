@@ -92,15 +92,15 @@ static void improv_handle(const uint8_t *d, int len)
         if (pl > 64 || p + pl > len) { improv_error(IMP_ERR_INVALID); return; }
         memcpy(pass, d + p, pl);
         improv_state(IMP_STATE_PROVISIONING);
-        ui_set_status("Ansluter till wifi…");
+        ui_set_alert("Ansluter till wifi…");
         if (wifi_connect_new(ssid, pass, 20000)) {
             improv_state(IMP_STATE_PROVISIONED);
             improv_result(CMD_WIFI, NULL, 0);
-            ui_set_status("Wifi klart!");
+            ui_set_alert("Wifi klart!");
         } else {
             improv_error(IMP_ERR_CONNECT);
             improv_state(IMP_STATE_AUTHORIZED);
-            ui_set_status("Kunde inte ansluta till wifi");
+            ui_set_alert("Kunde inte ansluta till wifi");
         }
         break;
     }
@@ -172,9 +172,9 @@ static void handle_line(char *line)
             outln("prylen err bad-args");
             return;
         }
-        ui_set_status("Ansluter till wifi…");
-        if (wifi_connect_new(ssid, pass, 20000)) { outln("prylen ok wifi"); ui_set_status("Wifi klart!"); }
-        else { outln("prylen err wifi-connect"); ui_set_status("Kunde inte ansluta till wifi"); }
+        ui_set_alert("Ansluter till wifi…");
+        if (wifi_connect_new(ssid, pass, 20000)) { outln("prylen ok wifi"); ui_set_alert("Wifi klart!"); }
+        else { outln("prylen err wifi-connect"); ui_set_alert("Kunde inte ansluta till wifi"); }
     } else if (!strcmp(cmd, "server")) {
         char *a = strtok(NULL, " ");
         if (!a || strncmp(a, "https://", 8) || strlen(a) > 120) { outln("prylen err bad-url"); return; }

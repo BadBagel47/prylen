@@ -63,18 +63,18 @@ static bool fetch_manifest(char *ver, size_t vlen, char *url, size_t ulen)
 static void check(bool manual)
 {
     if (wifi_get_state() != WIFI_ST_CONNECTED) {
-        if (manual) ui_set_status("Ingen wifi – kan inte söka uppdatering");
+        if (manual) ui_set_alert("Ingen wifi – kan inte söka uppdatering");
         return;
     }
-    if (manual) ui_set_status("Söker uppdatering…");
+    if (manual) ui_set_alert("Söker uppdatering…");
     char ver[32], url[200];
     if (!fetch_manifest(ver, sizeof(ver), url, sizeof(url))) {
-        if (manual) ui_set_status("Kunde inte nå uppdateringssidan");
+        if (manual) ui_set_alert("Kunde inte nå uppdateringssidan");
         return;
     }
     ESP_LOGI(TAG, "running %s, available %s", app_version(), ver);
     if (vercmp(ver, app_version()) <= 0) {
-        if (manual) ui_set_status("Senaste versionen finns redan");
+        if (manual) ui_set_alert("Senaste versionen finns redan");
         return;
     }
     while (voice_busy()) vTaskDelay(pdMS_TO_TICKS(1000));
@@ -82,20 +82,20 @@ static void check(bool manual)
     face_set_emotion(EMO_CURIOUS);
     char msg[64];
     snprintf(msg, sizeof(msg), "Uppdaterar till %s…", ver);
-    ui_set_status(msg);
+    ui_set_alert(msg);
     esp_http_client_config_t http = {
         .url = url, .crt_bundle_attach = esp_crt_bundle_attach, .timeout_ms = 30000, .buffer_size = 2048,
     };
     esp_https_ota_config_t cfg = {.http_config = &http};
     esp_err_t err = esp_https_ota(&cfg);
     if (err == ESP_OK) {
-        ui_set_status("Klart! Startar om…");
+        ui_set_alert("Klart! Startar om…");
         vTaskDelay(pdMS_TO_TICKS(1500));
         esp_restart();
     }
     ESP_LOGE(TAG, "update failed: %s", esp_err_to_name(err));
     face_set_emotion(EMO_SAD);
-    ui_set_status("Uppdateringen misslyckades – försöker senare");
+    ui_set_alert("Uppdateringen misslyckades – försöker senare");
 }
 
 static void ota_task(void *arg)

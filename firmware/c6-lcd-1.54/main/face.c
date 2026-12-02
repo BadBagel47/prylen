@@ -74,11 +74,13 @@ static void draw_rect(lv_layer_t *layer, lv_color_t c, lv_opa_t opa, int radius,
     lv_draw_rect(layer, &d, &a);
 }
 
+static lv_color_t s_lid_color; // background behind the eyes: black, or the visor (B-025)
+
 static void draw_tri(lv_layer_t *layer, int ax, int ay, int bx, int by, int cx, int cy)
 {
     lv_draw_triangle_dsc_t d;
     lv_draw_triangle_dsc_init(&d);
-    d.color = lv_color_black();
+    d.color = s_lid_color;
     d.opa = LV_OPA_COVER;
     d.p[0].x = ax; d.p[0].y = ay;
     d.p[1].x = bx; d.p[1].y = by;
@@ -101,21 +103,24 @@ static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int s
     draw_rect(layer, col, (lv_opa_t)(28 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 10, x1 - 10, y1 - 10, x2 + 10, y2 + 10);
     draw_rect(layer, col, (lv_opa_t)(60 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 5, x1 - 5, y1 - 5, x2 + 5, y2 + 5);
     draw_rect(layer, col, LV_OPA_COVER, r, x1, y1, x2, y2);
-    // Upper lid: a black quad, slanted between inner and outer corner
-    const int g = 12;
+    // Upper lid: a quad in the background colour, slanted between inner and
+    // outer corner. On the visor it stays inside the visor (B-025).
+    const int g = st->visor ? 4 : 12, gy = st->visor ? 8 : 12;
     if (e->lid_in > 0.01f || e->lid_out > 0.01f) {
         float l_left = side ? e->lid_in : e->lid_out;   // left edge of this eye
         float l_right = side ? e->lid_out : e->lid_in;
         int yl = y1 + (int)(l_left * h), yr = y1 + (int)(l_right * h);
-        draw_tri(layer, x1 - g, y1 - g, x2 + g, y1 - g, x2 + g, yr);
-        draw_tri(layer, x1 - g, y1 - g, x2 + g, yr, x1 - g, yl);
+        draw_tri(layer, x1 - g, y1 - gy, x2 + g, y1 - gy, x2 + g, yr);
+        draw_tri(layer, x1 - g, y1 - gy, x2 + g, yr, x1 - g, yl);
     }
-    // Lower lid (happy): a black oval pushing up from below
+    // Lower lid (happy): an oval in the background colour pushing up from
+    // below, ending just under the glow so it never leaves the visor
     if (e->bottom > 0.01f) {
-        int ow = (int)(w * 1.6f), oh = (int)(h * 1.2f);
+        int ow = (int)(w * 1.6f);
         int top = y2 - (int)(e->bottom * h);
-        draw_rect(layer, lv_color_black(), LV_OPA_COVER, LV_RADIUS_CIRCLE,
-                  cx - ow / 2, top, cx + ow / 2, top + oh);
+        int bottom = y2 + (st->visor ? 8 : 12);
+        draw_rect(layer, s_lid_color, LV_OPA_COVER, LV_RADIUS_CIRCLE,
+                  cx - ow / 2, top, cx + ow / 2, bottom + (bottom - top) / 2);
     }
 }
 
@@ -123,8 +128,9 @@ static void draw_cb(lv_event_t *ev)
 {
     lv_layer_t *layer = lv_event_get_layer(ev);
     const style_t *st = &STYLES[s_style];
+    s_lid_color = st->visor ? lv_color_hex(0x0E2A26) : lv_color_black();
     if (st->visor) {
-        draw_rect(layer, lv_color_hex(0x0E2A26), LV_OPA_COVER, 46, 20, CY - 50, 220, CY + 50);
+        draw_rect(layer, s_lid_color, LV_OPA_COVER, 46, 20, CY - 50, 220, CY + 50);
     }
     draw_eye(layer, st, &s_cur.e[0], 0);
     draw_eye(layer, st, &s_cur.e[1], 1);

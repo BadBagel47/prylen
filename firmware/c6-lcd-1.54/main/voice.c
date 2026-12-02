@@ -184,7 +184,7 @@ static void fail(const char *msg)
 {
     ESP_LOGW(TAG, "%s", msg);
     face_set_emotion(EMO_SAD);
-    ui_set_status(msg);
+    ui_set_alert(msg);
     audio_beep(330, 200);
     vTaskDelay(pdMS_TO_TICKS(3000));
     face_set_emotion(EMO_NEUTRAL);
@@ -259,7 +259,7 @@ static void run_once(void)
         esp_http_client_cleanup(c);
         s_state = V_IDLE;
         face_set_emotion(EMO_NEUTRAL);
-        ui_set_status("Håll in knappen medan du pratar");
+        ui_set_alert("Håll in knappen medan du pratar");
         return;
     }
     if (!ok) {
