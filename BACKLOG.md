@@ -73,7 +73,7 @@ Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJ
 Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
 - Beslut 2026-12-02: alla fyra riktningar.
 
-- Klar 2026-12-02: skärmen vrids när prylen stått still 0,7 s i ny riktning, inte när den ligger platt. Menyn har "Vrid skärmen: på/av" och "Kalibrera vridning" (håll upprätt, vrid sedan ett kvarts varv medsols), eftersom sensorns montering inte kan kontrolleras härifrån. Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-02: skärmen vrids när prylen stått still 0,7 s i ny riktning, inte när den ligger platt. Menyn har "Vrid skärmen: på/av" och "Kalibrera vridning" (håll upprätt, vrid sedan ett kvarts varv medsols), eftersom sensorns montering inte kan kontrolleras härifrån. Provad av ägaren 2026-12-02: upprätt och upp och ner blev rätt, men åt sidan blev det fel håll. Standardriktningen är därför ändrad (tecken −1). Kalibreringen i menyn rättar det direkt. Ändringen är byggd och publicerad men inte provad på prylen än.
 
 ### D-016 – Ansiktets design: egen originalfigur (Medel) – före F-009
 EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen originaldesign i samma minimalistiska anda (t.ex. två lysande ögonformer), inte en kopia av EVE:s ögon, namn eller utseende. Ta fram 2–3 skisser som användaren väljer bland.

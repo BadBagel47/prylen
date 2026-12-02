@@ -5,7 +5,7 @@
 // Mapping: dir is the gravity direction in the sensor's x/y plane
 // (0: +y up, 1: x down, 2: y down, 3: x up). k = clockwise quarter turns of
 // the device = ((dir - offset) * sign) mod 4, which equals LVGL's rotation.
-// offset and sign default to a common sensor mounting and can be calibrated
+// offset 0 and sign -1 match this board (verified by the owner); both can be calibrated
 // from the menu: hold upright, then turn a quarter turn clockwise.
 #include <stdlib.h>
 #include "freertos/FreeRTOS.h"
@@ -18,7 +18,7 @@
 
 static const char *TAG = "orient";
 static volatile bool s_auto = true;
-static int s_offset, s_sign = 1;
+static int s_offset, s_sign = -1; // -1 matches this board (owner's test 2026-12-02)
 static volatile int s_cal_step; // 0 idle, 1 waiting upright, 2 waiting turned
 static int s_applied = -1;
 
@@ -107,7 +107,7 @@ void orient_start(i2c_master_bus_handle_t bus)
     bsp_qmi8658_init(bus);
     s_auto = settings_get_int("rot_auto", 1) != 0;
     s_offset = settings_get_int("rot_off", 0) & 3;
-    s_sign = settings_get_int("rot_sign", 1) < 0 ? -1 : 1;
+    s_sign = settings_get_int("rot_sign", -1) < 0 ? -1 : 1;
     xTaskCreate(orient_task, "orient", 3072, NULL, 3, NULL);
 }
 
