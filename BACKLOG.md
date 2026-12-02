@@ -35,6 +35,14 @@ Förslag (utrett 2026-12-02, ElevenLabs dokumentation):
 - **Fördröjning:** ljudet skapas medan repliken talas, så väntan blir ungefär som för ett vanligt svar.
 - **Skydd:** nyckelns eget kredittak. Workern tillåter högst ett ljud per svar.
 
+### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – väntar på svar
+Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
+- Fråga: alla fyra riktningar, eller bara upprätt och upp och ner? Rekommendation: alla fyra.
+
+### F-024 – Visa eller dölja texten på skärmen (Låg) – väntar på svar
+Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
+- Fråga: ett kort tryck på skärmen, eller ett val i menyn? Rekommendation: kort tryck, plus ett val i menyn.
+
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
 
@@ -133,6 +141,8 @@ Prioriterat för: att kunna prata med Claude.
   - F-010
 - **D** – stark modell, medel nivå – Ljudeffekter – bygger på F-008 – väntar på svar
   - F-018
+- **E0** – stark modell, medel nivå – Skärmvridning och dölj text – väntar på svar
+  - F-023, F-024
 - **E** – stark modell, medel nivå – Utred EU-väg för rösten
   - D-017
 - Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks)
