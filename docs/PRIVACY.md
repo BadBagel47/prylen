@@ -16,7 +16,7 @@ Samtalsminnet (högst sex repliker, nollställs efter fem minuters tystnad) finn
 ## Bedömning
 - Privat bruk i det egna hemmet omfattas i regel av GDPR:s undantag för rent privat verksamhet.
 - Andra i hemmet och gäster kan komma med på inspelningen. Mikrofonen är bara på när någon håller in knappen, och ögonen visar "lyssnar" under tiden.
-- Tredjepartstjänsterna (Cloudflare, ElevenLabs, Anthropic) behandlar ljud och text enligt sina egna villkor och kan ligga utanför EU.
+- Tredjepartstjänsterna (Cloudflare, ElevenLabs, Anthropic) behandlar ljud och text enligt sina egna villkor. Anthropic och ElevenLabs körs i USA tills vidare (beslut Q11 2026-12-02). En EU-väg utreds i D-017.
 
 ## Åtgärder i koden
 - Tryck-för-att-prata. Ett senare väckningsord (F-010) körs lokalt på prylen, och ljudet lämnar prylen först efter ordet.

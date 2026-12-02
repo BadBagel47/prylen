@@ -47,6 +47,8 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02: Hue (F-011) parked for now. Focus: being able to talk with Claude.
 - 2026-12-02: Keys and Cloudflare (Worker publishing, address, secrets) are handled centrally by the INFRA session/repo (trythis-infra); addresses and DNS are only wired from trythis-infra, so all repos and keys are tracked in one place. Do not set up Cloudflare or keys from this repo. Setup steps: docs/SETUP.md. Worker settings: Workers Builds with the shared build token, `workers_dev = false`, `preview_urls = false`, no routes; own Anthropic workspace and ElevenLabs key with spending caps; key names registered in trythis-infra/NYCKLAR.md.
 
+- 2026-12-02 (owner, Q11 in trythis-infra): prylen uses Anthropic and ElevenLabs in the USA for now (Anthropic's API only offers workspace region "us"; ElevenLabs EU storage needs Enterprise). EU preferred later: D-017.
+
 ## One-time actions
 | Action | Status | Why |
 |---|---|---|

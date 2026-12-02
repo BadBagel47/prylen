@@ -18,6 +18,9 @@ EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen ori
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord?
 
+### D-017 – EU-väg för röstkedjan (Låg) – idé
+Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
+
 ## Parkerat
 
 ### F-011 – Styra Hue-lampor (Parkerad 2026-12-02 – användaren: "vi skippar hue så länge")
@@ -81,4 +84,6 @@ Prioriterat för: att kunna prata med Claude.
   - D-016
 - **C** – stark modell, hög nivå – Väckningsord – bygger på F-008 – väntar på svar (vilket ord)
   - F-010
+- **D** – stark modell, medel nivå – Utred EU-väg för rösten
+  - D-017
 - Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks)
