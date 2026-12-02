@@ -26,7 +26,7 @@ Låt båda flikarna vara öppna. Nycklarna klistras in i steg 2.
    - `ANTHROPIC_API_KEY` – nyckeln från Anthropic
    - `ELEVENLABS_API_KEY` – nyckeln från ElevenLabs
    - `DEVICE_KEY` – prylnyckeln, se steg 3
-5. Säg till i INFRA-sessionen att Workern finns. INFRA kopplar då `prylen.trythis.one` och kontrollerar att https://prylen.trythis.one/ visar `prylen: redo`.
+5. Säg till i INFRA-sessionen att Workern finns, så kopplar INFRA `prylen.trythis.one`. Kontrollera sedan själv hemifrån att https://prylen.trythis.one/ visar `prylen: redo`. INFRA kan inte kontrollera det, eftersom Sverige-spärren stoppar dess miljö.
 
 ## 3. Prylen
 På installationssidan https://badbagel47.github.io/prylen/, steg 3:
