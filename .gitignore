@@ -1,0 +1,23 @@
+# Secrets and local config – never commit
+.env
+.env.*
+*.pem
+*.key
+.dev.vars
+secrets.*
+
+# Flash backups read from the device (may contain Wi-Fi credentials)
+backup*.bin
+*_flash_dump*.bin
+
+# ESP-IDF build output
+build/
+sdkconfig.old
+managed_components/
+
+# Node / Wrangler
+node_modules/
+.wrangler/
+
+# OS
+.DS_Store
