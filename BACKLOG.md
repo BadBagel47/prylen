@@ -18,13 +18,6 @@ Förslag:
 3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
 4. Samma ändring för "Återställ från säkerhetskopia".
 
-### F-007 – Mellanserver: Cloudflare Worker (Hög) – Byggd 2026-12-02, väntar på Cloudflare-steget (docs/SETUP.md, trythis-infra F-015) och test
-`worker/` (TypeScript). Uppdateras från GitHub via Cloudflare Workers Builds. API-nycklar som Cloudflare-hemligheter. Kräver prylnyckel i varje anrop så ingen annan kan använda den. Svarslängd och antal anrop begränsas. Talar ett enkelt WebSocket-protokoll med prylen: rått 16 kHz-ljud in, ljud tillbaka – ingen omkodning i Workern (sparar CPU-tid) och ingen Opus-avkodning på prylen.
-- Beslut 2026-12-02: ElevenLabs för tal (Q3), Claude Opus 5.5 på låg nivå (Q4).
-
-### F-008 – Röstkedja: håll in knappen och prata (Hög) – bygger på F-005, F-007 – Byggd 2026-12-02, väntar på F-007 och test
-Håll knapp → ljud strömmas till Workern medan du pratar → tal-till-text (svenska) → Claude (kort, talvänligt svar på svenska) → text-till-tal strömmas tillbaka och spelas upp direkt. Skärmen visar lyssnar/tänker/pratar. Samtalet minns de senaste replikerna en stund. Minnesbudget: en TLS-anslutning åt gången, ljud i små ringbuffertar.
-
 ### D-016 – Ansiktets design: egen originalfigur (Medel) – före F-009 – väntar på svar: vilken av de tre stilarna du vill ha
 EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen originaldesign i samma minimalistiska anda (t.ex. två lysande ögonformer), inte en kopia av EVE:s ögon, namn eller utseende. Ta fram 2–3 skisser som användaren väljer bland.
 
@@ -58,12 +51,23 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### F-008 – Röstkedja: håll in knappen och prata (Hög) – bygger på F-005, F-007
+Håll knapp → ljud strömmas till Workern medan du pratar → tal-till-text (svenska) → Claude (kort, talvänligt svar på svenska) → text-till-tal strömmas tillbaka och spelas upp direkt. Skärmen visar lyssnar/tänker/pratar. Samtalet minns de senaste replikerna en stund. Minnesbudget: en TLS-anslutning åt gången, ljud i små ringbuffertar.
+
+- Klar 2026-12-02. Provad av ägaren 2026-12-02: håll in BOOT, prata och få svar från Claude. Det fungerar.
+
+### F-007 – Mellanserver: Cloudflare Worker (Hög)
+`worker/` (TypeScript). Uppdateras från GitHub via Cloudflare Workers Builds. API-nycklar som Cloudflare-hemligheter. Kräver prylnyckel i varje anrop så ingen annan kan använda den. Svarslängd och antal anrop begränsas. Talar ett enkelt WebSocket-protokoll med prylen: rått 16 kHz-ljud in, ljud tillbaka – ingen omkodning i Workern (sparar CPU-tid) och ingen Opus-avkodning på prylen.
+- Beslut 2026-12-02: ElevenLabs för tal (Q3), Claude Opus 5.5 på låg nivå (Q4).
+
+- Klar 2026-12-02: servern prylen körs i Cloudflare på https://prylen.trythis.one. Provad av ägaren 2026-12-02: fungerar.
+
 ### B-020 – "Talsyntesen svarade inte" vid första samtalet (Hög)
 Rapporterat av ägaren 2026-12-02. Tal till text och Claude fungerar, men text till tal misslyckas.
 Orsak (hittad 2026-12-02): standardrösten `VOICE_ID` i `worker/wrangler.toml` är fel id (`EXAVITQu4vr4xnJBQwRF`). ElevenLabs standardröst Sarah har id `EXAVITQu4vr4xnSDxMaL` (kontrollerat i ägarens ElevenLabs-konto). ElevenLabs svarar då att rösten inte finns.
 Rättning: byt till rätt id. Visa också ElevenLabs felkod i felmeddelandet på skärmen, så att nästa fel går att se direkt.
 
-- Klar 2026-12-02: rätt röst-id, och felkoden visas nu på skärmen. Cloudflare bygger om servern efter push. Inte provad på prylen än.
+- Klar 2026-12-02: rätt röst-id, och felkoden visas nu på skärmen. Provad av ägaren 2026-12-02: fungerar.
 
 ### F-001 – Firmware-grund (Hög)
 Eget ESP-IDF 5.5-program i `firmware/c6-lcd-1.54/` som återanvänder Waveshares BSP (Apache-2.0, licenstext behålls). Skärm (ST7789, LVGL med delbuffertar), touch, tre knappar, visar namn + version. Partitionstabell för 16 MB med två programplatser (för F-006) och plats för väckningsordsmodell (F-010). Byggs i GitHub Actions vid varje push; färdig fil sparas som byggresultat.
@@ -113,8 +117,6 @@ Prioriterat för: att kunna prata med Claude.
 - **A0** – stark modell, hög nivå – Rätta säkerhetskopian
   - B-019
 
-- **A** – stark modell, hög nivå – Rätta det som visar sig vid första testet på hårdvaran – väntar på din testrapport
-  - F-007, F-008 (och nya B-punkter från testet)
 - **B** – stark modell, medel nivå – Ansiktets slutliga stil – väntar på svar
   - D-016
 - **C** – stark modell, hög nivå – Väckningsord – bygger på F-008 – väntar på svar (vilket ord)
