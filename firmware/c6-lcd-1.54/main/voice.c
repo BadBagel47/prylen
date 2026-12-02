@@ -186,6 +186,8 @@ static void fail(const char *msg)
     face_set_emotion(EMO_SAD);
     ui_set_status(msg);
     audio_beep(330, 200);
+    vTaskDelay(pdMS_TO_TICKS(3000));
+    face_set_emotion(EMO_NEUTRAL);
 }
 
 static void run_once(void)

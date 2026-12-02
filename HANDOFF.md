@@ -3,10 +3,18 @@
 - Rules version: 1.14 (agent-rules), adapted 2026-12-02
 - Inventory: 2026-12-02 (repo was empty: no branches, PRs or issues; nothing sensitive found)
 - Project language: English for code, comments, commits and README. Swedish for everything the user sees: the assistant's voice, on-screen text and the install page.
-- Backlog: [BACKLOG.md](BACKLOG.md) · Hardware: [docs/HARDWARE.md](docs/HARDWARE.md)
+- Backlog: [BACKLOG.md](BACKLOG.md) · Hardware: [docs/HARDWARE.md](docs/HARDWARE.md) · Voice setup: [docs/SETUP.md](docs/SETUP.md) · Privacy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Current state
-Run of groups A–F started 2026-12-02 (session branch ccr-bf9e0a06-m6wj7x, pushing to main).
+Groups A–F ran 2026-12-02. Firmware, install page and Worker are built; the install page is published at https://badbagel47.github.io/prylen/. Nothing has been tried on the hardware yet.
+Next: the user (1) backs up the factory firmware, (2) installs Prylen, (3) runs the audio test, (4) does the Cloudflare one-time steps in [docs/SETUP.md](docs/SETUP.md), then reports what the screen shows. Fix findings as B- items.
+
+Technical notes:
+- LVGL 9 is used: the component registry delivered LVGL 9.6 even when 8.4 was requested. `firmware/c6-lcd-1.54/dependencies.lock` pins all component versions.
+- Local build: Docker `espressif/idf:v5.5.1` with the session proxy (needs `--network host`, the CA bundle and `HTTPS_PROXY`). After adding source files run `idf.py reconfigure` (files are globbed).
+- Version = `0.1.<GitHub run number>`, written by the workflow. OTA compares versions numerically.
+- USB protocol: Improv serial (ESP Web Tools) plus text lines `prylen info|wifi|server|key|reboot` (see `main/serial.c`).
+- Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens.
 
 ## Goals (user's order)
 1. Build in GitHub Actions and an install page (GitHub Pages) where the user flashes the device from Chrome on a Mac over USB, with no local installs. Then over-the-air updates if possible.
@@ -22,8 +30,8 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - Everything is installed from the browser (Chrome on Mac, Web Serial). No local toolchains for the user.
 
 ## Publishing
-- Firmware: built by GitHub Actions (ESP-IDF 5.5), published to GitHub Pages together with the install page (ESP Web Tools). Not set up yet (F-001, F-002).
-- Middle server: Cloudflare Worker in `worker/`, deployed by Cloudflare Workers Builds from this repo. Not set up yet (F-007).
+- Firmware + install page: `.github/workflows/build.yml` builds with ESP-IDF 5.5.1 on every push to main that touches `firmware/`, `web/` or `scripts/`, assembles the site with `scripts/build-site.sh` and deploys to GitHub Pages: https://badbagel47.github.io/prylen/. Devices update themselves from `firmware/c6-lcd-1.54/ota.json` there.
+- Middle server: Cloudflare Worker in `worker/`, deployed by Cloudflare Workers Builds from this repo once the user has connected it ([docs/SETUP.md](docs/SETUP.md)). Check locally with `npm run check` in `worker/`.
 - Agent pushes directly to `main` (works, verified 2026-12-02). Automatic merge is not needed.
 
 ## Decisions
@@ -41,19 +49,20 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 ## One-time actions
 | Action | Status | Why |
 |---|---|---|
-| Enable GitHub Pages with source "GitHub Actions" (Settings → Pages) | Pending (user) | The agent's API access to Pages is blocked; needed for the install page |
-| Cloudflare account + connect repo with Workers Builds (root `worker/`) | Pending, group D | Worker updates itself from GitHub; no Cloudflare token in GitHub |
-| API keys as Cloudflare secrets (Anthropic, speech service), plus a device key | Pending, group D | Keys never pass through the repo or the chat |
-| Spending limit on the Anthropic and speech-service accounts | Pending, group D | Caps cost if the device key leaks |
-| Workflow files: can the agent push `.github/workflows/`? | Unknown, check in group A | If refused, the user adds them once via github.com |
+| Enable GitHub Pages with source "GitHub Actions" (Settings → Pages) | Done 2026-12-02 (user) | Needed for the install page |
+| Cloudflare account + connect repo with Workers Builds (root `worker/`) | Pending (user), steps in docs/SETUP.md | Worker updates itself from GitHub; no Cloudflare token in GitHub |
+| API keys as Cloudflare secrets (Anthropic, speech service), plus a device key | Pending (user), steps in docs/SETUP.md | Keys never pass through the repo or the chat |
+| Spending limit on the Anthropic and speech-service accounts | Pending (user), steps in docs/SETUP.md | Caps cost if the device key leaks |
+| Workflow files: can the agent push `.github/workflows/`? | Works (2026-12-02) | |
 
 ## Environment limitations (2026-12-02, cloud session)
-- GitHub: repo contents read/write OK (admin). Actions API and Pages API are blocked through the session proxy, so the agent cannot read CI run status or enable Pages directly; check via commit status or ask the user.
+- GitHub: repo contents read/write OK (admin), workflow files can be pushed. Actions API and Pages API are blocked through the session proxy; CI status can be read via `repos/BadBagel47/prylen/commits/<sha>/check-runs`.
 - No access to the hardware: everything on the device is verified by the user.
-- Docker, Node 22 and Python 3 exist in the container; a local ESP-IDF build (Docker image) is untested.
+- Docker (start `dockerd` first), Node 22 and Python 3 exist; the ESP-IDF Docker build works. Raw files from some other GitHub repos are blocked; `git clone` works.
 
 ## Pending adaptation
 None.
 
 ## Latest entries
+- 2026-12-02: Run A–F: firmware (F-001, F-004, F-005, F-006, F-008, F-009, F-012), install page + Actions (F-002, F-003), Worker (F-007), privacy notes (D-015). Not yet tried on the hardware.
 - 2026-12-02: Repo set up per agent rules 1.14: AGENTS.md, HANDOFF.md, BACKLOG.md, docs/HARDWARE.md. Researched the board, factory firmware, wake word support and memory limits.
