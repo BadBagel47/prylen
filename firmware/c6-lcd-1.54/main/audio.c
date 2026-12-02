@@ -119,19 +119,28 @@ void audio_beep(int freq, int ms)
     if (s_tone_q) xQueueSend(s_tone_q, &t, 0);
 }
 
-// Scale a recording so its loudest part reaches about -6 dBFS (at most 8x)
+// Bring a recording up to about the loudness of synthesized speech: scale by
+// RMS (target about -16 dBFS, at most 24 dB of gain) and round off peaks with a
+// soft limiter instead of hard clipping, so loud parts do not crackle.
 void audio_normalize(int16_t *buf, size_t samples)
 {
-    int peak = 1;
+    if (!samples) return;
+    double acc = 0;
+    for (size_t i = 0; i < samples; i++) acc += (double)buf[i] * buf[i];
+    double rms = sqrt(acc / samples);
+    if (rms < 1) return;
+    float gain = 5200.0f / (float)rms;
+    if (gain > 16.0f) gain = 16.0f;
+    if (gain <= 1.0f) return;
+    const float knee = 20000.0f, top = 32000.0f;
     for (size_t i = 0; i < samples; i++) {
-        int v = abs(buf[i]);
-        if (v > peak) peak = v;
-    }
-    int gain_q8 = (16000 * 256) / peak;
-    if (gain_q8 > 8 * 256) gain_q8 = 8 * 256;
-    if (gain_q8 <= 256) return;
-    for (size_t i = 0; i < samples; i++) {
-        int32_t v = ((int32_t)buf[i] * gain_q8) >> 8;
-        buf[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : (int16_t)v;
+        float v = buf[i] * gain, a = fabsf(v);
+        if (a > knee) {
+            // Smoothly approach 'top' above the knee
+            float over = (a - knee) / (top - knee);
+            a = knee + (top - knee) * (over / (1.0f + over));
+            v = v < 0 ? -a : a;
+        }
+        buf[i] = (int16_t)v;
     }
 }
