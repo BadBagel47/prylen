@@ -1,5 +1,7 @@
 # Kom igång med rösten (engångssteg)
 
+> **Obs 2026-12-02:** nycklar och Cloudflare sköts centralt via INFRA. Följ inte steg 1–2 nedan förrän de är anpassade efter INFRA:s upplägg.
+
 Det här görs en gång. Inga nycklar skrivs i chatten eller i repot.
 
 ## 1. Nycklar från tjänsterna
