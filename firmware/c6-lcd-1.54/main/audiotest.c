@@ -36,6 +36,10 @@ static void test_task(void *arg)
             if (rec && len + sizeof(frame) <= cap) { memcpy(rec + len, frame, sizeof(frame)); len += sizeof(frame); }
         } else if (rec) {
             ui_set_status("Spelar upp…");
+            // Skip the first 60 ms (button click and mic settling), then level the rest
+            size_t skip = len > 3840 ? 1920 : 0;
+            memmove(rec, rec + skip, len - skip);
+            len -= skip;
             audio_normalize((int16_t *)rec, len / 2);
             audio_speaker_enable(true);
             for (size_t p = 0; p < len; p += 640) {
