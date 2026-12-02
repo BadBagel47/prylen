@@ -4,6 +4,20 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
+Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
+
+Undersökt utan att ändra kod (2026-12-02):
+- Felet kommer från esptool-js när ett svarspaket från prylen tar slut mitt i. Anslutningen till prylens laddningsläge har alltså lyckats.
+- Troligaste orsaken: sidan begär 921600 baud. Över C6:ans inbyggda USB (USB Serial/JTAG) spelar hastigheten ingen roll, men esptool-js stänger och öppnar då porten. Över USB Serial/JTAG kan det trigga en omstart av prylen (esptool-js har en reservväg för just det, "The board reset while the serial port was reopened"). Efter omstarten kör prylen demot igen, vilket stämmer med att demot startade.
+- På/av-kretsen (U3/Q5) påverkar inte omstarten. Omstarten sker inuti chippet via USB. BOOT + påslag med mittenknappen ger laddningsläge, och då ska prylen synas som "USB JTAG/serial debug unit". Varför den inte syntes i Chrome är okänt. Kontrollera vid nästa test om den syns efter att listan öppnats på nytt.
+
+Förslag:
+1. Använd 115200 baud: ingen hastighetsändring och ingen omöppning av porten. Det blir inte långsammare över USB Serial/JTAG.
+2. Läs minnet i bitar om 1 MB, med upp till tre nya försök per bit (med ny anslutning vid behov), så att ett avbrott inte kastar hela läsningen.
+3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
+4. Samma ändring för "Återställ från säkerhetskopia".
+
 ### F-007 – Mellanserver: Cloudflare Worker (Hög) – Byggd 2026-12-02, väntar på Cloudflare-steget (docs/SETUP.md, trythis-infra F-015) och test
 `worker/` (TypeScript). Uppdateras från GitHub via Cloudflare Workers Builds. API-nycklar som Cloudflare-hemligheter. Kräver prylnyckel i varje anrop så ingen annan kan använda den. Svarslängd och antal anrop begränsas. Talar ett enkelt WebSocket-protokoll med prylen: rått 16 kHz-ljud in, ljud tillbaka – ingen omkodning i Workern (sparar CPU-tid) och ingen Opus-avkodning på prylen.
 - Beslut 2026-12-02: ElevenLabs för tal (Q3), Claude Opus 5.5 på låg nivå (Q4).
@@ -87,6 +101,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-02 – bygg alltid ett eget förslag från backloggen.
 
 Prioriterat för: att kunna prata med Claude.
+
+- **A0** – stark modell, hög nivå – Rätta säkerhetskopian
+  - B-019
 
 - **A** – stark modell, hög nivå – Rätta det som visar sig vid första testet på hårdvaran – väntar på din testrapport
   - F-007, F-008 (och nya B-punkter från testet)
