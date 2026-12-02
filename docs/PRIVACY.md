@@ -1,0 +1,28 @@
+# Integritet och regler för röstfunktionen (D-015)
+
+Ingen juridisk rådgivning. Officiella källor: [IMY om GDPR](https://www.imy.se/) och [IMY om privatpersoner](https://www.imy.se/privatperson/).
+
+## Vad som skickas vart
+| Steg | Tjänst | Vad |
+|---|---|---|
+| Inspelning | Prylen | Mikrofonen läses bara medan BOOT-knappen (eller skärmen) hålls in. Inget sparas på prylen. |
+| Vidarebefordran | Cloudflare (Worker) | Ljudet och de senaste replikerna passerar. Workern loggar och sparar varken ljud eller text. |
+| Tal till text | ElevenLabs (Scribe) | Ljudet. ElevenLabs kan spara förfrågningar enligt sina villkor; nolllagring finns bara för företagskunder. |
+| Svar | Anthropic (Claude) | Texten du sa och de senaste replikerna. |
+| Text till tal | ElevenLabs | Svarstexten. |
+
+Samtalsminnet (högst sex repliker, nollställs efter fem minuters tystnad) finns bara i prylens arbetsminne och försvinner vid omstart.
+
+## Bedömning
+- Privat bruk i det egna hemmet omfattas i regel av GDPR:s undantag för rent privat verksamhet.
+- Andra i hemmet och gäster kan komma med på inspelningen. Mikrofonen är bara på när någon håller in knappen, och ögonen visar "lyssnar" under tiden.
+- Tredjepartstjänsterna (Cloudflare, ElevenLabs, Anthropic) behandlar ljud och text enligt sina egna villkor och kan ligga utanför EU.
+
+## Åtgärder i koden
+- Tryck-för-att-prata. Ett senare väckningsord (F-010) körs lokalt på prylen, och ljudet lämnar prylen först efter ordet.
+- Workern kräver prylnyckeln och loggar bara felkoder, aldrig innehåll.
+- Inga nycklar eller lösenord i repot.
+
+## Beslut för användaren
+- Är det okej att ljud och text går via ElevenLabs och Anthropic? (Förutsätts ja i och med beslut Q3/Q4 2026-12-02, men bekräfta gärna.)
+- Vill du berätta för andra i hemmet hur prylen fungerar? Rekommendation: ja.

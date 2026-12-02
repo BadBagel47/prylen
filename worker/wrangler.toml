@@ -1,0 +1,17 @@
+# Cloudflare Worker for prylen. Deployed by Cloudflare Workers Builds from this
+# folder. Secrets (ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, DEVICE_KEY) are set in
+# the Cloudflare dashboard, never here.
+name = "prylen"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+CLAUDE_MODEL = "claude-opus-5-5"
+CLAUDE_EFFORT = "low"
+STT_MODEL = "scribe_v2"
+TTS_MODEL = "eleven_flash_v2_5"
+# Default ElevenLabs voice (premade, available on every account). Change it in
+# the Cloudflare dashboard (Settings > Variables) to any voice in your account.
+VOICE_ID = "EXAVITQu4vr4xnJBQwRF"
+LANGUAGE = "sv"
