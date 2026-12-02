@@ -24,7 +24,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 ## Publishing
 - Firmware: built by GitHub Actions (ESP-IDF 5.5), published to GitHub Pages together with the install page (ESP Web Tools). Not set up yet (F-001, F-002).
 - Middle server: Cloudflare Worker in `worker/`, deployed by Cloudflare Workers Builds from this repo. Not set up yet (F-007).
-- Agent pushes to `main`. If pushing to `main` is refused, set up automatic merge per agent-rules SETUP.md.
+- Agent pushes directly to `main` (works, verified 2026-12-02). Automatic merge is not needed.
 
 ## Decisions
 - 2026-12-02: No secrets in the repo. Wi-Fi password and Hue key are entered on the device and stay there. API keys are Cloudflare secrets on the Worker.
