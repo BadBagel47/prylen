@@ -1,0 +1,340 @@
+// Voice chain (F-008): hold BOOT, talk, release. Audio is streamed to the
+// prylen Worker as raw 16 kHz PCM; the reply comes back as raw PCM and is
+// played while it arrives. One TLS connection at a time to save RAM.
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/stream_buffer.h"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "esp_log.h"
+#include "mbedtls/base64.h"
+#include "cJSON.h"
+#include "app.h"
+
+static const char *TAG = "voice";
+
+#define MAX_RECORD_MS 20000
+#define MIN_RECORD_MS 400
+#define MIC_BUF_BYTES (40 * 1024)   // 1.25 s, covers the TLS handshake
+#define PLAY_BUF_BYTES (20 * 1024)
+#define PLAY_PREFILL (6400)        // 200 ms
+#define HISTORY_TURNS 6
+#define HISTORY_TIMEOUT_US (5LL * 60 * 1000000)
+
+typedef enum { V_IDLE, V_RECORDING, V_THINKING, V_SPEAKING } vstate_t;
+static volatile vstate_t s_state = V_IDLE;
+static volatile bool s_btn_down;
+static TaskHandle_t s_task, s_mic_task, s_play_task;
+static StreamBufferHandle_t s_mic_sb, s_play_sb;
+static volatile bool s_mic_on, s_play_done_writing;
+
+// Conversation memory kept on the device (short, in RAM only)
+static char *s_hist_user[HISTORY_TURNS], *s_hist_bot[HISTORY_TURNS];
+static int s_hist_n;
+static int64_t s_hist_time;
+
+// Response headers
+static char s_emotion[24];
+static char *s_reply, *s_transcript;
+
+static bool is_busy(void) { return s_state != V_IDLE; }
+bool voice_busy(void) { return is_busy(); }
+
+static void hist_clear(void)
+{
+    for (int i = 0; i < s_hist_n; i++) { free(s_hist_user[i]); free(s_hist_bot[i]); }
+    s_hist_n = 0;
+}
+
+static void hist_add(const char *u, const char *b)
+{
+    if (!u || !b || !*u) return;
+    if (s_hist_n == HISTORY_TURNS) {
+        free(s_hist_user[0]); free(s_hist_bot[0]);
+        memmove(s_hist_user, s_hist_user + 1, sizeof(char *) * (HISTORY_TURNS - 1));
+        memmove(s_hist_bot, s_hist_bot + 1, sizeof(char *) * (HISTORY_TURNS - 1));
+        s_hist_n--;
+    }
+    s_hist_user[s_hist_n] = strndup(u, 300);
+    s_hist_bot[s_hist_n] = strndup(b, 500);
+    s_hist_n++;
+    s_hist_time = esp_timer_get_time();
+}
+
+// History as base64(JSON [[user, assistant], ...]), kept under ~2.5 kB
+static char *hist_header(void)
+{
+    if (esp_timer_get_time() - s_hist_time > HISTORY_TIMEOUT_US) hist_clear();
+    if (!s_hist_n) return NULL;
+    int start = 0;
+    char *json = NULL;
+    for (;;) {
+        cJSON *arr = cJSON_CreateArray();
+        for (int i = start; i < s_hist_n; i++) {
+            cJSON *pair = cJSON_CreateArray();
+            cJSON_AddItemToArray(pair, cJSON_CreateString(s_hist_user[i]));
+            cJSON_AddItemToArray(pair, cJSON_CreateString(s_hist_bot[i]));
+            cJSON_AddItemToArray(arr, pair);
+        }
+        json = cJSON_PrintUnformatted(arr);
+        cJSON_Delete(arr);
+        if (!json || strlen(json) < 1800 || start >= s_hist_n - 1) break;
+        cJSON_free(json);
+        json = NULL;
+        start++;
+    }
+    if (!json) return NULL;
+    size_t olen = 0, jl = strlen(json);
+    size_t cap = 4 * ((jl + 2) / 3) + 1;
+    char *b64 = malloc(cap);
+    if (b64 && mbedtls_base64_encode((unsigned char *)b64, cap, &olen, (unsigned char *)json, jl) == 0) b64[olen] = 0;
+    else { free(b64); b64 = NULL; }
+    cJSON_free(json);
+    return b64;
+}
+
+static char *url_decode(const char *s)
+{
+    size_t n = strlen(s);
+    char *o = malloc(n + 1), *p = o;
+    if (!o) return NULL;
+    for (size_t i = 0; i < n; i++) {
+        if (s[i] == '%' && i + 2 < n + 1 && isxdigit((int)s[i + 1]) && isxdigit((int)s[i + 2])) {
+            char h[3] = {s[i + 1], s[i + 2], 0};
+            *p++ = (char)strtol(h, NULL, 16);
+            i += 2;
+        } else *p++ = s[i];
+    }
+    *p = 0;
+    return o;
+}
+
+static esp_err_t http_event(esp_http_client_event_t *e)
+{
+    if (e->event_id == HTTP_EVENT_ON_HEADER) {
+        if (!strcasecmp(e->header_key, "x-emotion")) strlcpy(s_emotion, e->header_value, sizeof(s_emotion));
+        else if (!strcasecmp(e->header_key, "x-reply")) { free(s_reply); s_reply = url_decode(e->header_value); }
+        else if (!strcasecmp(e->header_key, "x-transcript")) { free(s_transcript); s_transcript = url_decode(e->header_value); }
+    }
+    return ESP_OK;
+}
+
+// Microphone reader: keeps reading in its own task so I2S never overflows
+static void mic_task(void *arg)
+{
+    int16_t frame[320];
+    for (;;) {
+        if (!s_mic_on) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); continue; }
+        if (audio_read(frame, sizeof(frame)) == 0 && s_mic_on && s_mic_sb) {
+            xStreamBufferSend(s_mic_sb, frame, sizeof(frame), 0);
+            face_set_talk_level(audio_level(frame, 320) / 2);
+        }
+    }
+}
+
+// Player: drains the play buffer to the speaker
+static void play_task(void *arg)
+{
+    static int16_t buf[512];
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        // Prefill a little to ride out network jitter
+        while (xStreamBufferBytesAvailable(s_play_sb) < PLAY_PREFILL && !s_play_done_writing)
+            vTaskDelay(pdMS_TO_TICKS(10));
+        audio_speaker_enable(true);
+        size_t carry = 0;
+        for (;;) {
+            size_t n = xStreamBufferReceive(s_play_sb, (uint8_t *)buf + carry, sizeof(buf) - carry, pdMS_TO_TICKS(50));
+            n += carry;
+            if (n == 0 || n < 2) {
+                carry = n;
+                if (s_play_done_writing && xStreamBufferIsEmpty(s_play_sb)) break;
+                continue;
+            }
+            size_t even = n & ~1u;
+            face_set_talk_level(audio_level(buf, even / 2));
+            audio_write(buf, even);
+            carry = n - even;
+            if (carry) ((uint8_t *)buf)[0] = ((uint8_t *)buf)[even];
+        }
+        memset(buf, 0, sizeof(buf));
+        audio_write(buf, sizeof(buf));
+        audio_speaker_enable(false);
+        face_set_talk_level(0);
+        xTaskNotifyGive(s_task);
+    }
+}
+
+static int write_chunk(esp_http_client_handle_t c, const void *data, size_t len)
+{
+    char hdr[12];
+    int hl = snprintf(hdr, sizeof(hdr), "%x\r\n", (unsigned)len);
+    if (esp_http_client_write(c, hdr, hl) < 0) return -1;
+    if (len && esp_http_client_write(c, data, len) < 0) return -1;
+    if (esp_http_client_write(c, "\r\n", 2) < 0) return -1;
+    return 0;
+}
+
+static void fail(const char *msg)
+{
+    ESP_LOGW(TAG, "%s", msg);
+    face_set_emotion(EMO_SAD);
+    ui_set_status(msg);
+    audio_beep(330, 200);
+}
+
+static void run_once(void)
+{
+    char url[160], server[128], key[130], auth[150];
+    if (wifi_get_state() != WIFI_ST_CONNECTED) { fail("Ingen wifi just nu"); return; }
+    if (!settings_get_str("server_url", server, sizeof(server)) || !settings_get_str("device_key", key, sizeof(key))) {
+        fail("Servern är inte inställd – se installationssidan");
+        return;
+    }
+    snprintf(url, sizeof(url), "%s/talk", server);
+    snprintf(auth, sizeof(auth), "Bearer %s", key);
+    memset(key, 0, sizeof(key));
+
+    // Start listening at once; the TLS handshake happens meanwhile
+    s_state = V_RECORDING;
+    face_set_emotion(EMO_LISTENING);
+    ui_set_status("Lyssnar…");
+    s_mic_sb = xStreamBufferCreate(MIC_BUF_BYTES, 1);
+    if (!s_mic_sb) { s_state = V_IDLE; fail("För lite minne"); return; }
+    s_mic_on = true;
+    xTaskNotifyGive(s_mic_task);
+    int64_t t0 = esp_timer_get_time();
+
+    s_emotion[0] = 0;
+    free(s_reply); s_reply = NULL;
+    free(s_transcript); s_transcript = NULL;
+    char *hist = hist_header();
+    esp_http_client_config_t cfg = {
+        .url = url,
+        .method = HTTP_METHOD_POST,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+        .timeout_ms = 30000,
+        .buffer_size = 4096,
+        .buffer_size_tx = 3072,
+        .event_handler = http_event,
+        .keep_alive_enable = false,
+    };
+    esp_http_client_handle_t c = esp_http_client_init(&cfg);
+    esp_http_client_set_header(c, "Authorization", auth);
+    esp_http_client_set_header(c, "Content-Type", "audio/L16;rate=16000;channels=1");
+    esp_http_client_set_header(c, "X-Prylen-Version", app_version());
+    if (hist) esp_http_client_set_header(c, "X-History", hist);
+    memset(auth, 0, sizeof(auth));
+    esp_err_t err = esp_http_client_open(c, -1);
+    free(hist);
+    bool ok = err == ESP_OK;
+    if (!ok) ESP_LOGW(TAG, "open failed: %s", esp_err_to_name(err));
+
+    // Stream microphone audio while the button is held
+    static uint8_t chunk[1280];
+    size_t sent = 0;
+    for (;;) {
+        bool limit = esp_timer_get_time() - t0 > MAX_RECORD_MS * 1000LL;
+        if ((!s_btn_down || limit) && s_mic_on) s_mic_on = false;
+        size_t n = xStreamBufferReceive(s_mic_sb, chunk, sizeof(chunk), pdMS_TO_TICKS(60));
+        if (n && ok) {
+            if (write_chunk(c, chunk, n) < 0) { ok = false; ESP_LOGW(TAG, "write failed"); }
+            sent += n;
+        }
+        if (!s_mic_on && xStreamBufferIsEmpty(s_mic_sb)) break;
+    }
+    face_set_talk_level(0);
+    vTaskDelay(pdMS_TO_TICKS(30)); // let the mic task leave the buffer
+    vStreamBufferDelete(s_mic_sb);
+    s_mic_sb = NULL;
+    int64_t dur_ms = (esp_timer_get_time() - t0) / 1000;
+    if (dur_ms < MIN_RECORD_MS || sent < 16 * MIN_RECORD_MS) {
+        esp_http_client_cleanup(c);
+        s_state = V_IDLE;
+        face_set_emotion(EMO_NEUTRAL);
+        ui_set_status("Håll in knappen medan du pratar");
+        return;
+    }
+    if (!ok) {
+        esp_http_client_cleanup(c);
+        s_state = V_IDLE;
+        fail("Kommer inte åt servern");
+        return;
+    }
+    write_chunk(c, NULL, 0); // final zero-length chunk ends the body: "0\r\n\r\n"
+
+    s_state = V_THINKING;
+    face_set_emotion(EMO_THINKING);
+    ui_set_status("Tänker…");
+    int64_t cl = esp_http_client_fetch_headers(c);
+    int status = esp_http_client_get_status_code(c);
+    ESP_LOGI(TAG, "status %d, len %lld, heap %u", status, cl, (unsigned)esp_get_free_heap_size());
+    if (status != 200) {
+        char body[200] = {0};
+        esp_http_client_read(c, body, sizeof(body) - 1);
+        esp_http_client_cleanup(c);
+        s_state = V_IDLE;
+        cJSON *j = cJSON_Parse(body);
+        const cJSON *m = j ? cJSON_GetObjectItem(j, "message") : NULL;
+        char msg[160];
+        if (cJSON_IsString(m)) strlcpy(msg, m->valuestring, sizeof(msg));
+        else if (status == 401) strlcpy(msg, "Prylnyckeln stämmer inte med servern", sizeof(msg));
+        else if (status <= 0) strlcpy(msg, "Servern svarade inte", sizeof(msg));
+        else snprintf(msg, sizeof(msg), "Serverfel (%d)", status);
+        cJSON_Delete(j);
+        fail(msg);
+        return;
+    }
+
+    // Speak: stream body into the player
+    s_state = V_SPEAKING;
+    face_set_emotion(s_emotion[0] ? face_emotion_from_name(s_emotion) : EMO_HAPPY);
+    ui_set_status(s_reply ? s_reply : "");
+    s_play_sb = xStreamBufferCreate(PLAY_BUF_BYTES, 1);
+    if (!s_play_sb) { esp_http_client_cleanup(c); s_state = V_IDLE; fail("För lite minne"); return; }
+    s_play_done_writing = false;
+    ulTaskNotifyTake(pdTRUE, 0);
+    xTaskNotifyGive(s_play_task);
+    for (;;) {
+        int r = esp_http_client_read(c, (char *)chunk, sizeof(chunk));
+        if (r <= 0) break;
+        size_t off = 0;
+        while (off < (size_t)r) off += xStreamBufferSend(s_play_sb, chunk + off, r - off, pdMS_TO_TICKS(1000));
+    }
+    s_play_done_writing = true;
+    esp_http_client_cleanup(c);
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(60000)); // wait for the player
+    vStreamBufferDelete(s_play_sb);
+    s_play_sb = NULL;
+    hist_add(s_transcript, s_reply);
+    s_state = V_IDLE;
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    if (!is_busy()) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); }
+}
+
+static void voice_task(void *arg)
+{
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (!s_btn_down) continue;
+        run_once();
+    }
+}
+
+void voice_init(void)
+{
+    xTaskCreate(voice_task, "voice", 6144, NULL, 5, &s_task);
+    xTaskCreate(mic_task, "mic", 3072, NULL, 6, &s_mic_task);
+    xTaskCreate(play_task, "play", 3072, NULL, 6, &s_play_task);
+}
+
+void voice_button(bool pressed)
+{
+    s_btn_down = pressed;
+    if (pressed && !is_busy()) xTaskNotifyGive(s_task);
+}

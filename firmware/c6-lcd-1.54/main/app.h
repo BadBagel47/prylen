@@ -1,0 +1,82 @@
+// Shared declarations for the prylen firmware modules.
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "driver/i2c_master.h"
+
+#define PRYLEN_OTA_URL "https://badbagel47.github.io/prylen/firmware/c6-lcd-1.54/ota.json"
+
+// settings.c – values stored in NVS on the device, never in the repo
+void settings_init(void);
+bool settings_get_str(const char *key, char *out, size_t len);
+bool settings_set_str(const char *key, const char *value);
+int settings_get_int(const char *key, int def);
+void settings_set_int(const char *key, int value);
+
+// wifi.c
+typedef enum { WIFI_ST_NO_CONFIG, WIFI_ST_CONNECTING, WIFI_ST_CONNECTED } wifi_state_t;
+void wifi_start(void);
+wifi_state_t wifi_get_state(void);
+bool wifi_connect_new(const char *ssid, const char *pass, int timeout_ms);
+void wifi_get_ip(char *out, size_t len);
+void wifi_get_ssid(char *out, size_t len);
+typedef void (*wifi_scan_cb_t)(const char *ssid, int rssi, bool secure, void *arg);
+int wifi_scan(wifi_scan_cb_t cb, void *arg);
+
+// serial.c – Improv Wi-Fi + own settings commands over USB
+void serial_start(void);
+
+// audio.c
+void audio_init(i2c_master_bus_handle_t bus);
+int audio_read(int16_t *buf, size_t bytes);
+int audio_write(const int16_t *buf, size_t bytes);
+void audio_mic_enable(bool on);
+void audio_speaker_enable(bool on);
+void audio_set_volume(int vol);   // 0..100
+int audio_get_volume(void);
+int audio_level(const int16_t *buf, size_t samples); // 0..100
+void audio_beep(int freq, int ms);
+
+// face.c
+typedef enum {
+    EMO_NEUTRAL, EMO_HAPPY, EMO_SAD, EMO_ANGRY, EMO_SURPRISED, EMO_CURIOUS,
+    EMO_THINKING, EMO_SLEEPY, EMO_LISTENING, EMO_COUNT
+} emotion_t;
+void face_create(void *parent);   // lv_obj_t *
+void face_set_emotion(emotion_t e);
+emotion_t face_emotion_from_name(const char *name);
+void face_set_talk_level(int level); // 0..100
+void face_set_style(int style);
+int face_get_style(void);
+int face_style_count(void);
+const char *face_style_name(int style);
+
+// ui.c
+void ui_init(void);
+void ui_set_status(const char *text);      // thread safe
+void ui_next_screen(void);
+bool ui_audio_test_active(void);
+void ui_set_mic_level(int level);
+void ui_activity(void);
+void ui_show_face(void);
+
+// voice.c
+void voice_init(void);
+void voice_button(bool pressed);
+bool voice_busy(void);
+
+// audiotest.c
+void audiotest_button(bool pressed);
+void audiotest_start(void);
+void audiotest_stop(void);
+
+// ota.c
+void ota_start(void);
+void ota_check_now(void);
+const char *app_version(void);
+
+// power.c
+void power_start(void);
+int power_battery_level(void);
+bool power_on_battery(void);

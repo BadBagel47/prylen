@@ -1,0 +1,219 @@
+// Animated face: an original two-eye design drawn with simple shapes.
+// Three styles to choose from (D-016). Emotion targets are set from any task;
+// an LVGL timer animates towards them, so no locking is needed by callers.
+#include <string.h>
+#include <math.h>
+#include "esp_random.h"
+#include "lvgl.h"
+#include "app.h"
+
+typedef struct { float w, h, lid_in, lid_out, bottom, dx, dy; } eye_t;
+typedef struct { eye_t e[2]; } face_t;
+
+typedef struct {
+    const char *name;
+    uint32_t color;
+    int w, h, radius, gap;
+    bool visor;
+} style_t;
+
+static const style_t STYLES[] = {
+    {"Glöd", 0x35E0FF, 56, 76, LV_RADIUS_CIRCLE, 48, false},
+    {"Bärnsten", 0xFFB020, 66, 60, 16, 50, false},
+    {"Visir", 0x7CFF6B, 44, 44, LV_RADIUS_CIRCLE, 42, true},
+};
+#define NSTYLES (int)(sizeof(STYLES) / sizeof(STYLES[0]))
+#define CY 100
+
+static lv_obj_t *s_obj;
+static face_t s_cur, s_target, s_drawn;
+static volatile emotion_t s_emotion = EMO_NEUTRAL;
+static volatile int s_talk_target;
+static float s_talk;
+static float s_blink = 1.0f;
+static int s_style;
+static uint32_t s_next_blink, s_blink_start, s_next_gaze;
+static float s_gx, s_gy;
+
+static const eye_t E0 = {1, 1, 0, 0, 0, 0, 0};
+
+static void make_target(emotion_t em, face_t *f)
+{
+    f->e[0] = E0;
+    f->e[1] = E0;
+    for (int i = 0; i < 2; i++) {
+        eye_t *e = &f->e[i];
+        switch (em) {
+        case EMO_HAPPY: e->bottom = 0.5f; e->h = 0.95f; break;
+        case EMO_SAD: e->lid_out = 0.38f; e->lid_in = 0.02f; e->dy = 6; e->h = 0.9f; break;
+        case EMO_ANGRY: e->lid_in = 0.45f; e->lid_out = 0.02f; e->h = 0.95f; break;
+        case EMO_SURPRISED: e->w = 1.1f; e->h = 1.2f; e->dy = -4; break;
+        case EMO_CURIOUS:
+            if (i == 0) { e->lid_in = e->lid_out = 0.3f; e->h = 0.92f; }
+            else { e->w = 1.08f; e->h = 1.12f; }
+            e->dx = 6; e->dy = -4; break;
+        case EMO_THINKING: e->lid_in = e->lid_out = 0.22f; e->dx = -10; e->dy = -10; e->h = 0.95f; break;
+        case EMO_SLEEPY: e->lid_in = e->lid_out = 0.62f; e->dy = 4; break;
+        case EMO_LISTENING: e->w = 1.05f; e->h = 1.06f; break;
+        default: break;
+        }
+    }
+}
+
+static float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+static void draw_rect(lv_layer_t *layer, lv_color_t c, lv_opa_t opa, int radius,
+                      int x1, int y1, int x2, int y2)
+{
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.bg_color = c;
+    d.bg_opa = opa;
+    d.radius = radius;
+    lv_area_t a = {x1, y1, x2, y2};
+    lv_draw_rect(layer, &d, &a);
+}
+
+static void draw_tri(lv_layer_t *layer, int ax, int ay, int bx, int by, int cx, int cy)
+{
+    lv_draw_triangle_dsc_t d;
+    lv_draw_triangle_dsc_init(&d);
+    d.color = lv_color_black();
+    d.opa = LV_OPA_COVER;
+    d.p[0].x = ax; d.p[0].y = ay;
+    d.p[1].x = bx; d.p[1].y = by;
+    d.p[2].x = cx; d.p[2].y = cy;
+    lv_draw_triangle(layer, &d);
+}
+
+static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int side)
+{
+    int cx = 120 + (side ? st->gap : -st->gap) + (int)(e->dx + s_gx);
+    int cy = CY + (int)(e->dy + s_gy);
+    float talk = s_talk / 100.0f;
+    int w = (int)(st->w * e->w);
+    int h = (int)(st->h * e->h * s_blink * (1.0f - 0.12f * talk));
+    if (h < 4) h = 4;
+    int x1 = cx - w / 2, x2 = x1 + w, y1 = cy - h / 2, y2 = y1 + h;
+    lv_color_t col = lv_color_hex(st->color);
+    int r = st->radius;
+    // Glow
+    draw_rect(layer, col, (lv_opa_t)(28 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 10, x1 - 10, y1 - 10, x2 + 10, y2 + 10);
+    draw_rect(layer, col, (lv_opa_t)(60 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 5, x1 - 5, y1 - 5, x2 + 5, y2 + 5);
+    draw_rect(layer, col, LV_OPA_COVER, r, x1, y1, x2, y2);
+    // Upper lid: a black quad, slanted between inner and outer corner
+    const int g = 12;
+    if (e->lid_in > 0.01f || e->lid_out > 0.01f) {
+        float l_left = side ? e->lid_in : e->lid_out;   // left edge of this eye
+        float l_right = side ? e->lid_out : e->lid_in;
+        int yl = y1 + (int)(l_left * h), yr = y1 + (int)(l_right * h);
+        draw_tri(layer, x1 - g, y1 - g, x2 + g, y1 - g, x2 + g, yr);
+        draw_tri(layer, x1 - g, y1 - g, x2 + g, yr, x1 - g, yl);
+    }
+    // Lower lid (happy): a black oval pushing up from below
+    if (e->bottom > 0.01f) {
+        int ow = (int)(w * 1.6f), oh = (int)(h * 1.2f);
+        int top = y2 - (int)(e->bottom * h);
+        draw_rect(layer, lv_color_black(), LV_OPA_COVER, LV_RADIUS_CIRCLE,
+                  cx - ow / 2, top, cx + ow / 2, top + oh);
+    }
+}
+
+static void draw_cb(lv_event_t *ev)
+{
+    lv_layer_t *layer = lv_event_get_layer(ev);
+    const style_t *st = &STYLES[s_style];
+    if (st->visor) {
+        draw_rect(layer, lv_color_hex(0x0E2A26), LV_OPA_COVER, 46, 20, CY - 50, 220, CY + 50);
+    }
+    draw_eye(layer, st, &s_cur.e[0], 0);
+    draw_eye(layer, st, &s_cur.e[1], 1);
+    s_drawn = s_cur;
+}
+
+static bool differs(const face_t *a, const face_t *b)
+{
+    const float *pa = (const float *)a, *pb = (const float *)b;
+    for (size_t i = 0; i < sizeof(face_t) / sizeof(float); i++)
+        if (fabsf(pa[i] - pb[i]) > 0.003f) return true;
+    return false;
+}
+
+static void tick_cb(lv_timer_t *t)
+{
+    uint32_t now = lv_tick_get();
+    make_target(s_emotion, &s_target);
+    float *c = (float *)&s_cur, *tg = (float *)&s_target;
+    for (size_t i = 0; i < sizeof(face_t) / sizeof(float); i++) c[i] = lerp(c[i], tg[i], 0.22f);
+
+    // Blink every 2.5–6 s (not when sleepy)
+    float old_blink = s_blink;
+    if (now >= s_next_blink && s_emotion != EMO_SLEEPY) {
+        s_blink_start = now;
+        s_next_blink = now + 2500 + esp_random() % 3500;
+    }
+    uint32_t bt = now - s_blink_start;
+    if (bt < 180) s_blink = bt < 90 ? 1.0f - bt / 100.0f : 0.1f + (bt - 90) / 100.0f;
+    else s_blink = 1.0f;
+
+    // Gaze wander when calm
+    float ogx = s_gx, ogy = s_gy;
+    static float tgx, tgy;
+    if (now >= s_next_gaze) {
+        bool calm = s_emotion == EMO_NEUTRAL || s_emotion == EMO_LISTENING || s_emotion == EMO_HAPPY;
+        tgx = calm ? (float)((int)(esp_random() % 21) - 10) : 0;
+        tgy = calm ? (float)((int)(esp_random() % 11) - 5) : 0;
+        if (esp_random() % 3 == 0) tgx = tgy = 0;
+        s_next_gaze = now + 1800 + esp_random() % 3500;
+    }
+    s_gx = lerp(s_gx, tgx, 0.15f);
+    s_gy = lerp(s_gy, tgy, 0.15f);
+
+    float old_talk = s_talk;
+    s_talk = lerp(s_talk, (float)s_talk_target, 0.5f);
+
+    if (differs(&s_cur, &s_drawn) || fabsf(old_blink - s_blink) > 0.001f ||
+        fabsf(ogx - s_gx) > 0.05f || fabsf(ogy - s_gy) > 0.05f || fabsf(old_talk - s_talk) > 0.5f) {
+        lv_area_t a = {0, CY - 70, 239, CY + 70};
+        lv_obj_invalidate_area(s_obj, &a);
+    }
+}
+
+void face_create(void *parent)
+{
+    s_style = settings_get_int("face_style", 0);
+    if (s_style < 0 || s_style >= NSTYLES) s_style = 0;
+    s_obj = lv_obj_create((lv_obj_t *)parent);
+    lv_obj_remove_style_all(s_obj);
+    lv_obj_set_size(s_obj, 240, 240);
+    lv_obj_set_style_bg_color(s_obj, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(s_obj, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(s_obj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_obj, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_add_event_cb(s_obj, draw_cb, LV_EVENT_DRAW_MAIN_END, NULL);
+    make_target(EMO_NEUTRAL, &s_cur);
+    s_next_blink = lv_tick_get() + 1500;
+    lv_timer_create(tick_cb, 33, NULL);
+}
+
+void face_set_emotion(emotion_t e) { if (e < EMO_COUNT) s_emotion = e; }
+void face_set_talk_level(int level) { s_talk_target = level; }
+int face_get_style(void) { return s_style; }
+int face_style_count(void) { return NSTYLES; }
+const char *face_style_name(int style) { return STYLES[style % NSTYLES].name; }
+
+void face_set_style(int style)
+{
+    s_style = ((style % NSTYLES) + NSTYLES) % NSTYLES;
+    settings_set_int("face_style", s_style);
+    if (s_obj) lv_obj_invalidate(s_obj);
+}
+
+emotion_t face_emotion_from_name(const char *n)
+{
+    static const char *names[EMO_COUNT] = {"neutral", "happy", "sad", "angry", "surprised",
+                                           "curious", "thinking", "sleepy", "listening"};
+    for (int i = 0; i < EMO_COUNT; i++)
+        if (n && !strcmp(n, names[i])) return (emotion_t)i;
+    return EMO_NEUTRAL;
+}

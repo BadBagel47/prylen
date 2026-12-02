@@ -1,0 +1,10 @@
+# waveshare_bsp
+
+Board support code copied from Waveshare's ESP32-C6-Touch-LCD-1.54 examples
+(https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54, commit ac1aee9,
+`examples/ESP32-C6-Touch-LCD-1.54-demo/ESP-IDF-5.5.1/01_factory/components/esp_bsp`),
+licensed under the Apache License 2.0 (see LICENSE).
+
+Changes for prylen:
+- `bsp_codec.c/.h`: recording/playing return the codec result instead of printing,
+  added getters for the codec handles, removed the self-test function.
