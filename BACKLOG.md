@@ -18,6 +18,16 @@ EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen ori
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord?
 
+### F-018 – Ljudeffekter: "gör ett åskmuller" (Medel) – bygger på F-008 – väntar på svar
+Från trythis-infra på ägarens begäran 2026-12-02. Ägaren säger till exempel "gör ett åskmuller", och ljudet spelas upp på prylen. ElevenLabs-nyckeln får behörigheten Sound Effects när den skapas (eget kredittak). Speech to Speech behövs inte.
+
+Förslag (utrett 2026-12-02, ElevenLabs dokumentation):
+- **Hur:** Claudes svar får ett valfritt fält "ljud": en kort engelsk beskrivning plus en längd i sekunder. Workern anropar ElevenLabs Sound Effects (`POST /v1/sound-generation`, `output_format=pcm_16000`, `duration_seconds` alltid satt) samtidigt som talet skapas. Svaret strömmas i samma format som vanligt tal: först en kort replik ("Här kommer åska!"), sedan ljudet. Prylen behöver ingen ändring, den spelar upp det som kommer.
+- **Kostnad:** 40 krediter per sekund när längden anges. Ett ljud på 5 s kostar alltså 200 krediter, på 10 s 400 krediter. Utan angiven längd anger dokumentationen inget pris, så längden sätts alltid. Som jämförelse kostar tal ungefär 0,5–1 kredit per tecken, så ett vanligt svar kostar några hundra krediter.
+- **Längd:** tjänsten klarar 0,1–30 s. Förslag: Claude väljer 1–10 s, och Workern stoppar allt över 10 s.
+- **Fördröjning:** ljudet skapas medan repliken talas, så väntan blir ungefär som för ett vanligt svar.
+- **Skydd:** nyckelns eget kredittak. Workern tillåter högst ett ljud per svar.
+
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
 
@@ -84,6 +94,8 @@ Prioriterat för: att kunna prata med Claude.
   - D-016
 - **C** – stark modell, hög nivå – Väckningsord – bygger på F-008 – väntar på svar (vilket ord)
   - F-010
-- **D** – stark modell, medel nivå – Utred EU-väg för rösten
+- **D** – stark modell, medel nivå – Ljudeffekter – bygger på F-008 – väntar på svar
+  - F-018
+- **E** – stark modell, medel nivå – Utred EU-väg för rösten
   - D-017
 - Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks)
