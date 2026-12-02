@@ -4,12 +4,10 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-021 – Ljudtestets uppspelning sprakar (Medel) – väntar på svar och Kör
-Rapporterat av ägaren 2026-12-02: uppspelningen i ljudtestet sprakar, men Claudes röst låter bra. Högtalaren och uppspelningen fungerar alltså, och felet sitter troligen i inspelningen.
-Möjliga orsaker: (1) mikrofonförstärkningen (30 dB) överstyr ES7210 när man pratar nära; (2) glapp mellan läsningarna i inspelningen.
-Frågor till ägaren: sprakar även Testton? Hörs rösten under sprakandet, och minskar det på avstånd? Slår stapeln i max?
-Förslag: sänk förstärkningen, lägg till DC-filter och mjuk begränsare, visa "För starkt" vid överstyrning i ljudtestet. Kommer ut via OTA.
-
+### B-021 – Pipljud sprakar och inspelningen i ljudtestet är för låg (Medel) – väntar på Kör
+Rapporterat av ägaren 2026-12-02. Testtonen sprakar, och det gör även pipet från Volym + och Volym − i menyn. Claudes röst och den egna inspelningen sprakar inte, men inspelningen är väldigt låg.
+Slutsats: alla pipljud kommer från samma funktion (`audio_beep`), som körs i skärmens tråd och skapar tonen medan den spelas. Högtalaren och uppspelningen av strömmat ljud fungerar. Inspelningen är låg för att mikrofonförstärkningen (30 dB) är lägre än i Waveshares testprogram (max, cirka 37,5 dB), och för att inspelningen spelas upp utan förstärkning.
+Rättning: skapa pipljud i ett eget ljudflöde (fasräknare, mjuk start och slut, lägre nivå), höj mikrofonförstärkningen och normalisera uppspelningen i ljudtestet. Kommer ut via OTA.
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
