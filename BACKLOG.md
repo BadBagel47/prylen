@@ -18,14 +18,24 @@ Förslag:
 3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
 4. Samma ändring för "Återställ från säkerhetskopia".
 
-### D-016 – Ansiktets design: egen originalfigur (Medel) – före F-009 – väntar på svar: vilken av de tre stilarna du vill ha
-EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen originaldesign i samma minimalistiska anda (t.ex. två lysande ögonformer), inte en kopia av EVE:s ögon, namn eller utseende. Ta fram 2–3 skisser som användaren väljer bland.
-
 ### F-010 – Lokalt väckningsord (Låg) – bygger på F-008
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord?
 
-### F-018 – Ljudeffekter: "gör ett åskmuller" (Medel) – bygger på F-008 – väntar på svar
+### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – väntar på Kör
+Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
+- Beslut 2026-12-02: alla fyra riktningar.
+
+### F-024 – Visa eller dölja texten på skärmen (Låg) – väntar på Kör
+Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
+- Beslut 2026-12-02: kort tryck på skärmen och ett val i menyn.
+
+### D-017 – EU-väg för röstkedjan (Låg) – idé
+Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
+
+## Parkerat
+
+### F-018 – Ljudeffekter: "gör ett åskmuller" (Parkerad 2026-12-02 – ägaren: avvakta med ljudeffekter och musik)
 Från trythis-infra på ägarens begäran 2026-12-02. Ägaren säger till exempel "gör ett åskmuller", och ljudet spelas upp på prylen. ElevenLabs-nyckeln får behörigheten Sound Effects när den skapas (eget kredittak). Speech to Speech behövs inte.
 
 Förslag (utrett 2026-12-02, ElevenLabs dokumentation):
@@ -34,19 +44,6 @@ Förslag (utrett 2026-12-02, ElevenLabs dokumentation):
 - **Längd:** tjänsten klarar 0,1–30 s. Förslag: Claude väljer 1–10 s, och Workern stoppar allt över 10 s.
 - **Fördröjning:** ljudet skapas medan repliken talas, så väntan blir ungefär som för ett vanligt svar.
 - **Skydd:** nyckelns eget kredittak. Workern tillåter högst ett ljud per svar.
-
-### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – väntar på svar
-Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
-- Fråga: alla fyra riktningar, eller bara upprätt och upp och ner? Rekommendation: alla fyra.
-
-### F-024 – Visa eller dölja texten på skärmen (Låg) – väntar på svar
-Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
-- Fråga: ett kort tryck på skärmen, eller ett val i menyn? Rekommendation: kort tryck, plus ett val i menyn.
-
-### D-017 – EU-väg för röstkedjan (Låg) – idé
-Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
-
-## Parkerat
 
 ### F-011 – Styra Hue-lampor (Parkerad 2026-12-02 – användaren: "vi skippar hue så länge")
 Prylen parar sig själv med Hue-bryggan (du trycker på bryggans knapp), nyckeln stannar på prylen. Claude kan tända/släcka/dimma via röst. Kanske användarens mål 3 – fråga ställd 2026-12-02.
@@ -58,6 +55,11 @@ Egen mapp i repot. Planeras när kortet har kommit.
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### D-016 – Ansiktets design: egen originalfigur (Medel) – före F-009
+EVE i WALL-E är en skyddad figur (Disney/Pixar). Ansiktet görs som en egen originaldesign i samma minimalistiska anda (t.ex. två lysande ögonformer), inte en kopia av EVE:s ögon, namn eller utseende. Ta fram 2–3 skisser som användaren väljer bland.
+
+- Klar 2026-12-02: ägaren behåller alla tre stilarna (Glöd, Bärnsten, Visir) tills vidare. De byts i menyn.
 
 ### B-022 – Minustecknet på "Volym −" visas som en ruta (Låg)
 Rapporterat av ägaren 2026-12-02 under körningen av B-021. Skärmens typsnitt saknade tecknet U+2212.
