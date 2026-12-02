@@ -23,10 +23,16 @@ ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord 
 - Fråga (sparas): vilket väckningsord? Ägaren 2026-12-02: ett ord som Espressif tränar kan vi inte göra själva. Alternativ att utreda: ett färdigt engelskt ord, eller ett öppet system där vi tränar ett svenskt ord själva (troligen för tungt för C6, kanske möjligt på ESP-Mosaico).
 
 ### F-026 – Ondskefullt ansikte (Låg) – väntar på godkänd skiss
-Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
+Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
 
 ### F-027 – Retroansikte med stora pixlar (Låg) – väntar på godkänd skiss
-Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
+Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"). En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
+
+### F-029 – Egen röst för prylen (Medel) – väntar på provmening och val
+Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
+Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
+Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
+Personlighet, förslag: lätt (bara tonen), mellan (rekommenderas: sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor) eller full (genomgående sarkasm).
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
@@ -154,6 +160,8 @@ Prioriterat för: att prylen ska kännas färdig att använda.
 
 - **A** – stark modell, medel nivå – Två nya ansikten – väntar på godkända skisser
   - F-026, F-027
+- **A2** – stark modell, medel nivå – Egen röst och personlighet – väntar på provmening och val
+  - F-029
 - **B** – stark modell, hög nivå – Rätta säkerhetskopian
   - B-019
 - **C** – stark modell, medel nivå – Utred väckningsord och EU-väg
