@@ -4,10 +4,6 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-021 – Pipljud sprakar och inspelningen i ljudtestet är för låg (Medel) – väntar på Kör
-Rapporterat av ägaren 2026-12-02. Testtonen sprakar, och det gör även pipet från Volym + och Volym − i menyn. Claudes röst och den egna inspelningen sprakar inte, men inspelningen är väldigt låg.
-Slutsats: alla pipljud kommer från samma funktion (`audio_beep`), som körs i skärmens tråd och skapar tonen medan den spelas. Högtalaren och uppspelningen av strömmat ljud fungerar. Inspelningen är låg för att mikrofonförstärkningen (30 dB) är lägre än i Waveshares testprogram (max, cirka 37,5 dB), och för att inspelningen spelas upp utan förstärkning.
-Rättning: skapa pipljud i ett eget ljudflöde (fasräknare, mjuk start och slut, lägre nivå), höj mikrofonförstärkningen och normalisera uppspelningen i ljudtestet. Kommer ut via OTA.
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
@@ -54,6 +50,16 @@ Egen mapp i repot. Planeras när kortet har kommit.
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### B-022 – Minustecknet på "Volym −" visas som en ruta (Låg)
+Rapporterat av ägaren 2026-12-02 under körningen av B-021. Skärmens typsnitt saknade tecknet U+2212.
+- Klar 2026-12-02: typsnitten är omgjorda med minustecken, tankstreck, typografiska citattecken, punkt (•) och €, så att Claudes svar också visas rätt. Byggd och publicerad, inte provad på prylen än.
+
+### B-021 – Pipljud sprakar och inspelningen i ljudtestet är för låg (Medel)
+Rapporterat av ägaren 2026-12-02. Testtonen sprakar, och det gör även pipet från Volym + och Volym − i menyn. Claudes röst och den egna inspelningen sprakar inte, men inspelningen är väldigt låg.
+Slutsats: alla pipljud kommer från samma funktion (`audio_beep`), som körs i skärmens tråd och skapar tonen medan den spelas. Högtalaren och uppspelningen av strömmat ljud fungerar. Inspelningen är låg för att mikrofonförstärkningen (30 dB) är lägre än i Waveshares testprogram (max, cirka 37,5 dB), och för att inspelningen spelas upp utan förstärkning.
+Rättning: skapa pipljud i ett eget ljudflöde (fasräknare, mjuk start och slut, lägre nivå), höj mikrofonförstärkningen och normalisera uppspelningen i ljudtestet. Kommer ut via OTA.
+- Klar 2026-12-02: pipljud skapas färdigt i ett eget ljudflöde och spelas i ett svep, på lägre nivå (cirka −21 dBFS) och med mjuk start och slut. Mikrofonförstärkningen är höjd till 36 dB. Ljudtestet normaliserar inspelningen före uppspelning. Högtalaren stängs inte av av ett pip mitt i tal. Byggd och publicerad, inte provad på prylen än.
 
 ### F-008 – Röstkedja: håll in knappen och prata (Hög) – bygger på F-005, F-007
 Håll knapp → ljud strömmas till Workern medan du pratar → tal-till-text (svenska) → Claude (kort, talvänligt svar på svenska) → text-till-tal strömmas tillbaka och spelas upp direkt. Skärmen visar lyssnar/tänker/pratar. Samtalet minns de senaste replikerna en stund. Minnesbudget: en TLS-anslutning åt gången, ljud i små ringbuffertar.

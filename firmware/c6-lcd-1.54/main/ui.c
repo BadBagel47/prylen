@@ -178,7 +178,7 @@ static void on_update(lv_event_t *e)
 static void on_beep(lv_event_t *e)
 {
     audio_beep(660, 250);
-    audio_beep(880, 250);
+    audio_beep(880, 250); // queued, played after the first
 }
 
 void ui_init(void)

@@ -36,7 +36,8 @@ void audio_speaker_enable(bool on);
 void audio_set_volume(int vol);   // 0..100
 int audio_get_volume(void);
 int audio_level(const int16_t *buf, size_t samples); // 0..100
-void audio_beep(int freq, int ms);
+void audio_beep(int freq, int ms);     // non-blocking
+void audio_normalize(int16_t *buf, size_t samples);
 
 // face.c
 typedef enum {

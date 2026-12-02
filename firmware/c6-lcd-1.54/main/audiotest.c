@@ -36,6 +36,7 @@ static void test_task(void *arg)
             if (rec && len + sizeof(frame) <= cap) { memcpy(rec + len, frame, sizeof(frame)); len += sizeof(frame); }
         } else if (rec) {
             ui_set_status("Spelar upp…");
+            audio_normalize((int16_t *)rec, len / 2);
             audio_speaker_enable(true);
             for (size_t p = 0; p < len; p += 640) {
                 size_t n = len - p < 640 ? len - p : 640;
