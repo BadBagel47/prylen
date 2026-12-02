@@ -4,11 +4,6 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-020 – "Talsyntesen svarade inte" vid första samtalet (Hög) – väntar på Kör
-Rapporterat av ägaren 2026-12-02. Tal till text och Claude fungerar, men text till tal misslyckas.
-Orsak (hittad 2026-12-02): standardrösten `VOICE_ID` i `worker/wrangler.toml` är fel id (`EXAVITQu4vr4xnJBQwRF`). ElevenLabs standardröst Sarah har id `EXAVITQu4vr4xnSDxMaL` (kontrollerat i ägarens ElevenLabs-konto). ElevenLabs svarar då att rösten inte finns.
-Rättning: byt till rätt id. Visa också ElevenLabs felkod i felmeddelandet på skärmen, så att nästa fel går att se direkt.
-
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
@@ -63,6 +58,13 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### B-020 – "Talsyntesen svarade inte" vid första samtalet (Hög)
+Rapporterat av ägaren 2026-12-02. Tal till text och Claude fungerar, men text till tal misslyckas.
+Orsak (hittad 2026-12-02): standardrösten `VOICE_ID` i `worker/wrangler.toml` är fel id (`EXAVITQu4vr4xnJBQwRF`). ElevenLabs standardröst Sarah har id `EXAVITQu4vr4xnSDxMaL` (kontrollerat i ägarens ElevenLabs-konto). ElevenLabs svarar då att rösten inte finns.
+Rättning: byt till rätt id. Visa också ElevenLabs felkod i felmeddelandet på skärmen, så att nästa fel går att se direkt.
+
+- Klar 2026-12-02: rätt röst-id, och felkoden visas nu på skärmen. Cloudflare bygger om servern efter push. Inte provad på prylen än.
+
 ### F-001 – Firmware-grund (Hög)
 Eget ESP-IDF 5.5-program i `firmware/c6-lcd-1.54/` som återanvänder Waveshares BSP (Apache-2.0, licenstext behålls). Skärm (ST7789, LVGL med delbuffertar), touch, tre knappar, visar namn + version. Partitionstabell för 16 MB med två programplatser (för F-006) och plats för väckningsordsmodell (F-010). Byggs i GitHub Actions vid varje push; färdig fil sparas som byggresultat.
 - Beslut 2026-12-02: eget program (Q1).
@@ -107,8 +109,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Prioriterat för: att kunna prata med Claude.
 
-- **A00** – stark modell, medel nivå – Rätt standardröst
-  - B-020
 
 - **A0** – stark modell, hög nivå – Rätta säkerhetskopian
   - B-019

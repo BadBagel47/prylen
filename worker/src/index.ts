@@ -182,13 +182,16 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
     if (err instanceof StepError) {
       console.error(`talk: ${err.step} failed with status ${err.status}`);
       const which = err.step === "stt" ? "Taligenkänningen" : err.step === "tts" ? "Talsyntesen" : "Claude";
-      const hint = err.status === 401 || err.status === 403 ? " (fel API-nyckel?)" : err.status === 429 ? " (för många anrop eller slut på krediter)" : "";
-      return jsonError(502, err.step, `${which} svarade inte${hint}`);
+      const hint =
+        err.status === 401 || err.status === 403 ? ", fel API-nyckel eller behörighet?" :
+        err.status === 404 ? ", rösten eller modellen finns inte?" :
+        err.status === 429 ? ", för många anrop eller slut på krediter?" : "";
+      return jsonError(502, err.step, `${which} svarade inte (fel ${err.status}${hint})`);
     }
     if (err instanceof Anthropic.APIError) {
       console.error(`talk: claude failed with status ${err.status}`);
-      const hint = err.status === 401 ? " (fel API-nyckel?)" : err.status === 429 ? " (för många anrop eller slut på krediter)" : "";
-      return jsonError(502, "claude", `Claude svarade inte${hint}`);
+      const hint = err.status === 401 ? ", fel API-nyckel?" : err.status === 429 ? ", för många anrop eller utgiftstaket nått?" : "";
+      return jsonError(502, "claude", `Claude svarade inte (fel ${err.status}${hint})`);
     }
     console.error("talk: unexpected error", err instanceof Error ? err.name : typeof err);
     return jsonError(500, "internal", "Något gick fel i servern");
