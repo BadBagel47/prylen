@@ -45,7 +45,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02 (Q3): ElevenLabs for both speech-to-text and text-to-speech.
 - 2026-12-02 (Q4): Claude Opus 5.5 at low effort for the assistant.
 - 2026-12-02: Hue (F-011) parked for now. Focus: being able to talk with Claude.
-- 2026-12-02: Keys and Cloudflare (Worker publishing, address, secrets) are handled centrally by the INFRA session/repo, so all repos and keys are tracked in one place. Do not set up Cloudflare or keys from this repo. docs/SETUP.md is adjusted after INFRA's answer (asked 2026-12-02).
+- 2026-12-02: Keys and Cloudflare (Worker publishing, address, secrets) are handled centrally by the INFRA session/repo (trythis-infra); addresses and DNS are only wired from trythis-infra, so all repos and keys are tracked in one place. Do not set up Cloudflare or keys from this repo. docs/SETUP.md is adjusted after INFRA's answer (asked 2026-12-02).
 
 ## One-time actions
 | Action | Status | Why |
@@ -65,7 +65,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
-- 2026-12-02: Asked the INFRA session how prylen's Worker, address and keys should be set up centrally. Waiting for the answer.
+- 2026-12-02: INFRA answered (tracked as trythis-infra F-015). Recommended: Workers Builds with the existing shared build token; `workers_dev = false` and `preview_urls = false`, no routes in wrangler.toml; address prylen.trythis.one wired from trythis-infra (Sweden-only IP block, no browser challenge, so the device gets through from Sweden); the owner enters secret values directly in Cloudflare; key names are registered in trythis-infra/NYCKLAR.md; own Anthropic and ElevenLabs keys for prylen with spending caps. Waiting for the owner's yes before changing wrangler.toml and docs/SETUP.md.
 - 2026-12-02: Checked the schematic: on/off on the middle key is pure hardware (U3 + Q5), no firmware feature needed. Noted in docs/HARDWARE.md.
 - 2026-12-02: Run A–F: firmware (F-001, F-004, F-005, F-006, F-008, F-009, F-012), install page + Actions (F-002, F-003), Worker (F-007), privacy notes (D-015). Not yet tried on the hardware.
 - 2026-12-02: Repo set up per agent rules 1.14: AGENTS.md, HANDOFF.md, BACKLOG.md, docs/HARDWARE.md. Researched the board, factory firmware, wake word support and memory limits.
