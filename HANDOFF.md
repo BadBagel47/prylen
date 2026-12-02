@@ -49,6 +49,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 
 - 2026-12-02 (owner, Q11 in trythis-infra): prylen uses Anthropic and ElevenLabs in the USA for now (Anthropic's API only offers workspace region "us"; ElevenLabs EU storage needs Enterprise). EU preferred later: D-017.
 - 2026-12-02: Keep all three face styles for now (D-016). Sound effects and music parked (F-018). Auto-rotate in all four directions (F-023). Hide text with a short tap and a menu option (F-024).
+- 2026-12-02 (Q8): Prylen's personality is "middle": cool, dryly superior, at most one ironic turn per reply, never truly mean, serious for serious questions (F-029). The voice is described only by its own traits, never as a copy of GLaDOS.
 
 ## One-time actions
 | Action | Status | Why |

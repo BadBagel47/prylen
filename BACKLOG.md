@@ -28,11 +28,12 @@ ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord 
 ### F-027 – Retroansikte med stora pixlar (Låg) – väntar på godkänd skiss
 Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"). En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
-### F-029 – Egen röst för prylen (Medel) – väntar på provmening och val
+### F-029 – Egen röst för prylen (Medel) – väntar på val av röst
 Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
 Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
 Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
-Personlighet, förslag: lätt (bara tonen), mellan (rekommenderas: sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor) eller full (genomgående sarkasm).
+Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor.
+2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Väntar på ägarens val.
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
