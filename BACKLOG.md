@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-025 – Visir-ansiktet får svarta fläckar vid vissa känslor (Låg) – väntar på Kör
+### B-025 – Visir-ansiktet får svarta fläckar vid vissa känslor (Låg) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
 Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos), som ritar som prylen. Ögonlocken ritas svarta. På Glöd och Bärnsten smälter de in i den svarta bakgrunden, men på Visir syns de som svarta fläckar på den gröna visiren (glad, ledsen, arg, nyfiken, tänker, sömnig). Rättning: rita ögonlocken i visirens färg och klipp dem till visiren.
 
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
@@ -25,11 +25,11 @@ Förslag:
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord? Ägaren 2026-12-02: ett ord som Espressif tränar kan vi inte göra själva. Alternativ att utreda: ett färdigt engelskt ord, eller ett öppet system där vi tränar ett svenskt ord själva (troligen för tungt för C6, kanske möjligt på ESP-Mosaico).
 
-### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – väntar på Kör
+### F-023 – Skärmen vrider sig efter hur prylen står (Medel) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.
 - Beslut 2026-12-02: alla fyra riktningar.
 
-### F-024 – Visa eller dölja texten på skärmen (Låg) – väntar på Kör
+### F-024 – Visa eller dölja texten på skärmen (Låg) – Pågår 2026-12-02 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
 - Beslut 2026-12-02: kort tryck på skärmen och ett val i menyn.
 
