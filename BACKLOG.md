@@ -4,7 +4,8 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-Inga öppna ärenden.
+### B-049 – Batteriet visar 0 % vid 3,21 V (Medel) – undersöks
+Ägaren 2026-12-03: menyn visar "0 % (3,21 V)" på batteri. 3,2 V är i praktiken ett tomt LiPo-batteri, så siffran kan stämma om prylen gått länge på batteri. Men mätningen sker genom en spänningsdelare med högt motstånd (200k/100k), och sådana kan läsa för lågt på ESP32-C6. Kontroll: ladda fullt och läs spänningen med sladden i (bör vara cirka 4,15–4,2 V) och direkt efter att sladden dragits ur (bör vara cirka 4,1 V). Ligger den klart lägre läser mätningen fel och behöver en korrigering.
 
 ## Parkerat
 
@@ -324,5 +325,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- Inga öppna ärenden.
+- **A** – efter ägarens kontroll – Batteriet visar 0 % vid 3,21 V
+  - B-049
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
