@@ -80,13 +80,13 @@ Beslut 2026-12-03 (Q20): båda.
 - ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
 - Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
 Beslut 2026-12-03 (Q19): ja, så. INFRA bekräftade 2026-12-03: prylens befintliga ElevenLabs-nyckel har fått behörigheten "User: Access" (ElevenLabs har ingen separat läsbehörighet för User), samma nyckel och inget ändrat i Cloudflare. Båda delarna kan byggas.
-- Klar 2026-12-03: Workern räknar ut vad varje samtal med Claude kostar (listpris, inklusive sökningar) och läser ElevenLabs-abonnemangets tecken medan Claude tänker. Prylen summerar Claudes kostnad per kalendermånad och visar i menyn "Claude: cirka 0,42 $ i december" och "ElevenLabs: 8 400 av 30 000 tecken (28 %), nollställs 15 december". Räknar bara från den här versionen och bara på den här prylen. Visas i dollar, samma valuta som utgiftstaket i Anthropic Console. Inte provad på hårdvaran än.
-
+- Klar 2026-12-03: Workern räknar ut vad varje samtal med Claude kostar (listpris, inklusive sökningar) och läser ElevenLabs-abonnemangets tecken medan Claude tänker. Prylen summerar Claudes kostnad per kalendermånad och visar i menyn "Claude: cirka 0,42 $ i december" och "ElevenLabs: 8 400 av 30 000 tecken (28 %), nollställs 15 december". Räknar bara från den här versionen och bara på den här prylen. Visas i dollar, samma valuta som utgiftstaket i Anthropic Console.
+- Ägaren 2026-12-03: fungerar på hårdvaran.
 ### F-045 – Inställningar för högsta och lägsta ljusstyrka (Låg)
 Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Samma dag: även lägsta ljusstyrkan (det dämpade läget) ska gå att ändra, men den inställningen får aldrig kunna släcka skärmen helt.
 Förslag: två knappar i menyn som sparas på prylen. "Ljusstyrka" växlar mellan 40, 60, 80 och 100 %. "Dämpad" växlar mellan 5, 10, 15 och 25 %, aldrig 0. Dämpat läge hålls alltid under den högsta nivån. Den automatiska släckningen efter 3 minuter (och undantaget för klockan i laddaren, F-042) påverkas inte.
-- Klar 2026-12-03: knapparna "Ljusstyrka" (40/60/80/100 %) och "Dämpad" (5/10/15/25 %) i menyn, sparas på prylen. Ny ljusstyrka syns direkt. Inte provad på hårdvaran än.
-
+- Klar 2026-12-03: knapparna "Ljusstyrka" (40/60/80/100 %) och "Dämpad" (5/10/15/25 %) i menyn, sparas på prylen. Ny ljusstyrka syns direkt.
+- Ägaren 2026-12-03: fungerar på hårdvaran.
 ### B-043 – Batteriet visar alltid 100 % (Medel)
 Ägaren 2026-12-03: inställningarna visar 100 % fast prylen gått länge på batteri. Bekräftat samma dag: menyn visar "laddar, 100 %" och USB-ikonen syns fast sladden inte sitter i.
 Orsak (utredd i koden): Waveshares batterikod är skriven för ett annat chip och väljer fel mätkanal för stift GPIO0 på ESP32-C6. Mätningen startar då aldrig, och koden faller tillbaka på ett fast värde (4,2 V), alltså alltid 100 % och "laddar". Dessutom är omräkningen grov: allt över 4,0 V räknas som 100 % och den hoppar i steg om 20 %.
@@ -98,13 +98,13 @@ Förslag: rätt mätkanal, medelvärde av flera mätningar, jämnare omräkning 
 Ägarens fråga 2026-12-03: släcks skärmen även i klockläget? Ja, idag dämpas den efter 1 minut och släcks efter 3 minuter i alla appar.
 Beslut 2026-12-03 (Q18): i klockappen stannar skärmen dämpad i stället för att släckas när prylen sitter i laddaren. På batteri släcks den som förut.
 Förslag: prylen ser att den laddas på att batterispänningen ligger högt (samma test som batteriikonen använder). Precis när den lyfts ur laddaren med fullt batteri kan den tro att den fortfarande laddas i några minuter, så skärmen kan hålla sig dämpad lite längre än vanligt.
-- Klar 2026-12-03: i klockappen dämpas skärmen men släcks inte när prylen laddas. Inte provad på hårdvaran än.
-
+- Klar 2026-12-03: i klockappen dämpas skärmen men släcks inte när prylen laddas.
+- Ägaren 2026-12-03: fungerar på hårdvaran.
 ### F-039 – Batterimätare med uppskattad förbrukning (Låg)
 Ägarens önskemål 2026-12-03: en uppskattning av hur mycket batteri prylen drar.
 Förutsättningar: kortet mäter bara batterispänningen (GPIO0) och har ingen strömmätare, så förbrukningen måste uppskattas. Förslag: prylen loggar spänningen varannan minut när den går på batteri, räknar om till procent med LiPo-kurvan och visar i inställningarna "Batteri: 72 %, sjunker cirka 9 % per timme, räcker cirka 8 h". Uppskattningen blir grov de första 15–30 minuterna och påverkas av hur mycket den används (wifi, röst, skärmens ljusstyrka). Den kan visa skillnaden mellan vila och samtal. ESP-Mosaico (F-013) har en riktig bränslemätare (BQ27220) som mäter strömmen direkt, så där blir siffran exakt.
-- Klar 2026-12-03: på batteri sparar prylen nivån varannan minut i upp till en timme. Efter cirka 16 minuter visar menyn "Förbrukning: cirka 9 % per timme, räcker cirka 8 h", och innan dess "mäts, klart om cirka … min". Mätningen börjar om när sladden sätts i. Inte provad på hårdvaran än.
-
+- Klar 2026-12-03: på batteri sparar prylen nivån varannan minut i upp till en timme. Efter cirka 16 minuter visar menyn "Förbrukning: cirka 9 % per timme, räcker cirka 8 h", och innan dess "mäts, klart om cirka … min". Mätningen börjar om när sladden sätts i.
+- Ägaren 2026-12-03: fungerar på hårdvaran.
 ### F-040 – BOOT avbryter uppläsningen (Medel)
 Ägarens önskemål 2026-12-03: ett kort tryck på BOOT medan prylen pratar avbryter uppläsningen. Håller man kvar knappen börjar prylen lyssna direkt.
 - Klar 2026-12-03 (session 019KYzrCMj9JxDHRuseV9aPL): kort tryck stoppar ljudet och svaret avbryts. Håller man in knappen längre än knappt en halv sekund börjar prylen lyssna. Det som hann sägas finns kvar i samtalsminnet. Ägaren 2026-12-03: fungerar fint på hårdvaran.
@@ -313,5 +313,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- Inga öppna ärenden. Väntar på provning på hårdvaran: F-044, F-045, F-042 (klockan i laddaren), F-039 (förbrukning).
+- Inga öppna ärenden.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
