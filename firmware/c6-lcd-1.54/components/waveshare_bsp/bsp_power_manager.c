@@ -88,20 +88,15 @@ void bsp_power_manager_init(void)
     {
         adc_oneshot_unit_init_cfg_t init_config = {};
         init_config.ulp_mode = ADC_ULP_MODE_DISABLE;
-        if (bat_adc_pin_ >= GPIO_NUM_1 && bat_adc_pin_ <= GPIO_NUM_10)
+        // prylen (B-043): the original mapping was written for ESP32-S3 and
+        // rejected GPIO0, which is ADC1 channel 0 on ESP32-C6. Ask the driver.
+        adc_unit_t unit;
+        if (adc_oneshot_io_to_channel(bat_adc_pin_, &unit, &adc_channel_) != ESP_OK)
         {
-            init_config.unit_id = ADC_UNIT_1;
-            adc_channel_ = (adc_channel_t)((int)bat_adc_pin_ - 1);
-        }
-        else if (bat_adc_pin_ >= GPIO_NUM_11 && bat_adc_pin_ <= GPIO_NUM_20)
-        {
-            init_config.unit_id = ADC_UNIT_2;
-            adc_channel_ = (adc_channel_t)((int)bat_adc_pin_ - 11);
-        }
-        else
-        {
+            ESP_LOGE(TAG, "GPIO%d has no ADC channel", (int)bat_adc_pin_);
             return;
         }
+        init_config.unit_id = unit;
         ESP_ERROR_CHECK(adc_oneshot_new_unit(&init_config, &adc_handle_));
         adc_oneshot_chan_cfg_t config = {};
         config.bitwidth = ADC_BITWIDTH_DEFAULT;
@@ -131,7 +126,7 @@ float bsp_get_battery_voltage(void)
             return voltage_float;
         }
     }
-    return 4.2;
+    return 0.0f; // prylen (B-043): unknown instead of a fake full battery
 }
 
 int bsp_get_battery_level(void)

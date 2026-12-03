@@ -72,6 +72,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A+B: B-043 battery reading fixed (Waveshare's ADC mapping skipped GPIO0 on the C6, so the voltage was always the 4.2 V fallback), F-042 clock stays dimmed on the charger, F-039 drain estimate in the menu. Charging is inferred (no charge pin): voltage jump/trend, USB host, or full cell. Not yet tried on the hardware.
 - 2026-12-03: Owner verified F-040 (BOOT stops playback) on the hardware.
 - 2026-12-03: F-040 BOOT stops playback (hold to listen again), B-041 no "Text" flash at start, clock day and date on two lines (D-035). Not yet tried on the hardware.
 - 2026-12-03: Run A–D: F-033 Wi-Fi feedback, F-034 up to 5 saved networks (strongest known wins), D-035 apps (Assistent, Klocka; swipe; menu from any app; memory line; SNTP), F-038 restart reason and quiet restarts. Not yet tried on the hardware.

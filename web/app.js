@@ -186,7 +186,7 @@ function showInfo(info) {
     ["Wifi", info.wifi === "connected" ? `ansluten till ${info.ssid} (${info.ip})` : info.wifi === "connecting" ? `ansluter till ${info.ssid}…` : "inte inställd"],
     ["Server", info.server || "inte inställd"],
     ["Prylnyckel", info.key ? "finns" : "saknas"],
-    ["Batteri", `${info.battery} %`],
+    ["Batteri", info.battery < 0 ? "mäts…" : info.charging ? `laddar, cirka ${info.battery} %` : `${info.battery} %`],
     ["Senaste omstart", info.restart || "-"],
   ];
   const dl = $("info");

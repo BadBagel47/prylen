@@ -110,6 +110,35 @@ static void clock_update(void)
     lv_label_set_text_fmt(lbl_date, "%d %s", tm.tm_mday, MO[tm.tm_mon]);
 }
 
+// Battery lines for the menu (B-043, F-039)
+static void battery_text(char *buf, size_t n)
+{
+    int bat = power_battery_level();
+    float v = power_voltage();
+    int mv = (int)(v * 1000 + 0.5f);
+    if (bat < 0) { snprintf(buf, n, "Batteri: mäts…"); return; }
+    if (!power_on_battery()) {
+        snprintf(buf, n, "Batteri: laddar, cirka %d %% (%d,%02d V)", bat, mv / 1000, (mv % 1000) / 10);
+        return;
+    }
+    int len = snprintf(buf, n, "Batteri: %d %% (%d,%02d V)\n", bat, mv / 1000, (mv % 1000) / 10);
+    float rate = power_drain_per_hour();
+    int wait = power_estimate_wait_min();
+    if (rate <= 0) {
+        if (wait > 0) snprintf(buf + len, n - len, "Förbrukning: mäts, klart om cirka %d min", wait);
+        else snprintf(buf + len, n - len, "Förbrukning: mäts");
+        return;
+    }
+    float hours = bat / rate;
+    char per[24], left[24];
+    if (rate < 1) snprintf(per, sizeof(per), "under 1 %%");
+    else snprintf(per, sizeof(per), "cirka %d %%", (int)(rate + 0.5f));
+    if (hours < 1) snprintf(left, sizeof(left), "under 1 h");
+    else if (hours > 48) snprintf(left, sizeof(left), "över 2 dygn");
+    else snprintf(left, sizeof(left), "cirka %d h", (int)(hours + 0.5f));
+    snprintf(buf + len, n - len, "Förbrukning: %s per timme, räcker %s", per, left);
+}
+
 static void clock_build(void)
 {
     scr_clock = make_screen();
@@ -249,7 +278,7 @@ static void refresh_cb(lv_timer_t *t)
                           bat > 30 ? LV_SYMBOL_BATTERY_2 : bat > 10 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
     char icons[32];
     snprintf(icons, sizeof(icons), "%s  %s", wifi_get_state() == WIFI_ST_CONNECTED ? LV_SYMBOL_WIFI : "",
-             power_on_battery() ? bat_sym : LV_SYMBOL_USB);
+             !power_on_battery() ? LV_SYMBOL_USB : bat >= 0 ? bat_sym : "");
     lv_label_set_text(lbl_icons, s_text_on ? icons : ""); // F-024: icons follow the text setting
 
     if (lv_screen_active() == scr_menu) {
@@ -259,15 +288,17 @@ static void refresh_cb(lv_timer_t *t)
         bool has_server = settings_get_str("server_url", server, sizeof(server));
         char nets[5][33];
         int nn = wifi_saved(nets, 5);
-        char info[640];
+        char batt[120];
+        battery_text(batt, sizeof(batt));
+        char info[720];
         snprintf(info, sizeof(info),
-                 "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\nBatteri: %s%d %%\n"
+                 "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n"
                  "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
                  nn, ip, has_server ? "inställd" : "saknas",
-                 power_on_battery() ? "" : "laddar, ", bat,
+                 batt,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
                  restart_reason(), restart_unexpected_count());
@@ -277,7 +308,9 @@ static void refresh_cb(lv_timer_t *t)
     // Dim and turn off the screen when idle (F-012)
     uint32_t idle = lv_display_get_inactive_time(NULL);
     if (voice_busy() || ui_audio_test_active()) idle = 0;
-    if (idle > 180000) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
+    // F-042: the clock stays dimmed instead of going dark while on the charger
+    bool clock_stays = s_app == APP_CLOCK && scr_clock && lv_screen_active() == scr_clock && !power_on_battery();
+    if (idle > 180000 && !clock_stays) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
     else if (idle > 60000) { set_brightness(15); face_set_emotion(EMO_SLEEPY); }
     else {
         if (s_brightness < 80 && !voice_busy()) face_set_emotion(EMO_NEUTRAL);

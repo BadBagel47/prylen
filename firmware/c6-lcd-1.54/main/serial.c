@@ -150,6 +150,9 @@ static void cmd_info(void)
     cJSON_AddStringToObject(j, "server", server);
     cJSON_AddBoolToObject(j, "key", has_key);
     cJSON_AddNumberToObject(j, "battery", power_battery_level());
+    cJSON_AddNumberToObject(j, "battery_v", (int)(power_voltage() * 1000) / 1000.0);
+    cJSON_AddBoolToObject(j, "charging", !power_on_battery());
+    cJSON_AddNumberToObject(j, "drain_per_hour", (int)(power_drain_per_hour() * 10) / 10.0);
     char nets[5][33];
     int nn = wifi_saved(nets, 5);
     cJSON *arr = cJSON_AddArrayToObject(j, "networks");

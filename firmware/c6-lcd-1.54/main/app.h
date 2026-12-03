@@ -107,3 +107,6 @@ const char *app_version(void);
 void power_start(void);
 int power_battery_level(void);
 bool power_on_battery(void);
+float power_voltage(void);           // smoothed battery voltage, 0 = unknown
+float power_drain_per_hour(void);    // percent per hour on battery, 0 = not known yet
+int power_estimate_wait_min(void);   // minutes until an estimate, 0 = ready, -1 = on USB
