@@ -74,6 +74,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: B-047: the status buffer was 160 bytes, so replies were cut and never scrolled; now 1024. A host LVGL simulator (same LVGL source and sdkconfig, renders PNGs) confirmed the scroll logic; build recipe: compile managed_components/lvgl__lvgl/src with -DLV_CONF_SKIP -DLV_CONF_KCONFIG_EXTERNAL_INCLUDE='"sdkconfig.h"' -I build/config.
 - 2026-12-03: Run A: F-046 long replies scroll with playback progress (status text in a clipping box), swipe up on the face opens "Senaste svar" (built on demand, deleted on leave). Not yet tried on the hardware.
 - 2026-12-03: Run A: F-044 used quota in the menu (Worker headers X-Cost-Usd-Micro and X-Voice-Usage; device sums Claude cost per month in NVS), F-045 max and dimmed brightness settings. Not yet tried on the hardware.
 - 2026-12-03: Owner verified B-043 (charging detection and battery indicators) on the hardware. INFRA messaged about the ElevenLabs key permission for F-044. F-045 (max brightness setting) added.

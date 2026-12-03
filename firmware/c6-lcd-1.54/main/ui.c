@@ -30,7 +30,7 @@ static lv_obj_t *status_box, *scr_hist;
 static int s_status_h; // full height of the status text (F-046)
 #define STATUS_MAX_H 150   // about eight lines; longer replies scroll
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
-static char s_status[160];
+static char s_status[1024]; // room for a whole reply (up to 500 characters, UTF-8) - B-047
 static int64_t s_status_until;
 static volatile bool s_status_alert;
 static bool s_text_on = true;
@@ -255,9 +255,9 @@ static void hist_open(void)
     if (n == 0) {
         wrap_label(col, "Inga svar att visa. Samtalet glöms efter fem minuters tystnad.", COL_DIM);
     } else {
-        char *u = malloc(320), *b = malloc(520);
-        for (int i = 0; u && b && voice_history_item(i, u, 320, b, 520); i++) {
-            char q[340];
+        char *u = malloc(640), *b = malloc(1024);
+        for (int i = 0; u && b && voice_history_item(i, u, 640, b, 1024); i++) {
+            char q[660];
             snprintf(q, sizeof(q), "Du: %s", u);
             lv_obj_t *lq = wrap_label(col, q, COL_DIM);
             if (i > 0) lv_obj_set_style_margin_top(lq, 10, 0);

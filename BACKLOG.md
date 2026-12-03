@@ -60,6 +60,10 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### B-047 – Långa svar klipps av på skärmen, så de aldrig rullar (Medel)
+Ägaren 2026-12-03 med 0.1.18: varken den automatiska rullningen eller rullning med fingret verkar fungera. Orsak: prylen sparade bara de första cirka 155 tecknen av svaret för skärmen, så texten blev aldrig lång nog att rulla och slutet syntes aldrig. Det var också den egentliga orsaken till att långa svar "inte fick plats". Rullningen och "Senaste svar" provades i en skärmsimulator på datorn med samma grafikbibliotek och fungerade där.
+- Klar 2026-12-03: hela svaret (upp till 500 tecken) visas och rullar. Samtalsminnet klipper inte längre mitt i ett å, ä eller ö. Inte provad på hårdvaran än.
+
 ### F-046 – Läsa långa textsvar (Låg)
 Ägarens fråga 2026-12-03: går textsvar som inte får plats att läsa på något sätt? Idag nej: svaret radbryts nerifrån och upp, och det som inte får plats hamnar ovanför skärmen. Svaren kan vara upp till 500 tecken, och ungefär 8–9 rader syns.
 Förslag:

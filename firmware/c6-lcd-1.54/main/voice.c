@@ -66,6 +66,14 @@ static void hist_clear(void)
     s_hist_n = 0;
 }
 
+// Copy at most max bytes without cutting a UTF-8 character in half
+static char *utf8_dup(const char *s, size_t max)
+{
+    size_t n = strnlen(s, max);
+    if (n == max) while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) n--;
+    return strndup(s, n);
+}
+
 static void hist_add(const char *u, const char *b)
 {
     if (!u || !b || !*u) return;
@@ -76,8 +84,8 @@ static void hist_add(const char *u, const char *b)
         memmove(s_hist_bot, s_hist_bot + 1, sizeof(char *) * (HISTORY_TURNS - 1));
         s_hist_n--;
     }
-    s_hist_user[s_hist_n] = strndup(u, 300);
-    s_hist_bot[s_hist_n] = strndup(b, 500);
+    s_hist_user[s_hist_n] = utf8_dup(u, 600);
+    s_hist_bot[s_hist_n] = utf8_dup(b, 1000);
     s_hist_n++;
     s_hist_time = esp_timer_get_time();
     xSemaphoreGive(s_hist_mtx);
