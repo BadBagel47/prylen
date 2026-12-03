@@ -75,6 +75,17 @@ Prylen parar sig själv med Hue-bryggan (du trycker på bryggans knapp), nyckeln
 
 ### F-013 – ESP-Mosaico (ESP32-S31) (Parkerad – väntar på hårdvara)
 Egen mapp i repot. Planeras när kortet har kommit.
+Utredning 2026-12-03 (på ägarens begäran): går ESP-Mosaico att använda som prylen gör nu?
+Hårdvara (Espressifs användarguide för V1.2): ESP32-S31, två kärnor RISC-V upp till 320 MHz, 16 MB PSRAM i chippet, 16 MB flash plus 128 MB NAND, wifi 6. 2,16" AMOLED 480×480 med pekskärm (CO5300 via QSPI, pekkrets CST9220). Ljud: ES8311 med en mikrofon, förstärkare NS4150B (PA på GPIO45). I2S: MCLK 54, BCK 37, WS 49, DOUT 40, DIN 52. Rörelsesensor BMI270, kompass BMM150. AI-knapp GPIO7, BOOT-knapp, och strömknappen sköts av en egen krets (SAM8108; programmet kan be den stänga av via GPIO57). Batteri 65 mAh med bränslemätare BQ27220. USB-C går till chippets USB OTG, inte USB Serial/JTAG (den finns bara på ett stifthuvud).
+Slutsatser:
+- Installation från Chrome: ja. ESP Web Tools och esptool-js i installationssidan känner redan till ESP32-S31, så samma knapp kan välja rätt program automatiskt. Första gången måste prylen sättas i laddningsläge för hand (håll BOOT och slå på). Senare kan programmet själv starta om till laddningsläge via USB, om vi lägger in en USB-serieport (CDC) som Espressifs fabriksprogram har. Det behövs också för wifi-inställning (Improv) och prylens egna inställningar via USB.
+- Uppdateringar (OTA): ja, samma sätt som nu, med gott om plats.
+- Röstkedjan: ja, och enklare. 16 MB PSRAM ger gott om minne för ljud och krypterad anslutning samtidigt. En mikrofon i stället för två räcker för tryck-och-prata.
+- Ansiktena: ja, men skärmen behöver en ny drivrutin (CO5300) och ritningen måste skalas till 480×480 (dubbla måtten). Retro passar bra. AMOLED är svart där inget lyser, vilket är bra för ögonen och batteriet. Inbränning undviks genom att ögonen rör sig och skärmen släcks när prylen är oanvänd.
+- Skärmvridning: ja, med BMI270 i stället för QMI8658.
+- Väckningsord (F-010): troligen möjligt här. Chippet är kraftigare och har PSRAM, så WakeNet och microWakeWord blir realistiska.
+Risker och arbete: ESP32-S31 kräver ESP-IDF 6.1, där chippet ännu är en förhandsversion (`idf.py --preview set-target esp32s31`). Docker-avbilden `espressif/idf:v6.1` finns. Koden behöver delas upp, så att ansikte, röst, meny och inställningar blir gemensamma och bara hårdvarudelen skiljer sig (`firmware/c6-lcd-1.54/` och `firmware/mosaico/`). Det är en större körning (stark modell, hög nivå). Batteriet är litet (65 mAh), så räkna med att Mosaico mest står på USB.
+Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
 
 ### F-014 – Bricks på prylen (Parkerad – idé för senare)
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
