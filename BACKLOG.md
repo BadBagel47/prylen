@@ -36,6 +36,15 @@ Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högs
 2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
 Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Väntar på ägarens val.
 
+### F-031 – Claude kan söka på nätet (Medel) – väntar på svar och Kör
+Ägarens fråga 2026-12-03. Det går med Anthropics inbyggda webbsökning (`web_search_20260209`) i Workern. Prylen behöver inte ändras.
+- Kostnad: 10 dollar per 1 000 sökningar (cirka 10 öre per sökning), plus att sökresultaten blir extra text som Claude läser (uppskattningsvis 10–50 öre per fråga som kräver sökning). Frågor utan sökning kostar som förut.
+- Fördröjning: en sökning lägger troligen till några sekunder. Ögonen visar "tänker" under tiden.
+- Teknik: webbsökning ger källhänvisningar, och de går inte ihop med det strukturerade svarsformat som används nu. Känslan flyttas därför till en kort märkning först i svaret. Hänvisningarna läses inte upp. Workern hanterar `pause_turn`.
+- Engångsåtgärd: webbsökning slås på i Anthropic Console för prylens workspace.
+- Integritet: sökfrågorna går via Anthropics sökleverantör. Läggs till i docs/PRIVACY.md.
+- Frågor: Q11 – ska Claude söka själv när det behövs, eller bara när du säger "sök"? Rekommendation: själv. Q12 – högst hur många sökningar per fråga? Rekommendation: 3.
+
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
 
@@ -79,7 +88,7 @@ Hittat 2026-12-02 med sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJ
 Ägarens önskemål 2026-12-02. En inställning som döljer statustexten under ögonen, så att bara ansiktet syns. Valet sparas på prylen. Långtryck på skärmen betyder redan "prata", så förslaget är ett kort tryck. Felmeddelanden visas en kort stund även när texten är dold, så att fel inte går förbi obemärkt.
 - Beslut 2026-12-02: kort tryck på skärmen och ett val i menyn.
 
-- Klar 2026-12-02: kort tryck på ansiktet eller "Text: visas/dold" i menyn. Fel och instruktioner visas i 8 s även när texten är dold. Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-02: kort tryck på ansiktet eller "Text: visas/dold" i menyn. Fel och instruktioner visas i 8 s även när texten är dold. Byggd och publicerad, inte provad på prylen än. Tillägg på ägarens begäran 2026-12-03: statussymbolerna (wifi, USB, batteri) syns bara när texten är på. Byggt och publicerat, inte provat på prylen än.
 
 ### F-023 – Skärmen vrider sig efter hur prylen står (Medel)
 Ägarens önskemål 2026-12-02. Rörelsesensorn (QMI8658) känner av hur prylen står, och innehållet vrids i steg om 90 grader. Det går billigt: skärmkretsen vrider bilden själv, och pekytan räknas om på samma sätt. Waveshares kod för sensorn (Apache-2.0) kan återanvändas. Byte sker först när prylen har stått still i en annan riktning en kort stund, så att det inte fladdrar.

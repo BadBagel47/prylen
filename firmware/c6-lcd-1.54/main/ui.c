@@ -89,7 +89,7 @@ static void refresh_cb(lv_timer_t *t)
     char icons[32];
     snprintf(icons, sizeof(icons), "%s  %s", wifi_get_state() == WIFI_ST_CONNECTED ? LV_SYMBOL_WIFI : "",
              power_on_battery() ? bat_sym : LV_SYMBOL_USB);
-    lv_label_set_text(lbl_icons, icons);
+    lv_label_set_text(lbl_icons, s_text_on ? icons : ""); // F-024: icons follow the text setting
 
     if (lv_screen_active() == scr_menu) {
         char ssid[33], ip[16], server[128];
@@ -151,6 +151,7 @@ static void set_text_on(bool on)
     settings_set_int("text_on", on);
     s_status_until = 0;
     s_status_dirty = true;
+    if (!on && lbl_icons) lv_label_set_text(lbl_icons, "");
     update_toggle_labels();
 }
 
