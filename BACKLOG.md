@@ -4,7 +4,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-Inga öppna ärenden.
+### F-044 – Visa använd kvot för nycklarna (Låg) – förslag, väntar på Q19
+Ägarens fråga 2026-12-03: kan prylen visa hur mycket av kvoten på nycklarna som är använd?
+- Claude (Anthropic): det vanliga API-nyckeln kan inte läsa förbrukningen. Det kräver en adminnyckel, som gäller hela organisationen och kan skapa och ta bort nycklar. Rekommenderas inte. I stället kan Workern räkna själv: varje svar från Claude talar om hur många ord-bitar (tokens) och sökningar som gick åt. Workern räknar om det till kronor och skickar med siffran, och prylen summerar per månad. Uppskattning, men nära, eftersom bara prylen använder nyckeln.
+- ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
+- Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
 
 ## Parkerat
 
@@ -285,5 +289,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- Inga öppna ärenden. Väntar på provning på hårdvaran: B-043, F-042, F-039.
+- **A** – standardmodell, medel nivå – Visa använd kvot (efter Q19)
+  - F-044
+- Väntar på provning på hårdvaran: B-043, F-042, F-039.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
