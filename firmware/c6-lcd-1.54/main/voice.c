@@ -147,6 +147,7 @@ static void play_task(void *arg)
         while (xStreamBufferBytesAvailable(s_play_sb) < PLAY_PREFILL && !s_play_done_writing)
             vTaskDelay(pdMS_TO_TICKS(10));
         audio_speaker_enable(true);
+        audio_robot_reset();
         size_t carry = 0;
         for (;;) {
             size_t n = xStreamBufferReceive(s_play_sb, (uint8_t *)buf + carry, sizeof(buf) - carry, pdMS_TO_TICKS(50));
@@ -157,6 +158,7 @@ static void play_task(void *arg)
                 continue;
             }
             size_t even = n & ~1u;
+            audio_robot_process(buf, even / 2);
             face_set_talk_level(audio_level(buf, even / 2));
             audio_write(buf, even);
             carry = n - even;

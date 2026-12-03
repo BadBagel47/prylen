@@ -38,6 +38,10 @@ int audio_get_volume(void);
 int audio_level(const int16_t *buf, size_t samples); // 0..100
 void audio_beep(int freq, int ms);     // non-blocking
 void audio_normalize(int16_t *buf, size_t samples);
+int audio_robot_get(void);              // F-030: 0 off, 1 light, 2 strong
+void audio_robot_set(int level);
+void audio_robot_reset(void);
+void audio_robot_process(int16_t *buf, size_t samples);
 
 // face.c
 typedef enum {

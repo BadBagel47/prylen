@@ -28,13 +28,13 @@ ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord 
 ### F-027 – Retroansikte med stora pixlar (Låg) – väntar på godkänd skiss
 Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"). En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
-### F-029 – Egen röst för prylen (Medel) – väntar på svar (Q9, Q10)
+### F-029 – Egen röst för prylen (Medel) – väntar på val av röst
 Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
 Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
 Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
 Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor.
 2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
-Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Väntar på svar: Q10 manlig eller kvinnlig, Q9 robotfilter som tillval.
+Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Väntar på ägarens val.
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
@@ -61,6 +61,10 @@ Egen mapp i repot. Planeras när kortet har kommit.
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### F-030 – Robotfilter på rösten (Medel)
+Ägarens beslut 2026-12-03 (Q9): ett filter i prylen som ger Claudes röst robotklang, som tillval.
+- Klar 2026-12-03: ringmodulering plus kort kamfilter, bara på Claudes röst. Menyn har "Robotfilter: av/lätt/stark", och standard är lätt. Beräkningen är provad på datorn (ingen överstyrning). Byggd och publicerad, inte provad på prylen än.
 
 ### B-028 – Tunna sneda streck över ögonen när ögonlocken är halvstängda (Medel)
 Rapporterat av ägaren med foto 2026-12-02. Ögonlocken ritades som två trianglar, och där de möts skymtade ögats glöd fram som en tunn linje (syns vid sömnig, arg, ledsen, nyfiken och tänker).

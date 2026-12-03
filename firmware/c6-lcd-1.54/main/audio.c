@@ -158,3 +158,55 @@ void audio_normalize(int16_t *buf, size_t samples)
         buf[i] = (int16_t)v;
     }
 }
+
+// ---- Robot filter (F-030) ----
+// Applied to Claude's voice only. Ring modulation with a low sine gives the
+// classic machine timbre; a short comb filter adds a metallic edge.
+// Levels: 0 off, 1 light, 2 strong. Stored in NVS as "robot".
+static int s_robot = -1;
+static uint32_t s_rm_phase;
+static int16_t s_comb[64];
+static int s_comb_pos;
+
+int audio_robot_get(void)
+{
+    if (s_robot < 0) s_robot = settings_get_int("robot", 1);
+    return s_robot;
+}
+
+void audio_robot_set(int level)
+{
+    s_robot = ((level % 3) + 3) % 3;
+    settings_set_int("robot", s_robot);
+}
+
+void audio_robot_reset(void)
+{
+    s_rm_phase = 0;
+    memset(s_comb, 0, sizeof(s_comb));
+    s_comb_pos = 0;
+}
+
+void audio_robot_process(int16_t *buf, size_t samples)
+{
+    int lvl = audio_robot_get();
+    if (!lvl) return;
+    // light: 70 Hz, 40 % ring mix, 3 ms comb at 30 %; strong: 45 Hz, full ring, 4 ms comb at 45 %
+    const uint32_t step = (uint32_t)(((uint64_t)(lvl == 1 ? 70 : 45) << 32) / 16000);
+    const int wet = lvl == 1 ? 40 : 100;         // percent
+    const int delay = lvl == 1 ? 48 : 64;        // samples
+    const int fb = lvl == 1 ? 30 : 45;           // percent
+    for (size_t i = 0; i < samples; i++) {
+        int32_t x = buf[i];
+        // sine in Q12 (-4096..4096) from the 256-entry tone table scaled to TONE_AMPLITUDE
+        int32_t c = (int32_t)s_sine[s_rm_phase >> 24] * 4096 / TONE_AMPLITUDE;
+        s_rm_phase += step;
+        int32_t y = (x * (100 - wet) + ((x * c) >> 12) * wet) / 100;
+        int idx = (s_comb_pos + 64 - delay) & 63;
+        y += (int32_t)s_comb[idx] * fb / 100;
+        y = y > 32767 ? 32767 : y < -32768 ? -32768 : y;
+        s_comb[s_comb_pos] = (int16_t)y;
+        s_comb_pos = (s_comb_pos + 1) & 63;
+        buf[i] = (int16_t)y;
+    }
+}
