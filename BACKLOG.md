@@ -4,46 +4,6 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-03: när texten är av syns det inte om prylen är uppkopplad efter start.
-Förslag (rekommendation: 1 + 2 + 4):
-1. Leta-blick medan prylen ansluter: ögonen tittar sakta åt sidorna, som om de söker.
-2. Vid anslutning: ögonen blir glada en kort stund, och ett mjukt tvåtonspling spelas.
-3. Alternativ till 2: en liten wifi-symbol pulserar mellan ögonen i två sekunder.
-4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
-Beslut 2026-12-03 (Q14): 1, 2 och 4, med pling vid anslutning.
-
-### F-034 – Spara flera wifi-nätverk (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-03. I dag sparas bara ett nätverk, och ett nytt ersätter det gamla.
-Förslag:
-- Prylen sparar upp till 5 nätverk, till exempel hemma, jobbet och mobilens surfzon. Lösenorden sparas bara på prylen.
-- Vid start och när anslutningen tappas söker prylen och väljer det sparade nätverk som har starkast signal.
-- Installationssidan, steg 3: visar de sparade nätverken med en Ta bort-knapp per nätverk. "Spara wifi" och "Connect to Wi-Fi" lägger till i listan i stället för att ersätta.
-- I prylens meny syns vilket nätverk som används.
-- Passar ihop med F-033 (leta-blicken under sökningen).
-Beslut 2026-12-03 (Q15): högst 5 nätverk, starkaste signal väljs.
-
-### D-035 – Appar på prylen (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
-Förslag på grund:
-- En app i taget äger skärmen, eftersom minnet är för litet för fler. Byte genom att svepa åt vänster och höger på skärmen. PLUS öppnar menyn som förut.
-- BOOT fungerar i alla appar: håll in och prata med Claude, och prylen går tillbaka till appen efteråt.
-- Varje app är en egen del i koden (start, ritning och stopp), så det blir lätt att lägga till fler.
-- Inställningen för vilka appar som visas, och i vilken ordning, finns i menyn.
-Kandidater för de första apparna:
-- Klocka: stor tid och datum (hämtas från nätet).
-- Timer: äggklocka med pling, ställs med tryck eller med rösten ("sätt en timer på tio minuter").
-- Väder: dagens väder via servern.
-- Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
-Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
-Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
-Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
-
-### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens fråga 2026-12-03: prylen piper ibland och vaknar. Orsak: startpipet (`audio_beep(880, 80)` i `app_main`) hörs vid varje omstart, både efter en uppdatering och efter fel som programkrasch, vakthund eller strömavbrott. Det går inte att skilja på dem i dag.
-Förslag: (1) menyn visar senaste omstart med orsak (`esp_reset_reason`, plus en markering som sparas före en OTA-omstart, till exempel "uppdatering till 0.1.12", "strömavbrott" eller "fel i programmet") och antal oväntade omstarter; (2) omstart efter uppdatering sker tyst med ett kort glatt ansikte, och pipet hörs bara när prylen slås på.
-Beslut 2026-12-03 (Q17): ja, tyst omstart efter uppdatering. Pipet hörs bara när prylen slås på.
-
 ### F-039 – Batterimätare med uppskattad förbrukning (Låg) – idé
 Ägarens önskemål 2026-12-03: en uppskattning av hur mycket batteri prylen drar.
 Förutsättningar: kortet mäter bara batterispänningen (GPIO0) och har ingen strömmätare, så förbrukningen måste uppskattas. Förslag: prylen loggar spänningen varannan minut när den går på batteri, räknar om till procent med LiPo-kurvan och visar i inställningarna "Batteri: 72 %, sjunker cirka 9 % per timme, räcker cirka 8 h". Uppskattningen blir grov de första 15–30 minuterna och påverkas av hur mycket den används (wifi, röst, skärmens ljusstyrka). Den kan visa skillnaden mellan vila och samtal. ESP-Mosaico (F-013) har en riktig bränslemätare (BQ27220) som mäter strömmen direkt, så där blir siffran exakt.
@@ -101,6 +61,54 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### D-035 – Appar på prylen (Medel)
+Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
+Förslag på grund:
+- En app i taget äger skärmen, eftersom minnet är för litet för fler. Byte genom att svepa åt vänster och höger på skärmen. PLUS öppnar menyn som förut.
+- BOOT fungerar i alla appar: håll in och prata med Claude, och prylen går tillbaka till appen efteråt.
+- Varje app är en egen del i koden (start, ritning och stopp), så det blir lätt att lägga till fler.
+- Inställningen för vilka appar som visas, och i vilken ordning, finns i menyn.
+Kandidater för de första apparna:
+- Klocka: stor tid och datum (hämtas från nätet).
+- Timer: äggklocka med pling, ställs med tryck eller med rösten ("sätt en timer på tio minuter").
+- Väder: dagens väder via servern.
+- Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
+Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
+Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
+Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
+
+- Klar 2026-12-03: apparna Assistent och Klocka (stor tid, svenskt datum, tid från nätet via SNTP och svensk tidszon). Byte genom att svepa vänster och höger med glidande övergång. Klockans skärm tas bort när man lämnar den, så att minnet frigörs. PLUS öppnar menyn från alla appar. BOOT fungerar i Klocka: ansiktet visas under samtalet, och prylen går tillbaka till klockan 3 s efteråt. Menyn har "Klocka: visas/dold", "Startapp" och minnesraden "Minne: X kB ledigt, största bit Y kB". Byggd och publicerad, inte provad på prylen än.
+
+### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel)
+Ägarens önskemål 2026-12-03: när texten är av syns det inte om prylen är uppkopplad efter start.
+Förslag (rekommendation: 1 + 2 + 4):
+1. Leta-blick medan prylen ansluter: ögonen tittar sakta åt sidorna, som om de söker.
+2. Vid anslutning: ögonen blir glada en kort stund, och ett mjukt tvåtonspling spelas.
+3. Alternativ till 2: en liten wifi-symbol pulserar mellan ögonen i två sekunder.
+4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
+Beslut 2026-12-03 (Q14): 1, 2 och 4, med pling vid anslutning.
+
+- Klar 2026-12-03: leta-blick (ögonen sveper sakta åt sidorna) medan prylen ansluter. Vid anslutning glada ögon i 2,5 s och ett tvåtonspling. Om anslutningen tappas, eller om ingen wifi hittats efter 30 s: ledsna ögon, en fallande ton och en varning som syns även när texten är av. Byggd och publicerad, inte provad på prylen än.
+
+### F-034 – Spara flera wifi-nätverk (Medel)
+Ägarens önskemål 2026-12-03. I dag sparas bara ett nätverk, och ett nytt ersätter det gamla.
+Förslag:
+- Prylen sparar upp till 5 nätverk, till exempel hemma, jobbet och mobilens surfzon. Lösenorden sparas bara på prylen.
+- Vid start och när anslutningen tappas söker prylen och väljer det sparade nätverk som har starkast signal.
+- Installationssidan, steg 3: visar de sparade nätverken med en Ta bort-knapp per nätverk. "Spara wifi" och "Connect to Wi-Fi" lägger till i listan i stället för att ersätta.
+- I prylens meny syns vilket nätverk som används.
+- Passar ihop med F-033 (leta-blicken under sökningen).
+Beslut 2026-12-03 (Q15): högst 5 nätverk, starkaste signal väljs.
+
+- Klar 2026-12-03: upp till 5 nätverk i NVS (w0s/w0p … w4s/w4p, plus senast använd). Det tidigare enda nätverket flyttas in automatiskt. Prylen skannar och väljer det sparade nätverket med starkast signal, och försöker igen med växande paus (3–30 s). Ett nytt nätverk läggs till, och om listan är full ersätts det som använts minst nyligen. USB: `prylen wifidel <b64>`, och `info` listar `networks`. Installationssidan visar listan med Ta bort-knappar. Menyn visar nätverk som används och antal sparade. Byggd och publicerad, inte provad på prylen än.
+
+### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel)
+Ägarens fråga 2026-12-03: prylen piper ibland och vaknar. Orsak: startpipet (`audio_beep(880, 80)` i `app_main`) hörs vid varje omstart, både efter en uppdatering och efter fel som programkrasch, vakthund eller strömavbrott. Det går inte att skilja på dem i dag.
+Förslag: (1) menyn visar senaste omstart med orsak (`esp_reset_reason`, plus en markering som sparas före en OTA-omstart, till exempel "uppdatering till 0.1.12", "strömavbrott" eller "fel i programmet") och antal oväntade omstarter; (2) omstart efter uppdatering sker tyst med ett kort glatt ansikte, och pipet hörs bara när prylen slås på.
+Beslut 2026-12-03 (Q17): ja, tyst omstart efter uppdatering. Pipet hörs bara när prylen slås på.
+
+- Klar 2026-12-03: menyn visar "Senaste omstart" (påslagning, uppdatering till X, strömavbrott, fel i programmet, omstart, via USB) och "Oväntade omstarter". Startpipet hörs bara vid påslagning, och efter andra omstarter hörs inte heller det första wifi-plinget. Installationssidan visar senaste omstart. Byggd och publicerad, inte provad på prylen än.
 
 ### B-037 – Väcktrycket på ansiktet växlar också texten (Medel)
 Rapporterat av ägaren 2026-12-03: när skärmen är släckt eller dämpad och prylen väcks med ett kort tryck på ansiktet, slås texten också av eller på. Trycket som väcker ska bara väcka, och först nästa korta tryck ska växla texten.
@@ -254,13 +262,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – stark modell, medel nivå – Wifi-animation
-  - F-033
-- **B** – stark modell, hög nivå – Flera wifi-nätverk
-  - F-034
-- **C** – stark modell, hög nivå – Appar på prylen: grund, svep och Klocka-app
-  - D-035
-- **D** – stark modell, medel nivå – Omstartsorsak i menyn
-  - F-038
-
+- **A** – standardmodell, medel nivå – Batterimätare med uppskattad förbrukning – idé, inte utredd
+  - F-039
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

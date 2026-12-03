@@ -150,6 +150,11 @@ static void cmd_info(void)
     cJSON_AddStringToObject(j, "server", server);
     cJSON_AddBoolToObject(j, "key", has_key);
     cJSON_AddNumberToObject(j, "battery", power_battery_level());
+    char nets[5][33];
+    int nn = wifi_saved(nets, 5);
+    cJSON *arr = cJSON_AddArrayToObject(j, "networks");
+    for (int i = 0; i < nn; i++) cJSON_AddItemToArray(arr, cJSON_CreateString(nets[i]));
+    cJSON_AddStringToObject(j, "restart", restart_reason());
     char *s = cJSON_PrintUnformatted(j);
     out("prylen ok ", 10);
     outln(s);
@@ -175,6 +180,11 @@ static void handle_line(char *line)
         ui_set_alert("Ansluter till wifi…");
         if (wifi_connect_new(ssid, pass, 20000)) { outln("prylen ok wifi"); ui_set_alert("Wifi klart!"); }
         else { outln("prylen err wifi-connect"); ui_set_alert("Kunde inte ansluta till wifi"); }
+    } else if (!strcmp(cmd, "wifidel")) {
+        char *a = strtok(NULL, " ");
+        char ssid[33];
+        if (!a || !b64dec(a, ssid, sizeof(ssid))) { outln("prylen err bad-args"); return; }
+        outln(wifi_forget(ssid) ? "prylen ok wifidel" : "prylen err not-found");
     } else if (!strcmp(cmd, "server")) {
         char *a = strtok(NULL, " ");
         if (!a || strncmp(a, "https://", 8) || strlen(a) > 120) { outln("prylen err bad-url"); return; }

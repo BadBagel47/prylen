@@ -48,6 +48,7 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "prylen %s starting", app_version());
     settings_init();
+    restart_init();
     i2c_master_bus_handle_t bus = bsp_i2c_init();
     bsp_spi_init();
     audio_init(bus);
@@ -60,7 +61,7 @@ void app_main(void)
     voice_init();
     buttons_init();
     ota_start();
-    audio_beep(880, 80);
+    if (!restart_quiet()) audio_beep(880, 80); // F-038: beep only when switched on
     ESP_LOGI(TAG, "ready, free heap %u, largest block %u", (unsigned)esp_get_free_heap_size(),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 }

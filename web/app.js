@@ -187,6 +187,7 @@ function showInfo(info) {
     ["Server", info.server || "inte inställd"],
     ["Prylnyckel", info.key ? "finns" : "saknas"],
     ["Batteri", `${info.battery} %`],
+    ["Senaste omstart", info.restart || "-"],
   ];
   const dl = $("info");
   dl.replaceChildren();
@@ -196,6 +197,28 @@ function showInfo(info) {
     dl.append(dt, dd);
   }
   if (info.server && !$("server").value) $("server").value = info.server;
+  // Saved networks (F-034), each with a remove button
+  const ul = $("nets");
+  ul.replaceChildren();
+  for (const name of info.networks || []) {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = name;
+    if (info.wifi === "connected" && info.ssid === name) {
+      const em = document.createElement("em");
+      em.textContent = "används";
+      span.append(em);
+    }
+    const btn = document.createElement("button");
+    btn.className = "btn small";
+    btn.textContent = "Ta bort";
+    btn.addEventListener("click", () => {
+      if (!confirm(`Ta bort ${name} från prylen?`)) return;
+      command(`prylen wifidel ${b64(name)}`, `${name} är borttaget.`);
+    });
+    li.append(span, btn);
+    ul.append(li);
+  }
 }
 
 async function refreshInfo() {
@@ -235,7 +258,7 @@ async function command(line, okText, busyText) {
     await refreshInfo();
     return true;
   } catch (e) {
-    const msg = { "wifi-connect": "Kunde inte ansluta till wifi – kontrollera namn och lösenord.", "bad-url": "Adressen måste börja med https://" }[e.message] || `Det gick inte: ${e.message}`;
+    const msg = { "wifi-connect": "Kunde inte ansluta till wifi – kontrollera namn och lösenord.", "bad-url": "Adressen måste börja med https://", "not-found": "Nätverket fanns inte sparat." }[e.message] || `Det gick inte: ${e.message}`;
     status(st, msg, "err");
     return false;
   }
@@ -244,7 +267,7 @@ async function command(line, okText, busyText) {
 $("save-wifi").addEventListener("click", () => {
   const ssid = $("ssid").value.trim(), pass = $("pass").value;
   if (!ssid) return status($("settings-status"), "Skriv nätverksnamnet först.", "err");
-  command(`prylen wifi ${b64(ssid)} ${pass ? b64(pass) : "-"}`, "Wifi sparat och anslutet!", "Ansluter till wifi… (upp till 20 sekunder)")
+  command(`prylen wifi ${b64(ssid)} ${pass ? b64(pass) : "-"}`, "Wifi tillagt och anslutet!", "Ansluter till wifi… (upp till 20 sekunder)")
     .then((ok) => { if (ok) $("pass").value = ""; });
 });
 

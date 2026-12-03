@@ -13,6 +13,14 @@ bool settings_get_str(const char *key, char *out, size_t len);
 bool settings_set_str(const char *key, const char *value);
 int settings_get_int(const char *key, int def);
 void settings_set_int(const char *key, int value);
+void settings_erase(const char *key);
+
+// restart.c (F-038)
+void restart_init(void);
+const char *restart_reason(void);
+bool restart_quiet(void);        // true unless the device was switched on
+int restart_unexpected_count(void);
+void restart_mark_update(const char *version);
 
 // wifi.c
 typedef enum { WIFI_ST_NO_CONFIG, WIFI_ST_CONNECTING, WIFI_ST_CONNECTED } wifi_state_t;
@@ -20,7 +28,9 @@ void wifi_start(void);
 wifi_state_t wifi_get_state(void);
 bool wifi_connect_new(const char *ssid, const char *pass, int timeout_ms);
 void wifi_get_ip(char *out, size_t len);
-void wifi_get_ssid(char *out, size_t len);
+void wifi_get_ssid(char *out, size_t len);   // network in use, or "-"
+bool wifi_forget(const char *ssid);          // F-034
+int wifi_saved(char names[][33], int max);   // F-034: saved network names
 typedef void (*wifi_scan_cb_t)(const char *ssid, int rssi, bool secure, void *arg);
 int wifi_scan(wifi_scan_cb_t cb, void *arg);
 
@@ -52,6 +62,7 @@ void face_create(void *parent);   // lv_obj_t *
 void face_set_emotion(emotion_t e);
 emotion_t face_emotion_from_name(const char *name);
 void face_set_talk_level(int level); // 0..100
+void face_set_searching(bool on);     // F-033
 void face_set_style(int style);
 int face_get_style(void);
 int face_style_count(void);

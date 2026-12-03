@@ -89,6 +89,7 @@ static void check(bool manual)
     esp_https_ota_config_t cfg = {.http_config = &http};
     esp_err_t err = esp_https_ota(&cfg);
     if (err == ESP_OK) {
+        restart_mark_update(ver);
         ui_set_alert("Klart! Startar om…");
         vTaskDelay(pdMS_TO_TICKS(1500));
         esp_restart();

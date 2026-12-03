@@ -71,6 +71,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A–D: F-033 Wi-Fi feedback, F-034 up to 5 saved networks (strongest known wins), D-035 apps (Assistent, Klocka; swipe; menu from any app; memory line; SNTP), F-038 restart reason and quiet restarts. Not yet tried on the hardware.
 - 2026-12-03: Owner said "använd kontrollflödet": trythis-status attached; Site status for prylen.trythis.one passed ("prylen: redo", run 47013121258). B-037 fixed.
 - 2026-12-03: Owner verified on the hardware: the three voices, the Retro and Ond faces, and web search work (F-029, F-027, F-026, F-031). Backup on the install page (B-019) not yet retested.
 - 2026-12-03: INFRA reports prylen.trythis.one is wired and the owner has seen "prylen: redo". Approved by the owner 2026-12-03: check the address from GitHub despite the Sweden block via the "Site status" workflow, which moved 2026-12-03 to the private repo BadBagel47/trythis-status (rules in its AGENTS.md: only start the workflow); it only reads GET /.

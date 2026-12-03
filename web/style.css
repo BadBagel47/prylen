@@ -48,3 +48,8 @@ footer { color: var(--dim); font-size: .85rem; text-align: center; margin-top: 3
 .eyes span { width: 26px; height: 36px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: blink 5s infinite; }
 @keyframes blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) { .eyes span { animation: none; } }
+.nets { list-style: none; margin: 0 0 8px; padding: 0; }
+.nets li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; margin: 6px 0; border-radius: 10px; background: #0e1418; }
+.nets li span { overflow-wrap: anywhere; }
+.nets li em { color: var(--ok); font-style: normal; font-size: .85rem; margin-left: 8px; }
+.nets:empty { display: none; }

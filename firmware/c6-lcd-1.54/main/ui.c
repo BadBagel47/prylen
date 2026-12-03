@@ -1,6 +1,9 @@
-// Screens: face (main), menu (info + actions), audio test. Swedish text.
+// Screens: apps (Assistent = face, Klocka), menu (info + actions), audio test.
+// Swipe left/right switches apps (D-035); PLUS opens the menu from any app.
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
+#include "esp_heap_caps.h"
 #include "esp_lvgl_port.h"
 #include "esp_timer.h"
 #include "bsp_display.h"
@@ -9,6 +12,17 @@
 
 LV_FONT_DECLARE(font_sv_16);
 LV_FONT_DECLARE(font_sv_22);
+LV_FONT_DECLARE(font_clock_72);
+
+// ---- apps (D-035) ----
+enum { APP_ASSIST, APP_CLOCK, APP_COUNT };
+static const char *const APP_NAMES[APP_COUNT] = {"Assistent", "Klocka"};
+static int s_app = APP_ASSIST;
+static lv_obj_t *scr_clock, *lbl_time, *lbl_date, *lbl_cstatus;
+static bool s_temp_face;          // face shown for a voice turn from another app
+static uint32_t s_temp_face_idle; // when the voice turn ended
+static bool s_gestured;           // this press became a swipe
+static lv_obj_t *lbl_clock_btn, *lbl_start_btn;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
@@ -67,6 +81,130 @@ void ui_set_alert(const char *text)
     s_status_dirty = true;
 }
 
+static bool app_visible(int a)
+{
+    return a == APP_ASSIST || settings_get_int("app_clock", 1) != 0;
+}
+
+static lv_obj_t *make_screen(void);
+static void gesture_cb(lv_event_t *e);
+
+static void clock_update(void)
+{
+    static const char *const WD[] = {"söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"};
+    static const char *const MO[] = {"januari", "februari", "mars", "april", "maj", "juni", "juli",
+                                     "augusti", "september", "oktober", "november", "december"};
+    if (!scr_clock) return;
+    time_t now = time(NULL);
+    struct tm tm;
+    localtime_r(&now, &tm);
+    if (tm.tm_year + 1900 < 2025) {
+        lv_label_set_text(lbl_time, "--:--");
+        lv_label_set_text(lbl_date, wifi_get_state() == WIFI_ST_CONNECTED ? "Hämtar tiden…" : "Väntar på wifi…");
+        return;
+    }
+    lv_label_set_text_fmt(lbl_time, "%02d:%02d", tm.tm_hour, tm.tm_min);
+    lv_label_set_text_fmt(lbl_date, "%s %d %s", WD[tm.tm_wday], tm.tm_mday, MO[tm.tm_mon]);
+}
+
+static void clock_build(void)
+{
+    scr_clock = make_screen();
+    lv_obj_add_event_cb(scr_clock, gesture_cb, LV_EVENT_GESTURE, NULL);
+    lbl_time = lv_label_create(scr_clock);
+    lv_obj_set_style_text_font(lbl_time, &font_clock_72, 0);
+    lv_obj_set_style_text_color(lbl_time, lv_color_hex(0x35E0FF), 0);
+    lv_obj_align(lbl_time, LV_ALIGN_CENTER, 0, -22);
+    lbl_date = lv_label_create(scr_clock);
+    lv_obj_set_style_text_font(lbl_date, &font_sv_22, 0);
+    lv_obj_align(lbl_date, LV_ALIGN_CENTER, 0, 36);
+    lbl_cstatus = lv_label_create(scr_clock);
+    lv_obj_set_width(lbl_cstatus, 220);
+    lv_obj_set_style_text_align(lbl_cstatus, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_color(lbl_cstatus, COL_DIM, 0);
+    lv_label_set_long_mode(lbl_cstatus, LV_LABEL_LONG_WRAP);
+    lv_obj_align(lbl_cstatus, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_label_set_text(lbl_cstatus, "");
+    clock_update();
+}
+
+// Show an app. Leaving the clock deletes its screen, so its memory is freed.
+static void load_app(int a, lv_screen_load_anim_t anim)
+{
+    lv_obj_t *old = lv_screen_active();
+    bool del_old = old && old == scr_clock;
+    if (del_old) scr_clock = NULL;
+    lv_obj_t *target;
+    if (a == APP_CLOCK) { clock_build(); target = scr_clock; }
+    else target = scr_face;
+    if (target == old) return;
+    lv_screen_load_anim(target, anim, anim == LV_SCREEN_LOAD_ANIM_NONE ? 0 : 220, 0, del_old);
+    s_app = a;
+}
+
+static void switch_app(int dir)
+{
+    for (int i = 1; i < APP_COUNT; i++) {
+        int c = ((s_app + dir * i) % APP_COUNT + APP_COUNT) % APP_COUNT;
+        if (app_visible(c)) {
+            s_temp_face = false;
+            load_app(c, dir > 0 ? LV_SCREEN_LOAD_ANIM_MOVE_LEFT : LV_SCREEN_LOAD_ANIM_MOVE_RIGHT);
+            return;
+        }
+    }
+}
+
+static void gesture_cb(lv_event_t *e)
+{
+    lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
+    s_gestured = true;
+    if (voice_busy()) return;
+    if (d == LV_DIR_LEFT) switch_app(1);
+    else if (d == LV_DIR_RIGHT) switch_app(-1);
+}
+
+// ---- Wi-Fi feedback (F-033): search gaze, happy chime, sad tone ----
+static void wifi_feedback(uint32_t now)
+{
+    static int prev = -1;
+    static uint32_t since, hold_until;
+    static bool alerted, first_connect = true;
+    wifi_state_t ws = wifi_get_state();
+    bool busy = voice_busy();
+    face_set_searching(ws == WIFI_ST_CONNECTING);
+    if (prev < 0) { prev = ws; since = now; }
+    if ((int)ws != prev) {
+        if (ws == WIFI_ST_CONNECTED) {
+            if (!busy) { face_set_emotion(EMO_HAPPY); hold_until = now + 2500; }
+            if (!(first_connect && restart_quiet())) { audio_beep(660, 90); audio_beep(990, 160); }
+            alerted = false;
+            first_connect = false;
+        } else if (prev == WIFI_ST_CONNECTED) {
+            if (!busy) { face_set_emotion(EMO_SAD); hold_until = now + 3000; }
+            audio_beep(523, 120);
+            audio_beep(392, 220);
+            ui_set_alert("Wifi tappades – letar…");
+            alerted = true;
+            since = now;
+        } else {
+            since = now;
+        }
+        prev = ws;
+    }
+    if (ws != WIFI_ST_CONNECTED && !alerted && now - since > 30000) {
+        if (!busy) { face_set_emotion(EMO_SAD); hold_until = now + 3000; }
+        audio_beep(523, 120);
+        audio_beep(392, 220);
+        ui_set_alert(ws == WIFI_ST_NO_CONFIG ? "Ingen wifi – ställ in den på installationssidan"
+                                             : "Hittar ingen sparad wifi – letar vidare");
+        alerted = true;
+    }
+    if (hold_until && now > hold_until) {
+        hold_until = 0;
+        if (!busy) face_set_emotion(EMO_NEUTRAL);
+    }
+}
+
 static void refresh_cb(lv_timer_t *t)
 {
     static uint32_t last_slow;
@@ -77,10 +215,26 @@ static void refresh_cb(lv_timer_t *t)
         const char *t = status_active ? ((s_text_on || s_status_alert) ? s_status : "")
                                       : (s_text_on ? default_status() : "");
         lv_label_set_text(lbl_status, t);
+        if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
     }
     if (scr_test && lv_screen_active() == scr_test) lv_bar_set_value(bar_level, s_mic_level, LV_ANIM_OFF);
     if (now - last_slow < 1000) return;
     last_slow = now;
+
+    wifi_feedback(now);
+    if (scr_clock && lv_screen_active() == scr_clock) clock_update();
+
+    // Back to the app after a voice turn started from it (D-035)
+    if (s_temp_face && lv_screen_active() == scr_face && !voice_busy()) {
+        if (!s_temp_face_idle) s_temp_face_idle = now;
+        else if (now - s_temp_face_idle > 3000) {
+            s_temp_face = false;
+            s_temp_face_idle = 0;
+            load_app(s_app, LV_SCREEN_LOAD_ANIM_FADE_IN);
+        }
+    } else {
+        s_temp_face_idle = 0;
+    }
 
     // Icons: wifi + battery
     int bat = power_battery_level();
@@ -96,14 +250,20 @@ static void refresh_cb(lv_timer_t *t)
         wifi_get_ssid(ssid, sizeof(ssid));
         wifi_get_ip(ip, sizeof(ip));
         bool has_server = settings_get_str("server_url", server, sizeof(server));
-        char info[400];
+        char nets[5][33];
+        int nn = wifi_saved(nets, 5);
+        char info[640];
         snprintf(info, sizeof(info),
-                 "Version: %s\nWifi: %s (%s)\nIP: %s\nServer: %s\nBatteri: %s%d %%",
+                 "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\nBatteri: %s%d %%\n"
+                 "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
-                 wifi_get_state() == WIFI_ST_CONNECTING ? "ansluter" : "saknas",
-                 ip, has_server ? "inställd" : "saknas",
-                 power_on_battery() ? "" : "laddar, ", bat);
+                 wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
+                 nn, ip, has_server ? "inställd" : "saknas",
+                 power_on_battery() ? "" : "laddar, ", bat,
+                 (unsigned)(esp_get_free_heap_size() / 1024),
+                 (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
+                 restart_reason(), restart_unexpected_count());
         lv_label_set_text(lbl_info, info);
     }
 
@@ -161,15 +321,17 @@ static void face_touch_cb(lv_event_t *e)
 {
     lv_event_code_t c = lv_event_get_code(e);
     if (c == LV_EVENT_PRESSED) {
+        s_gestured = false;
         // A press on a dimmed or dark screen only wakes it; the next short tap toggles the text
         s_wake_press = s_brightness >= 0 && s_brightness < 80;
         if (s_wake_press) {
             set_brightness(80);
             if (!voice_busy()) face_set_emotion(EMO_NEUTRAL);
         }
-    } else if (c == LV_EVENT_LONG_PRESSED) voice_button(true);
-    else if (c == LV_EVENT_RELEASED) voice_button(false);
-    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy() && !s_wake_press) set_text_on(!s_text_on);
+    } else if (c == LV_EVENT_LONG_PRESSED) {
+        if (!s_gestured) voice_button(true);
+    } else if (c == LV_EVENT_RELEASED) voice_button(false);
+    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy() && !s_wake_press && !s_gestured) set_text_on(!s_text_on);
 }
 
 static void on_audiotest(lv_event_t *e)
@@ -181,7 +343,7 @@ static void on_audiotest(lv_event_t *e)
 static void on_back(lv_event_t *e)
 {
     if (lv_screen_active() == scr_test) audiotest_stop();
-    lv_screen_load(scr_face);
+    load_app(s_app, LV_SCREEN_LOAD_ANIM_NONE);
 }
 
 static void update_vol_style_labels(void)
@@ -216,6 +378,8 @@ static void update_toggle_labels(void)
     static const char *voices[] = {"Röst: manlig 1", "Röst: manlig 2", "Röst: kvinnlig"};
     if (lbl_voice_btn) lv_label_set_text(lbl_voice_btn, voices[voice_get_choice() % 3]);
     if (lbl_web_btn) lv_label_set_text(lbl_web_btn, voice_get_web_search() ? "Webbsökning: på" : "Webbsökning: av");
+    if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
+    if (lbl_start_btn) lv_label_set_text_fmt(lbl_start_btn, "Startapp: %s", APP_NAMES[settings_get_int("app_start", APP_ASSIST) % APP_COUNT]);
 }
 
 static void on_text(lv_event_t *e) { set_text_on(!s_text_on); }
@@ -246,8 +410,29 @@ static void on_rot(lv_event_t *e)
 
 static void on_calibrate(lv_event_t *e)
 {
-    lv_screen_load(scr_face);
+    load_app(APP_ASSIST, LV_SCREEN_LOAD_ANIM_NONE);
     orient_calibrate();
+}
+
+static void on_clock_toggle(lv_event_t *e)
+{
+    bool on = !app_visible(APP_CLOCK);
+    settings_set_int("app_clock", on);
+    if (!on) {
+        if (s_app == APP_CLOCK) s_app = APP_ASSIST;
+        if (settings_get_int("app_start", APP_ASSIST) == APP_CLOCK) settings_set_int("app_start", APP_ASSIST);
+    }
+    update_toggle_labels();
+}
+
+static void on_start_app(lv_event_t *e)
+{
+    int a = settings_get_int("app_start", APP_ASSIST);
+    for (int i = 1; i <= APP_COUNT; i++) {
+        int c = (a + i) % APP_COUNT;
+        if (app_visible(c)) { settings_set_int("app_start", c); break; }
+    }
+    update_toggle_labels();
 }
 
 static void on_update(lv_event_t *e)
@@ -273,6 +458,7 @@ void ui_init(void)
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_SHORT_CLICKED, NULL);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(scr_face, gesture_cb, LV_EVENT_GESTURE, NULL);
     s_text_on = settings_get_int("text_on", 1) != 0;
     lbl_status = lv_label_create(scr_face);
     lv_obj_set_width(lbl_status, 220);
@@ -314,6 +500,8 @@ void ui_init(void)
     lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
     lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
     lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
+    lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
+    lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);
     make_button(col, "Tillbaka", on_back, NULL);
@@ -343,7 +531,10 @@ void ui_init(void)
     make_button(tc, "Testton", on_beep, NULL);
     make_button(tc, "Tillbaka", on_back, NULL);
 
+    int start = settings_get_int("app_start", APP_ASSIST) % APP_COUNT;
+    if (!app_visible(start)) start = APP_ASSIST;
     lv_screen_load(scr_face);
+    if (start != APP_ASSIST) load_app(start, LV_SCREEN_LOAD_ANIM_NONE);
     lv_timer_create(refresh_cb, 100, NULL);
     lvgl_port_unlock();
 }
@@ -353,20 +544,30 @@ void ui_next_screen(void)
     if (!lvgl_port_lock(200)) return;
     lv_display_trigger_activity(NULL);
     lv_obj_t *cur = lv_screen_active();
-    if (cur == scr_face) lv_screen_load(scr_menu);
-    else {
+    if (cur == scr_face || (scr_clock && cur == scr_clock)) {
+        // Settings from any app (D-035); leaving the clock frees its screen
+        bool del = scr_clock && cur == scr_clock;
+        if (del) scr_clock = NULL;
+        s_temp_face = false;
+        lv_screen_load_anim(scr_menu, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
+    } else {
         if (cur == scr_test) audiotest_stop();
-        lv_screen_load(scr_face);
+        load_app(s_app, LV_SCREEN_LOAD_ANIM_NONE);
     }
     lvgl_port_unlock();
 }
 
+// BOOT pressed: show the face for the voice turn, then return to the app
 void ui_show_face(void)
 {
     if (!lvgl_port_lock(200)) return;
-    if (lv_screen_active() != scr_face) {
-        if (lv_screen_active() == scr_test) audiotest_stop();
-        lv_screen_load(scr_face);
+    lv_obj_t *cur = lv_screen_active();
+    if (cur != scr_face) {
+        if (cur == scr_test) audiotest_stop();
+        bool del = scr_clock && cur == scr_clock;
+        if (del) scr_clock = NULL;
+        s_temp_face = s_app != APP_ASSIST;
+        lv_screen_load_anim(scr_face, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
     }
     lvgl_port_unlock();
 }

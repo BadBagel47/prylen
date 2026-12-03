@@ -56,3 +56,12 @@ void settings_set_int(const char *key, int value)
     nvs_commit(h);
     nvs_close(h);
 }
+
+void settings_erase(const char *key)
+{
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_erase_key(h, key);
+    nvs_commit(h);
+    nvs_close(h);
+}

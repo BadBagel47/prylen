@@ -44,6 +44,7 @@ static const char *const SPR_CLOSED[8]  = {".......", ".......", ".......", "...
 static lv_obj_t *s_obj;
 static face_t s_cur, s_target, s_drawn;
 static volatile emotion_t s_emotion = EMO_NEUTRAL;
+static volatile bool s_searching; // F-033: looking around while Wi-Fi connects
 static volatile int s_talk_target;
 static float s_talk;
 static float s_blink = 1.0f;
@@ -248,7 +249,14 @@ static void tick_cb(lv_timer_t *t)
     // Gaze wander when calm
     float ogx = s_gx, ogy = s_gy;
     static float tgx, tgy;
-    if (now >= s_next_gaze) {
+    if (s_searching && (s_emotion == EMO_NEUTRAL || s_emotion == EMO_SLEEPY)) {
+        // Slow side-to-side search while Wi-Fi connects (F-033)
+        if (now >= s_next_gaze) {
+            tgx = tgx > 0 ? -12 : 12;
+            tgy = -3;
+            s_next_gaze = now + 1300;
+        }
+    } else if (now >= s_next_gaze) {
         bool calm = s_emotion == EMO_NEUTRAL || s_emotion == EMO_LISTENING || s_emotion == EMO_HAPPY;
         tgx = calm ? (float)((int)(esp_random() % 21) - 10) : 0;
         tgy = calm ? (float)((int)(esp_random() % 11) - 5) : 0;
@@ -287,6 +295,7 @@ void face_create(void *parent)
 
 void face_set_emotion(emotion_t e) { if (e < EMO_COUNT) s_emotion = e; }
 void face_set_talk_level(int level) { s_talk_target = level; }
+void face_set_searching(bool on) { s_searching = on; }
 int face_get_style(void) { return s_style; }
 int face_style_count(void) { return NSTYLES; }
 const char *face_style_name(int style) { return STYLES[style % NSTYLES].name; }
