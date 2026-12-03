@@ -18,7 +18,7 @@ LV_FONT_DECLARE(font_clock_72);
 enum { APP_ASSIST, APP_CLOCK, APP_COUNT };
 static const char *const APP_NAMES[APP_COUNT] = {"Assistent", "Klocka"};
 static int s_app = APP_ASSIST;
-static lv_obj_t *scr_clock, *lbl_time, *lbl_date, *lbl_cstatus;
+static lv_obj_t *scr_clock, *lbl_time, *lbl_day, *lbl_date, *lbl_cstatus;
 static bool s_temp_face;          // face shown for a voice turn from another app
 static uint32_t s_temp_face_idle; // when the voice turn ended
 static bool s_gestured;           // this press became a swipe
@@ -100,11 +100,14 @@ static void clock_update(void)
     localtime_r(&now, &tm);
     if (tm.tm_year + 1900 < 2025) {
         lv_label_set_text(lbl_time, "--:--");
+        lv_label_set_text(lbl_day, "");
         lv_label_set_text(lbl_date, wifi_get_state() == WIFI_ST_CONNECTED ? "Hämtar tiden…" : "Väntar på wifi…");
         return;
     }
     lv_label_set_text_fmt(lbl_time, "%02d:%02d", tm.tm_hour, tm.tm_min);
-    lv_label_set_text_fmt(lbl_date, "%s %d %s", WD[tm.tm_wday], tm.tm_mday, MO[tm.tm_mon]);
+    // Day and date on two lines (owner 2026-12-03)
+    lv_label_set_text(lbl_day, WD[tm.tm_wday]);
+    lv_label_set_text_fmt(lbl_date, "%d %s", tm.tm_mday, MO[tm.tm_mon]);
 }
 
 static void clock_build(void)
@@ -114,10 +117,14 @@ static void clock_build(void)
     lbl_time = lv_label_create(scr_clock);
     lv_obj_set_style_text_font(lbl_time, &font_clock_72, 0);
     lv_obj_set_style_text_color(lbl_time, lv_color_hex(0x35E0FF), 0);
-    lv_obj_align(lbl_time, LV_ALIGN_CENTER, 0, -22);
+    lv_obj_align(lbl_time, LV_ALIGN_CENTER, 0, -34);
+    lbl_day = lv_label_create(scr_clock);
+    lv_obj_set_style_text_font(lbl_day, &font_sv_22, 0);
+    lv_obj_set_style_text_color(lbl_day, COL_DIM, 0);
+    lv_obj_align(lbl_day, LV_ALIGN_CENTER, 0, 26);
     lbl_date = lv_label_create(scr_clock);
     lv_obj_set_style_text_font(lbl_date, &font_sv_22, 0);
-    lv_obj_align(lbl_date, LV_ALIGN_CENTER, 0, 36);
+    lv_obj_align(lbl_date, LV_ALIGN_CENTER, 0, 56);
     lbl_cstatus = lv_label_create(scr_clock);
     lv_obj_set_width(lbl_cstatus, 220);
     lv_obj_set_style_text_align(lbl_cstatus, LV_TEXT_ALIGN_CENTER, 0);

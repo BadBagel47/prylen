@@ -78,7 +78,7 @@ Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, 
 Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
 Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
 
-- Klar 2026-12-03: apparna Assistent och Klocka (stor tid, svenskt datum, tid från nätet via SNTP och svensk tidszon). Byte genom att svepa vänster och höger med glidande övergång. Klockans skärm tas bort när man lämnar den, så att minnet frigörs. PLUS öppnar menyn från alla appar. BOOT fungerar i Klocka: ansiktet visas under samtalet, och prylen går tillbaka till klockan 3 s efteråt. Menyn har "Klocka: visas/dold", "Startapp" och minnesraden "Minne: X kB ledigt, största bit Y kB". Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-03: apparna Assistent och Klocka (stor tid, svenskt datum, tid från nätet via SNTP och svensk tidszon). Byte genom att svepa vänster och höger med glidande övergång. Klockans skärm tas bort när man lämnar den, så att minnet frigörs. PLUS öppnar menyn från alla appar. BOOT fungerar i Klocka: ansiktet visas under samtalet, och prylen går tillbaka till klockan 3 s efteråt. Ägaren 2026-12-03: klockan fungerar. Dag och datum står nu på två rader. Menyn har "Klocka: visas/dold", "Startapp" och minnesraden "Minne: X kB ledigt, största bit Y kB". Byggd och publicerad, inte provad på prylen än.
 
 ### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel)
 Ägarens önskemål 2026-12-03: när texten är av syns det inte om prylen är uppkopplad efter start.
