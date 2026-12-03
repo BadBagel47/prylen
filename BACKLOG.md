@@ -69,7 +69,7 @@ Förslag:
 - Beslut 2026-12-03: Claude söker själv när det behövs (Q11), högst 3 sökningar per fråga (Q12).
 - Ägarens önskemål 2026-12-03: en inställning i prylen som slår på och av sökningen. Förslag: menyval "Webbsökning: på/av", sparat på prylen och skickat till Workern med varje fråga. Workern ger då Claude sökverktyget bara när det är på. Kräver en liten ändring i både prylen och Workern. Beslut 2026-12-03 (Q13): på från början.
 
-- Klar 2026-12-03: Workern ger Claude `web_search_20260209` (högst 3 sökningar, ungefärlig plats Sverige) när menyvalet "Webbsökning" är på (X-Web-Search) och `WEB_SEARCH` inte är "off". Känslan är flyttad från strukturerat svar till en tagg först i svaret ("[happy] …"), eftersom webbsökningens källhänvisningar inte fungerar ihop med strukturerade svar. `pause_turn` hanteras. Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-03: Workern ger Claude `web_search_20260209` (högst 3 sökningar, ungefärlig plats Sverige) när menyvalet "Webbsökning" är på (X-Web-Search) och `WEB_SEARCH` inte är "off". Känslan är flyttad från strukturerat svar till en tagg först i svaret ("[happy] …"), eftersom webbsökningens källhänvisningar inte fungerar ihop med strukturerade svar. `pause_turn` hanteras. Provad av ägaren 2026-12-03: fungerar.
 
 ### F-029 – Egen röst för prylen (Medel)
 Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
@@ -79,17 +79,17 @@ Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högs
 2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
 Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Ägaren 2026-12-03: vill välja mellan förslag 7 (fHly9CTwd06AxHbceoBb), 9 (IKu9VlLUHiSk7UkPxAXj) och 11 (FUln1ZdheGysw50LR3lE). Förslag: spara alla tre i ElevenLabs-kontot och lägg ett menyval "Röst" i prylen.
 
-- Klar 2026-12-03: tre röster sparade i ägarens ElevenLabs-konto: Prylen manlig 1 (fHly9CTwd06AxHbceoBb), Prylen manlig 2 (IKu9VlLUHiSk7UkPxAXj), Prylen kvinnlig (FUln1ZdheGysw50LR3lE). Menyvalet "Röst" i prylen skickar X-Voice, och Workern väljer bland `VOICES`. Personligheten "mellan" ligger i Claudes instruktioner. Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-03: tre röster sparade i ägarens ElevenLabs-konto: Prylen manlig 1 (fHly9CTwd06AxHbceoBb), Prylen manlig 2 (IKu9VlLUHiSk7UkPxAXj), Prylen kvinnlig (FUln1ZdheGysw50LR3lE). Menyvalet "Röst" i prylen skickar X-Voice, och Workern väljer bland `VOICES`. Personligheten "mellan" ligger i Claudes instruktioner. Provad av ägaren 2026-12-03: fungerar.
 
 ### F-026 – Ondskefullt ansikte (Låg)
 Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
 
-- Klar 2026-12-03: stilen Ond i prylen (röda ögon med inåtsnedställda lock och smala pupiller). Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-03: stilen Ond i prylen (röda ögon med inåtsnedställda lock och smala pupiller). Provad av ägaren 2026-12-03: fungerar.
 
 ### F-027 – Retroansikte med stora pixlar (Låg)
 Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"), omgjord samma dag till fasta pixelbilder per känsla efter ägarens synpunkt. Godkänd 2026-12-03. Ordning i menyn: Retro före Ond. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
-- Klar 2026-12-03: stilen Retro i prylen (fasta pixelbilder, flyttar sig hela pixlar, linjer som på en gammal skärm). Kommer före Ond i menyn. Byggd och publicerad, inte provad på prylen än.
+- Klar 2026-12-03: stilen Retro i prylen (fasta pixelbilder, flyttar sig hela pixlar, linjer som på en gammal skärm). Kommer före Ond i menyn. Provad av ägaren 2026-12-03: fungerar.
 
 ### F-030 – Robotfilter på rösten (Medel)
 Ägarens beslut 2026-12-03 (Q9): ett filter i prylen som ger Claudes röst robotklang, som tillval.
