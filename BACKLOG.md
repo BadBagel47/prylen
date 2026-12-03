@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – väntar på Kör
+### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 
 Undersökt utan att ändra kod (2026-12-02):
@@ -18,13 +18,13 @@ Förslag:
 3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
 4. Samma ändring för "Återställ från säkerhetskopia".
 
-### F-026 – Ondskefullt ansikte (Låg) – skiss godkänd 2026-12-03, väntar på Kör
+### F-026 – Ondskefullt ansikte (Låg) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
 
-### F-027 – Retroansikte med stora pixlar (Låg) – skiss godkänd 2026-12-03, väntar på Kör
+### F-027 – Retroansikte med stora pixlar (Låg) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"), omgjord samma dag till fasta pixelbilder per känsla efter ägarens synpunkt. Godkänd 2026-12-03. Ordning i menyn: Retro före Ond. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
-### F-029 – Egen röst för prylen (Medel) – väntar på val av röst
+### F-029 – Egen röst för prylen (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
 Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
 Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
@@ -32,7 +32,7 @@ Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högs
 2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
 Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Ägaren 2026-12-03: vill välja mellan förslag 7 (fHly9CTwd06AxHbceoBb), 9 (IKu9VlLUHiSk7UkPxAXj) och 11 (FUln1ZdheGysw50LR3lE). Förslag: spara alla tre i ElevenLabs-kontot och lägg ett menyval "Röst" i prylen.
 
-### F-031 – Claude kan söka på nätet (Medel) – väntar på Kör
+### F-031 – Claude kan söka på nätet (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens fråga 2026-12-03. Det går med Anthropics inbyggda webbsökning (`web_search_20260209`) i Workern. Prylen behöver inte ändras.
 - Kostnad: 10 dollar per 1 000 sökningar (cirka 10 öre per sökning), plus att sökresultaten blir extra text som Claude läser (uppskattningsvis 10–50 öre per fråga som kräver sökning). Frågor utan sökning kostar som förut.
 - Fördröjning: en sökning lägger troligen till några sekunder. Ögonen visar "tänker" under tiden.
