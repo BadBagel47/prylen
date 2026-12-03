@@ -13,7 +13,7 @@ Förslag (rekommendation: 1 + 2 + 4):
 4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
 Beslut 2026-12-03 (Q14): 1, 2 och 4, med pling vid anslutning.
 
-### F-034 – Spara flera wifi-nätverk (Medel) – väntar på svar
+### F-034 – Spara flera wifi-nätverk (Medel) – väntar på Kör
 Ägarens önskemål 2026-12-03. I dag sparas bara ett nätverk, och ett nytt ersätter det gamla.
 Förslag:
 - Prylen sparar upp till 5 nätverk, till exempel hemma, jobbet och mobilens surfzon. Lösenorden sparas bara på prylen.
@@ -21,7 +21,7 @@ Förslag:
 - Installationssidan, steg 3: visar de sparade nätverken med en Ta bort-knapp per nätverk. "Spara wifi" och "Connect to Wi-Fi" lägger till i listan i stället för att ersätta.
 - I prylens meny syns vilket nätverk som används.
 - Passar ihop med F-033 (leta-blicken under sökningen).
-Frågor (Q15): högst 5 nätverk? Starkaste signal, eller en ordning du själv bestämmer? Rekommendation: 5, starkaste signal.
+Beslut 2026-12-03 (Q15): högst 5 nätverk, starkaste signal väljs.
 
 ### D-035 – Appar på prylen (Medel) – väntar på Kör
 Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
@@ -231,7 +231,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 - **A** – stark modell, medel nivå – Wifi-animation
   - F-033
-- **B** – stark modell, hög nivå – Flera wifi-nätverk – väntar på svar (Q15)
+- **B** – stark modell, hög nivå – Flera wifi-nätverk
   - F-034
 - **C** – stark modell, hög nivå – Appar på prylen: grund, svep och Klocka-app
   - D-035
