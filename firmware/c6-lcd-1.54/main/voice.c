@@ -43,6 +43,11 @@ static char s_emotion[24];
 static char *s_reply, *s_transcript;
 
 static bool is_busy(void) { return s_state != V_IDLE; }
+
+int voice_get_choice(void) { return settings_get_int("voice", 0); }
+void voice_set_choice(int choice) { settings_set_int("voice", choice); }
+bool voice_get_web_search(void) { return settings_get_int("web", 1) != 0; }
+void voice_set_web_search(bool on) { settings_set_int("web", on); }
 bool voice_busy(void) { return is_busy(); }
 
 static void hist_clear(void)
@@ -232,6 +237,10 @@ static void run_once(void)
     esp_http_client_set_header(c, "Authorization", auth);
     esp_http_client_set_header(c, "Content-Type", "audio/L16;rate=16000;channels=1");
     esp_http_client_set_header(c, "X-Prylen-Version", app_version());
+    char vbuf[4];
+    snprintf(vbuf, sizeof(vbuf), "%d", voice_get_choice());
+    esp_http_client_set_header(c, "X-Voice", vbuf);
+    esp_http_client_set_header(c, "X-Web-Search", voice_get_web_search() ? "1" : "0");
     if (hist) esp_http_client_set_header(c, "X-History", hist);
     memset(auth, 0, sizeof(auth));
     esp_err_t err = esp_http_client_open(c, -1);

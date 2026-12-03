@@ -15,13 +15,29 @@ typedef struct {
     uint32_t color;
     int w, h, radius, gap;
     bool visor;
+    bool evil;   // F-026: permanent inner frown and slit pupils
+    bool pixel;  // F-027: hand-drawn pixel sprites
 } style_t;
 
 static const style_t STYLES[] = {
-    {"Glöd", 0x35E0FF, 56, 76, LV_RADIUS_CIRCLE, 48, false},
-    {"Bärnsten", 0xFFB020, 66, 60, 16, 50, false},
-    {"Visir", 0x7CFF6B, 44, 44, LV_RADIUS_CIRCLE, 42, true},
+    {"Glöd", 0x35E0FF, 56, 76, LV_RADIUS_CIRCLE, 48, false, false, false},
+    {"Bärnsten", 0xFFB020, 66, 60, 16, 50, false, false, false},
+    {"Visir", 0x7CFF6B, 44, 44, LV_RADIUS_CIRCLE, 42, true, false, false},
+    {"Retro", 0xFF4FD8, 60, 80, LV_RADIUS_CIRCLE, 50, false, false, true},
+    {"Ond", 0xFF2D2D, 64, 46, 8, 50, false, true, false},
 };
+
+// Retro sprites, 7x8 cells of 10 px, for the LEFT eye (inner side = right).
+// The right eye is mirrored. Movement is in whole cells so shapes never deform.
+#define PX 10
+static const char *const SPR_NEUTRAL[8] = {".......", ".#####.", "#######", "#######", "#######", "#######", ".#####.", "......."};
+static const char *const SPR_BIG[8]     = {"..###..", ".#####.", "#######", "#######", "#######", "#######", ".#####.", "..###.."};
+static const char *const SPR_HAPPY[8]   = {".......", "..###..", ".#####.", "###.###", "##...##", "#.....#", ".......", "......."};
+static const char *const SPR_SAD[8]     = {".......", "....##.", "..#####", ".######", "#######", "#######", ".#####.", "......."};
+static const char *const SPR_ANGRY[8]   = {".......", ".##....", "#####..", "######.", "#######", "#######", ".#####.", "......."};
+static const char *const SPR_HALF[8]    = {".......", ".......", ".......", "#######", "#######", "#######", ".#####.", "......."};
+static const char *const SPR_SLEEPY[8]  = {".......", ".......", ".......", ".......", ".......", "#######", ".#####.", "......."};
+static const char *const SPR_CLOSED[8]  = {".......", ".......", ".......", ".......", ".......", "#######", ".......", "......."};
 #define NSTYLES (int)(sizeof(STYLES) / sizeof(STYLES[0]))
 #define CY 100
 
@@ -88,8 +104,13 @@ static void draw_tri(lv_layer_t *layer, int ax, int ay, int bx, int by, int cx, 
     lv_draw_triangle(layer, &d);
 }
 
-static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int side)
+static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e_in, int side)
 {
+    eye_t ev = *e_in, *e = &ev;
+    if (st->evil) {
+        e->lid_in += 0.5f;
+        if (e->lid_in > 0.9f) e->lid_in = 0.9f;
+    }
     int cx = 120 + (side ? st->gap : -st->gap) + (int)(e->dx + s_gx);
     int cy = CY + (int)(e->dy + s_gy);
     float talk = s_talk / 100.0f;
@@ -103,6 +124,12 @@ static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int s
     draw_rect(layer, col, (lv_opa_t)(28 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 10, x1 - 10, y1 - 10, x2 + 10, y2 + 10);
     draw_rect(layer, col, (lv_opa_t)(60 + 40 * talk), r == LV_RADIUS_CIRCLE ? r : r + 5, x1 - 5, y1 - 5, x2 + 5, y2 + 5);
     draw_rect(layer, col, LV_OPA_COVER, r, x1, y1, x2, y2);
+    if (st->evil) {
+        // Slit pupil, slightly towards the nose
+        int px = cx + (side ? -6 : 6), ph = (int)(h * 0.78f);
+        if (ph < 4) ph = 4;
+        draw_rect(layer, lv_color_black(), LV_OPA_COVER, 3, px - 3, cy - ph / 2 + 4, px + 3, cy + ph / 2 + 4);
+    }
     // Upper lid: a quad in the background colour, slanted between inner and
     // outer corner. On the visor it stays inside the visor (B-025).
     const int g = st->visor ? 4 : 12, gy = st->visor ? 8 : 12;
@@ -127,6 +154,56 @@ static void draw_eye(lv_layer_t *layer, const style_t *st, const eye_t *e, int s
     }
 }
 
+static const char *const *pick_sprite(int side)
+{
+    if (s_blink < 0.45f) return SPR_CLOSED;
+    if (s_blink < 0.85f) return SPR_HALF;
+    switch (s_emotion) {
+    case EMO_HAPPY: return SPR_HAPPY;
+    case EMO_SAD: return SPR_SAD;
+    case EMO_ANGRY: return SPR_ANGRY;
+    case EMO_SURPRISED: case EMO_LISTENING: return SPR_BIG;
+    case EMO_SLEEPY: return SPR_SLEEPY;
+    case EMO_THINKING: return SPR_HALF;
+    case EMO_CURIOUS: return side ? SPR_BIG : SPR_HALF;
+    default: return SPR_NEUTRAL;
+    }
+}
+
+static void draw_pixel_face(lv_layer_t *layer, const style_t *st)
+{
+    lv_color_t col = lv_color_hex(st->color);
+    int bx, by;
+    if (s_emotion == EMO_THINKING) { bx = -1; by = -1; }
+    else {
+        bx = (int)lroundf(s_gx / 8.0f);
+        if (bx < -1) bx = -1;
+        if (bx > 1) bx = 1;
+        by = (s_emotion == EMO_SAD || s_emotion == EMO_SLEEPY) ? 0 : (int)lroundf(s_gy / 5.0f);
+        if (by < -1) by = -1;
+        if (by > 0) by = 0;
+    }
+    lv_opa_t glow = (lv_opa_t)(40 + 56 * s_talk / 100.0f);
+    for (int side = 0; side < 2; side++) {
+        const char *const *sp = pick_sprite(side);
+        int col0 = (side ? 14 : 3) + bx, row0 = 6 + by;
+        for (int pass = 0; pass < 2; pass++) {
+            for (int r = 0; r < 8; r++) {
+                for (int c = 0; c < 7; c++) {
+                    char ch = side ? sp[r][6 - c] : sp[r][c];
+                    if (ch != '#') continue;
+                    int x = (col0 + c) * PX, y = (row0 + r) * PX;
+                    if (pass == 0) draw_rect(layer, col, glow, 0, x - 2, y - 2, x + PX + 1, y + PX + 1);
+                    else draw_rect(layer, col, LV_OPA_COVER, 0, x + 1, y + 1, x + PX - 2, y + PX - 2);
+                }
+            }
+        }
+    }
+    // Scanlines over the eye band for the old-screen look
+    for (int y = CY - 50; y < CY + 50; y += 2)
+        draw_rect(layer, lv_color_black(), LV_OPA_30, 0, 0, y, 239, y);
+}
+
 static void draw_cb(lv_event_t *ev)
 {
     lv_layer_t *layer = lv_event_get_layer(ev);
@@ -135,8 +212,11 @@ static void draw_cb(lv_event_t *ev)
     if (st->visor) {
         draw_rect(layer, s_lid_color, LV_OPA_COVER, 46, 20, CY - 50, 220, CY + 50);
     }
-    draw_eye(layer, st, &s_cur.e[0], 0);
-    draw_eye(layer, st, &s_cur.e[1], 1);
+    if (st->pixel) draw_pixel_face(layer, st);
+    else {
+        draw_eye(layer, st, &s_cur.e[0], 0);
+        draw_eye(layer, st, &s_cur.e[1], 1);
+    }
     s_drawn = s_cur;
 }
 

@@ -16,7 +16,11 @@ CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_EFFORT = "low"
 STT_MODEL = "scribe_v2"
 TTS_MODEL = "eleven_flash_v2_5"
-# Default ElevenLabs voice (premade, available on every account). Change it in
-# the Cloudflare dashboard (Settings > Variables) to any voice in your account.
+# Fallback ElevenLabs voice (premade, available on every account)
 VOICE_ID = "EXAVITQu4vr4xnSDxMaL"
+# Prylen's own voices (F-029), chosen on the device: 0 = Prylen manlig 1,
+# 1 = Prylen manlig 2, 2 = Prylen kvinnlig. Saved in the owner's ElevenLabs account.
+VOICES = "fHly9CTwd06AxHbceoBb,IKu9VlLUHiSk7UkPxAXj,FUln1ZdheGysw50LR3lE"
+# Web search (F-031): "on" or "off" for every device; each device can also turn it off
+WEB_SEARCH = "on"
 LANGUAGE = "sv"

@@ -3,6 +3,7 @@
 // POST /talk  (Authorization: Bearer <DEVICE_KEY>)
 //   body:    raw 16 kHz mono 16-bit PCM from the device microphone
 //   headers: X-History (optional) = base64(JSON [[user, assistant], ...])
+//            X-Voice (optional) = index into VOICES, X-Web-Search (optional) = 1 or 0
 //   reply:   raw 16 kHz mono 16-bit PCM, streamed
 //            X-Emotion, X-Transcript, X-Reply (URI-encoded UTF-8)
 // Errors are JSON { error, message } with a Swedish message for the screen.
@@ -20,6 +21,8 @@ export interface Env {
   STT_MODEL: string;
   TTS_MODEL: string;
   VOICE_ID: string;
+  VOICES?: string;      // comma-separated voice ids the device can choose between (X-Voice: 0, 1, 2 ...)
+  WEB_SEARCH?: string;  // "off" turns web search off for every device
   LANGUAGE: string;
 }
 
@@ -27,24 +30,23 @@ const MAX_AUDIO_BYTES = 32000 * 30; // 30 s
 const MAX_REPLY_CHARS = 500;
 const EMOTIONS = ["neutral", "happy", "sad", "angry", "surprised", "curious", "thinking", "sleepy"] as const;
 
-const REPLY_SCHEMA = {
-  type: "object",
-  properties: {
-    emotion: { type: "string", enum: [...EMOTIONS] },
-    reply: { type: "string" },
-  },
-  required: ["emotion", "reply"],
-  additionalProperties: false,
-};
+const MAX_SEARCHES = 3;
+const MAX_CONTINUATIONS = 3;
 
-function systemPrompt(): string {
+function systemPrompt(webSearch: boolean): string {
   const now = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "full", timeStyle: "short" });
   return [
-    "Du är Prylen, en liten vänlig robot med två lysande ögon som bor på en rund pekskärm hemma hos sin ägare.",
+    "Du är Prylen, en liten robot med två lysande ögon som bor på en pekskärm hemma hos sin ägare.",
+    // Personality: "middle" level, chosen by the owner 2026-12-02 (F-029, Q8)
+    "Din personlighet: sval, lugn och torrt överlägsen, med en antydan av ironi – högst en ironisk vändning per svar.",
+    "Du är aldrig elak på riktigt och alltid hjälpsam i sak. När frågan är allvarlig (hälsa, sorg, säkerhet, oro) släpper du ironin helt och svarar varmt och sakligt.",
     "Allt du skriver läses upp med talsyntes. Svara därför alltid på svenska, kort och naturligt talat: oftast en till tre meningar.",
     "Inga listor, ingen markdown, inga emojis och inga webbadresser. Skriv ut tal och förkortningar så att de låter rätt uppläsda.",
     "Frågan kommer från taligenkänning och kan innehålla felhörda ord; gissa vad som menades och fråga kort om det är oklart.",
-    "Välj också en känsla som passar ditt svar; den visas med dina ögon.",
+    "Börja alltid svaret med exakt en känsla inom hakparentes, en av: [neutral] [happy] [sad] [angry] [surprised] [curious] [thinking] [sleepy]. Den visas med dina ögon och läses inte upp.",
+    webSearch
+      ? `Du kan söka på nätet. Gör det när frågan gäller något aktuellt eller något du inte säkert vet, högst ${MAX_SEARCHES} sökningar. Nämn inte källor eller webbadresser i svaret.`
+      : "Du kan inte söka på nätet just nu. Säg det kort om frågan kräver aktuell information.",
     `Just nu är det ${now} (svensk tid).`,
   ].join(" ");
 }
@@ -107,39 +109,74 @@ class StepError extends Error {
   }
 }
 
-async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], question: string) {
+async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], question: string, webSearch: boolean) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const response = await client.beta.messages.create({
-    model: env.CLAUDE_MODEL,
-    max_tokens: 4096,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: env.CLAUDE_EFFORT as "low" | "medium" | "high",
-      format: { type: "json_schema", schema: REPLY_SCHEMA },
-    },
-    system: systemPrompt(),
-    messages: [...history, { role: "user", content: question }],
-  });
-  if (response.stop_reason === "refusal") {
-    return { emotion: "sad", reply: "Det kan jag tyvärr inte hjälpa till med." };
+  const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: "user", content: question }];
+  const tools = webSearch
+    ? [{
+        type: "web_search_20260209" as const,
+        name: "web_search" as const,
+        max_uses: MAX_SEARCHES,
+        user_location: { type: "approximate" as const, country: "SE", timezone: "Europe/Stockholm" },
+      }]
+    : undefined;
+  let text = "";
+  for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
+    const response = await client.beta.messages.create({
+      model: env.CLAUDE_MODEL,
+      max_tokens: 4096,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: env.CLAUDE_EFFORT as "low" | "medium" | "high" },
+      system: systemPrompt(webSearch),
+      ...(tools ? { tools } : {}),
+      messages,
+    });
+    if (response.stop_reason === "refusal") {
+      return { emotion: "sad", reply: "Det kan jag tyvärr inte hjälpa till med." };
+    }
+    for (const b of response.content) if (b.type === "text") text += b.text;
+    // A long server-side search can pause; send the turn back so it continues
+    if (response.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: response.content });
+      text = "";
+      continue;
+    }
+    break;
   }
-  const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new StepError("claude", 500);
-  try {
-    const parsed = JSON.parse(text.text) as { emotion?: string; reply?: string };
-    const emotion = EMOTIONS.includes(parsed.emotion as (typeof EMOTIONS)[number]) ? parsed.emotion! : "neutral";
-    let reply = (parsed.reply ?? "").trim();
-    if (reply.length > MAX_REPLY_CHARS) reply = reply.slice(0, MAX_REPLY_CHARS);
-    if (!reply) reply = "Hmm, jag kom inte på något att säga.";
-    return { emotion, reply };
-  } catch {
-    throw new StepError("claude", 500);
-  }
+  return parseReply(text);
 }
 
-async function speak(env: Env, text: string): Promise<Response> {
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.VOICE_ID)}/stream?output_format=pcm_16000`;
+// "[happy] Hej!" -> { emotion: "happy", reply: "Hej!" }
+export function parseReply(raw: string): { emotion: string; reply: string } {
+  let text = raw.trim();
+  let emotion = "neutral";
+  const m = text.match(/^\[\s*([a-zA-Z]+)\s*\]\s*/);
+  if (m) {
+    const e = m[1].toLowerCase();
+    if (EMOTIONS.includes(e as (typeof EMOTIONS)[number])) emotion = e;
+    text = text.slice(m[0].length);
+  }
+  // Remove any stray emotion tags, markdown markers or URLs before speaking
+  text = text.replace(/\[(?:neutral|happy|sad|angry|surprised|curious|thinking|sleepy)\]/gi, "")
+             .replace(/https?:\/\/\S+/g, "")
+             .replace(/[*_#`]+/g, "")
+             .replace(/\s+/g, " ")
+             .trim();
+  if (text.length > MAX_REPLY_CHARS) text = text.slice(0, MAX_REPLY_CHARS);
+  if (!text) text = "Hmm, jag kom inte på något att säga.";
+  return { emotion, reply: text };
+}
+
+function pickVoice(env: Env, header: string | null): string {
+  const voices = (env.VOICES ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  const i = Number.parseInt(header ?? "", 10);
+  if (voices.length && Number.isInteger(i) && i >= 0 && i < voices.length) return voices[i];
+  return voices[0] ?? env.VOICE_ID;
+}
+
+async function speak(env: Env, text: string, voiceId: string): Promise<Response> {
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_16000`;
   const res = await fetch(url, {
     method: "POST",
     headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json" },
@@ -167,8 +204,9 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
     const transcript = await transcribe(env, pcm);
     if (!transcript) return jsonError(422, "no-speech", "Jag hörde inget – försök igen");
     const history = parseHistory(request.headers.get("X-History"));
-    const { emotion, reply } = await think(env, history, transcript);
-    const tts = await speak(env, reply);
+    const webSearch = (env.WEB_SEARCH ?? "on") !== "off" && request.headers.get("X-Web-Search") !== "0";
+    const { emotion, reply } = await think(env, history, transcript, webSearch);
+    const tts = await speak(env, reply, pickVoice(env, request.headers.get("X-Voice")));
     return new Response(tts.body, {
       headers: {
         "Content-Type": "audio/L16;rate=16000;channels=1",

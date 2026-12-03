@@ -4,44 +4,6 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-019 – Säkerhetskopian ger "No serial data received" (Hög) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
-
-Undersökt utan att ändra kod (2026-12-02):
-- Felet kommer från esptool-js när ett svarspaket från prylen tar slut mitt i. Anslutningen till prylens laddningsläge har alltså lyckats.
-- Troligaste orsaken: sidan begär 921600 baud. Över C6:ans inbyggda USB (USB Serial/JTAG) spelar hastigheten ingen roll, men esptool-js stänger och öppnar då porten. Över USB Serial/JTAG kan det trigga en omstart av prylen (esptool-js har en reservväg för just det, "The board reset while the serial port was reopened"). Efter omstarten kör prylen demot igen, vilket stämmer med att demot startade.
-- På/av-kretsen (U3/Q5) påverkar inte omstarten. Omstarten sker inuti chippet via USB. BOOT + påslag med mittenknappen ger laddningsläge, och då ska prylen synas som "USB JTAG/serial debug unit". Varför den inte syntes i Chrome är okänt. Kontrollera vid nästa test om den syns efter att listan öppnats på nytt.
-
-Förslag:
-1. Använd 115200 baud: ingen hastighetsändring och ingen omöppning av porten. Det blir inte långsammare över USB Serial/JTAG.
-2. Läs minnet i bitar om 1 MB, med upp till tre nya försök per bit (med ny anslutning vid behov), så att ett avbrott inte kastar hela läsningen.
-3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
-4. Samma ändring för "Återställ från säkerhetskopia".
-
-### F-026 – Ondskefullt ansikte (Låg) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
-
-### F-027 – Retroansikte med stora pixlar (Låg) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"), omgjord samma dag till fasta pixelbilder per känsla efter ägarens synpunkt. Godkänd 2026-12-03. Ordning i menyn: Retro före Ond. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
-
-### F-029 – Egen röst för prylen (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
-Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
-Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
-Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor.
-2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
-Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Ägaren 2026-12-03: vill välja mellan förslag 7 (fHly9CTwd06AxHbceoBb), 9 (IKu9VlLUHiSk7UkPxAXj) och 11 (FUln1ZdheGysw50LR3lE). Förslag: spara alla tre i ElevenLabs-kontot och lägg ett menyval "Röst" i prylen.
-
-### F-031 – Claude kan söka på nätet (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
-Ägarens fråga 2026-12-03. Det går med Anthropics inbyggda webbsökning (`web_search_20260209`) i Workern. Prylen behöver inte ändras.
-- Kostnad: 10 dollar per 1 000 sökningar (cirka 10 öre per sökning), plus att sökresultaten blir extra text som Claude läser (uppskattningsvis 10–50 öre per fråga som kräver sökning). Frågor utan sökning kostar som förut.
-- Fördröjning: en sökning lägger troligen till några sekunder. Ögonen visar "tänker" under tiden.
-- Teknik: webbsökning ger källhänvisningar, och de går inte ihop med det strukturerade svarsformat som används nu. Känslan flyttas därför till en kort märkning först i svaret. Hänvisningarna läses inte upp. Workern hanterar `pause_turn`.
-- Engångsåtgärd: webbsökning slås på i Anthropic Console för prylens workspace.
-- Integritet: sökfrågorna går via Anthropics sökleverantör. Läggs till i docs/PRIVACY.md.
-- Beslut 2026-12-03: Claude söker själv när det behövs (Q11), högst 3 sökningar per fråga (Q12).
-- Ägarens önskemål 2026-12-03: en inställning i prylen som slår på och av sökningen. Förslag: menyval "Webbsökning: på/av", sparat på prylen och skickat till Workern med varje fråga. Workern ger då Claude sökverktyget bara när det är på. Kräver en liten ändring i både prylen och Workern. Beslut 2026-12-03 (Q13): på från början.
-
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
 
@@ -77,6 +39,54 @@ Egen mapp i repot. Planeras när kortet har kommit.
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### B-019 – Säkerhetskopian ger "No serial data received" (Hög)
+Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
+
+Undersökt utan att ändra kod (2026-12-02):
+- Felet kommer från esptool-js när ett svarspaket från prylen tar slut mitt i. Anslutningen till prylens laddningsläge har alltså lyckats.
+- Troligaste orsaken: sidan begär 921600 baud. Över C6:ans inbyggda USB (USB Serial/JTAG) spelar hastigheten ingen roll, men esptool-js stänger och öppnar då porten. Över USB Serial/JTAG kan det trigga en omstart av prylen (esptool-js har en reservväg för just det, "The board reset while the serial port was reopened"). Efter omstarten kör prylen demot igen, vilket stämmer med att demot startade.
+- På/av-kretsen (U3/Q5) påverkar inte omstarten. Omstarten sker inuti chippet via USB. BOOT + påslag med mittenknappen ger laddningsläge, och då ska prylen synas som "USB JTAG/serial debug unit". Varför den inte syntes i Chrome är okänt. Kontrollera vid nästa test om den syns efter att listan öppnats på nytt.
+
+Förslag:
+1. Använd 115200 baud: ingen hastighetsändring och ingen omöppning av porten. Det blir inte långsammare över USB Serial/JTAG.
+2. Läs minnet i bitar om 1 MB, med upp till tre nya försök per bit (med ny anslutning vid behov), så att ett avbrott inte kastar hela läsningen.
+3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
+4. Samma ändring för "Återställ från säkerhetskopia".
+
+- Klar 2026-12-03: 115200 baud utan hastighetsbyte (ingen omöppning av porten), läsning i bitar om 1 MB med upp till två nya försök per bit (med ny anslutning), och felet visar vilket steg som misslyckades plus de sista loggraderna. Samma anslutningssätt för återställning. Publicerad, inte provad med prylen än.
+
+### F-031 – Claude kan söka på nätet (Medel)
+Ägarens fråga 2026-12-03. Det går med Anthropics inbyggda webbsökning (`web_search_20260209`) i Workern. Prylen behöver inte ändras.
+- Kostnad: 10 dollar per 1 000 sökningar (cirka 10 öre per sökning), plus att sökresultaten blir extra text som Claude läser (uppskattningsvis 10–50 öre per fråga som kräver sökning). Frågor utan sökning kostar som förut.
+- Fördröjning: en sökning lägger troligen till några sekunder. Ögonen visar "tänker" under tiden.
+- Teknik: webbsökning ger källhänvisningar, och de går inte ihop med det strukturerade svarsformat som används nu. Känslan flyttas därför till en kort märkning först i svaret. Hänvisningarna läses inte upp. Workern hanterar `pause_turn`.
+- Engångsåtgärd: webbsökning slås på i Anthropic Console för prylens workspace.
+- Integritet: sökfrågorna går via Anthropics sökleverantör. Läggs till i docs/PRIVACY.md.
+- Beslut 2026-12-03: Claude söker själv när det behövs (Q11), högst 3 sökningar per fråga (Q12).
+- Ägarens önskemål 2026-12-03: en inställning i prylen som slår på och av sökningen. Förslag: menyval "Webbsökning: på/av", sparat på prylen och skickat till Workern med varje fråga. Workern ger då Claude sökverktyget bara när det är på. Kräver en liten ändring i både prylen och Workern. Beslut 2026-12-03 (Q13): på från början.
+
+- Klar 2026-12-03: Workern ger Claude `web_search_20260209` (högst 3 sökningar, ungefärlig plats Sverige) när menyvalet "Webbsökning" är på (X-Web-Search) och `WEB_SEARCH` inte är "off". Känslan är flyttad från strukturerat svar till en tagg först i svaret ("[happy] …"), eftersom webbsökningens källhänvisningar inte fungerar ihop med strukturerade svar. `pause_turn` hanteras. Byggd och publicerad, inte provad på prylen än.
+
+### F-029 – Egen röst för prylen (Medel)
+Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
+Plan: (1) ta fram tre röstförslag med ElevenLabs röstdesign (kostar krediter), med ägarens provmening på svenska; (2) spara den valda rösten i kontot och sätt `VOICE_ID` i `worker/wrangler.toml`; (3) personlighet i Claudes instruktioner enligt ägarens val.
+Juridik: GLaDOS är en skyddad figur (Valve). Rösten beskrivs därför bara med egna egenskaper, utan namn, repliker eller efterlikning av originalet.
+Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högst en ironisk vändning per svar, aldrig elak på riktigt, allvarlig vid allvarliga frågor.
+2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
+Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Ägaren 2026-12-03: vill välja mellan förslag 7 (fHly9CTwd06AxHbceoBb), 9 (IKu9VlLUHiSk7UkPxAXj) och 11 (FUln1ZdheGysw50LR3lE). Förslag: spara alla tre i ElevenLabs-kontot och lägg ett menyval "Röst" i prylen.
+
+- Klar 2026-12-03: tre röster sparade i ägarens ElevenLabs-konto: Prylen manlig 1 (fHly9CTwd06AxHbceoBb), Prylen manlig 2 (IKu9VlLUHiSk7UkPxAXj), Prylen kvinnlig (FUln1ZdheGysw50LR3lE). Menyvalet "Röst" i prylen skickar X-Voice, och Workern väljer bland `VOICES`. Personligheten "mellan" ligger i Claudes instruktioner. Byggd och publicerad, inte provad på prylen än.
+
+### F-026 – Ondskefullt ansikte (Låg)
+Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
+
+- Klar 2026-12-03: stilen Ond i prylen (röda ögon med inåtsnedställda lock och smala pupiller). Byggd och publicerad, inte provad på prylen än.
+
+### F-027 – Retroansikte med stora pixlar (Låg)
+Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"), omgjord samma dag till fasta pixelbilder per känsla efter ägarens synpunkt. Godkänd 2026-12-03. Ordning i menyn: Retro före Ond. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
+
+- Klar 2026-12-03: stilen Retro i prylen (fasta pixelbilder, flyttar sig hela pixlar, linjer som på en gammal skärm). Kommer före Ond i menyn. Byggd och publicerad, inte provad på prylen än.
 
 ### F-030 – Robotfilter på rösten (Medel)
 Ägarens beslut 2026-12-03 (Q9): ett filter i prylen som ger Claudes röst robotklang, som tillval.
@@ -176,16 +186,8 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 ## Proposed runs
 
-Ögonblicksbild 2026-12-02 – bygg alltid ett eget förslag från backloggen.
+Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-Prioriterat för: att prylen ska kännas färdig att använda.
-
-- **A** – stark modell, medel nivå – Två nya ansikten – väntar på godkända skisser
-  - F-026, F-027
-- **A2** – stark modell, medel nivå – Egen röst och personlighet – väntar på provmening och val
-  - F-029
-- **B** – stark modell, hög nivå – Rätta säkerhetskopian
-  - B-019
-- **C** – stark modell, medel nivå – Utred väckningsord och EU-väg
-  - F-010 (utredning), D-017
-- Parkerat: F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
+- **A** – stark modell, medel nivå – Utred EU-väg för rösten
+  - D-017
+- Parkerat: F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

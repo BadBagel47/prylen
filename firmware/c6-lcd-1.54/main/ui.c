@@ -16,7 +16,7 @@ static char s_status[160];
 static int64_t s_status_until;
 static volatile bool s_status_alert;
 static bool s_text_on = true;
-static lv_obj_t *lbl_text_btn, *lbl_rot_btn, *lbl_robot_btn;
+static lv_obj_t *lbl_text_btn, *lbl_rot_btn, *lbl_robot_btn, *lbl_voice_btn, *lbl_web_btn;
 static volatile bool s_status_dirty;
 static volatile int s_mic_level;
 static int s_brightness = -1;
@@ -204,9 +204,24 @@ static void update_toggle_labels(void)
     if (lbl_rot_btn) lv_label_set_text(lbl_rot_btn, orient_get_auto() ? "Vrid skärmen: på" : "Vrid skärmen: av");
     static const char *robot[] = {"Robotfilter: av", "Robotfilter: lätt", "Robotfilter: stark"};
     if (lbl_robot_btn) lv_label_set_text(lbl_robot_btn, robot[audio_robot_get()]);
+    static const char *voices[] = {"Röst: manlig 1", "Röst: manlig 2", "Röst: kvinnlig"};
+    if (lbl_voice_btn) lv_label_set_text(lbl_voice_btn, voices[voice_get_choice() % 3]);
+    if (lbl_web_btn) lv_label_set_text(lbl_web_btn, voice_get_web_search() ? "Webbsökning: på" : "Webbsökning: av");
 }
 
 static void on_text(lv_event_t *e) { set_text_on(!s_text_on); }
+
+static void on_voice(lv_event_t *e)
+{
+    voice_set_choice((voice_get_choice() + 1) % 3);
+    update_toggle_labels();
+}
+
+static void on_web(lv_event_t *e)
+{
+    voice_set_web_search(!voice_get_web_search());
+    update_toggle_labels();
+}
 
 static void on_robot(lv_event_t *e)
 {
@@ -286,7 +301,9 @@ void ui_init(void)
     make_button(col, "Volym −", on_vol, (void *)(intptr_t)-10);
     lbl_text_btn = lv_obj_get_child(make_button(col, "", on_text, NULL), 0);
     lbl_rot_btn = lv_obj_get_child(make_button(col, "", on_rot, NULL), 0);
+    lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
     lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
+    lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);
     make_button(col, "Tillbaka", on_back, NULL);

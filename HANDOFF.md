@@ -60,6 +60,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 | API keys as Cloudflare secrets (Anthropic, speech service), plus a device key | Pending (owner), steps in docs/SETUP.md (decided with INFRA) | Keys never pass through the repo or the chat |
 | Spending limit on the Anthropic and speech-service accounts | Pending (owner), steps in docs/SETUP.md (decided with INFRA) | Caps cost if the device key leaks |
 | Workflow files: can the agent push `.github/workflows/`? | Works (2026-12-02) | |
+| Web search allowed for the Anthropic workspace prylen (Console) | Pending (owner), only if prylen says it cannot search | F-031 |
 
 ## Environment limitations (2026-12-02, cloud session)
 - GitHub: repo contents read/write OK (admin), workflow files can be pushed. Actions API and Pages API are blocked through the session proxy; CI status can be read via `repos/BadBagel47/prylen/commits/<sha>/check-runs`.
@@ -70,6 +71,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A–D: faces Retro and Ond (F-027, F-026), own voices with a menu choice and personality "middle" (F-029), web search with an on/off menu setting (F-031; emotion now a leading tag, not structured output), backup on the install page at 115200 baud in 1 MB pieces with retries (B-019). Not yet tried on the hardware.
 - 2026-12-02: Run A–C (owner): B-021 follow-up merged from `claude/b021-louder-wip`, F-023 auto-rotate (QMI8658, LVGL software rotation, calibration in the menu), F-024 hide text (short tap or menu; alerts stay visible), B-025 Visir lids, B-028 lid seam. Not yet tried on the hardware. The merged branch `claude/b021-louder-wip` could not be deleted from this environment (push --delete is cut off); it is fully merged and may be removed.
 - 2026-12-02: B-021 verified by the owner (no more crackle) after an over-the-air update to 0.1.4, so OTA (F-006) works on the hardware.
 - 2026-12-02: Voice chain works end to end on the hardware (owner): hold BOOT, talk, Claude answers with ElevenLabs voice via https://prylen.trythis.one. B-020 (wrong default voice id) fixed on the way.

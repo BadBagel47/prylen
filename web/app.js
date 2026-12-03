@@ -20,45 +20,88 @@ fetch("manifest.json")
   .then((m) => ($("published").textContent = `Senaste version: ${m.version}`))
   .catch(() => ($("published").textContent = ""));
 
-const terminal = { clean() {}, writeLine(l) { console.log(l); }, write(t) { console.log(t); } };
+// Log of what esptool says, shown in English if something fails (B-019)
+const log = [];
+const terminal = {
+  clean() {},
+  writeLine(l) { log.push(l); if (log.length > 60) log.shift(); console.log(l); },
+  write(t) { log.push(t); if (log.length > 60) log.shift(); console.log(t); },
+};
 
-async function withLoader(fn) {
-  const port = await navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF_VID }] });
-  const transport = new Transport(port, false);
-  const loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal });
-  try {
-    await loader.main();
-    return await fn(loader);
-  } finally {
-    try { await loader.after("hard_reset"); } catch {}
-    try { await transport.disconnect(); } catch {}
+// 115200 baud: over the C6's built-in USB the speed is the same anyway, and a
+// baud change makes esptool-js reopen the port, which can restart the device.
+class Flasher {
+  constructor(port) { this.port = port; }
+  async connect() {
+    this.transport = new Transport(this.port, false);
+    this.loader = new ESPLoader({ transport: this.transport, baudrate: 115200, romBaudrate: 115200, terminal });
+    await this.loader.main();
   }
+  async close(reset = true) {
+    if (reset) { try { await this.loader.after("hard_reset"); } catch {} }
+    try { await this.transport.disconnect(); } catch {}
+  }
+  async reconnect() { await this.close(false); await new Promise((r) => setTimeout(r, 500)); await this.connect(); }
 }
 
-// ---- Step 1: backup ----
+async function choosePort() {
+  return navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF_VID }] });
+}
+
+function failText(phase, e) {
+  if (e && e.name === "NotFoundError") return "Ingen pryl vald.";
+  const tip = phase === "ansluta"
+    ? " Prova att hålla in BOOT medan du slår på prylen med mittenknappen, och försök igen."
+    : " Låt kabeln sitta kvar och försök igen.";
+  const last = log.slice(-3).join(" | ");
+  return `Det gick inte att ${phase}: ${e?.message ?? e}.${tip}` + (last ? ` (Logg: ${last})` : "");
+}
+
+// ---- Step 1: backup, read in 1 MB pieces with retries ----
 $("backup").addEventListener("click", async () => {
   const st = $("backup-status"), bar = $("backup-progress");
   $("backup").disabled = true;
+  let phase = "ansluta", fl = null;
   try {
-    status(st, "Ansluter… (välj prylen i listan)");
-    const data = await withLoader(async (loader) => {
-      const id = await loader.readFlashId();
-      const size = 1 << ((id >> 16) & 0xff);
-      status(st, `Läser ${Math.round(size / 1048576)} MB… låt kabeln sitta kvar.`);
-      bar.hidden = false;
-      return loader.readFlash(0, size, (_p, done, total) => (bar.value = done / total));
-    });
+    const port = await choosePort();
+    fl = new Flasher(port);
+    status(st, "Ansluter…");
+    await fl.connect();
+    const id = await fl.loader.readFlashId();
+    const size = 1 << ((id >> 16) & 0xff);
+    const CHUNK = 1 << 20;
+    const data = new Uint8Array(size);
+    bar.hidden = false;
+    phase = "läsa minnet";
+    for (let addr = 0; addr < size; addr += CHUNK) {
+      const len = Math.min(CHUNK, size - addr);
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const part = await fl.loader.readFlash(addr, len, (_p, done) => {
+            bar.value = (addr + done) / size;
+            status(st, `Läser… ${Math.floor(((addr + done) / size) * 100)} %`);
+          });
+          data.set(part, addr);
+          break;
+        } catch (e) {
+          if (attempt >= 3) throw e;
+          status(st, `Avbrott vid ${Math.floor((addr / size) * 100)} %, försöker igen (${attempt}/2)…`);
+          await fl.reconnect();
+        }
+      }
+    }
     const blob = new Blob([data], { type: "application/octet-stream" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `prylen-sakerhetskopia-${new Date().toISOString().slice(0, 10)}.bin`;
+    a.download = `prylen-sakerhetskopia-${new Date().toLocaleDateString("sv-SE")}.bin`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     status(st, "Klart! Filen ligger i Hämtade filer. Prylen startar om.", "ok");
   } catch (e) {
     console.error(e);
-    status(st, e.name === "NotFoundError" ? "Ingen pryl vald." : `Det gick inte: ${e.message}`, "err");
+    status(st, failText(phase, e), "err");
   } finally {
+    if (fl) await fl.close();
     $("backup").disabled = false;
     bar.hidden = true;
   }
@@ -72,24 +115,28 @@ $("restore").addEventListener("click", async () => {
   if (!file) return;
   if (!confirm("Allt på prylen skrivs över med säkerhetskopian. Fortsätta?")) return;
   $("restore").disabled = true;
+  let phase = "ansluta", fl = null;
   try {
     const data = new Uint8Array(await file.arrayBuffer());
-    status(st, "Ansluter… (välj prylen i listan)");
-    await withLoader(async (loader) => {
-      status(st, "Skriver… låt kabeln sitta kvar.");
-      bar.hidden = false;
-      await loader.writeFlash({
-        fileArray: [{ data, address: 0 }],
-        flashMode: "keep", flashFreq: "keep", flashSize: "keep",
-        eraseAll: false, compress: true,
-        reportProgress: (_i, written, total) => (bar.value = written / total),
-      });
+    const port = await choosePort();
+    fl = new Flasher(port);
+    status(st, "Ansluter…");
+    await fl.connect();
+    phase = "skriva";
+    status(st, "Skriver… låt kabeln sitta kvar.");
+    bar.hidden = false;
+    await fl.loader.writeFlash({
+      fileArray: [{ data, address: 0 }],
+      flashMode: "keep", flashFreq: "keep", flashSize: "keep",
+      eraseAll: false, compress: true,
+      reportProgress: (_i, written, total) => (bar.value = written / total),
     });
     status(st, "Klart! Prylen startar om.", "ok");
   } catch (e) {
     console.error(e);
-    status(st, e.name === "NotFoundError" ? "Ingen pryl vald." : `Det gick inte: ${e.message}`, "err");
+    status(st, failText(phase, e), "err");
   } finally {
+    if (fl) await fl.close();
     $("restore").disabled = false;
     bar.hidden = true;
   }

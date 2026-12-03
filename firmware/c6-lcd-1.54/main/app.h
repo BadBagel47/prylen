@@ -77,6 +77,10 @@ void orient_calibrate(void);
 void voice_init(void);
 void voice_button(bool pressed);
 bool voice_busy(void);
+int voice_get_choice(void);          // F-029: 0 manlig 1, 1 manlig 2, 2 kvinnlig
+void voice_set_choice(int choice);
+bool voice_get_web_search(void);     // F-031
+void voice_set_web_search(bool on);
 
 // audiotest.c
 void audiotest_button(bool pressed);

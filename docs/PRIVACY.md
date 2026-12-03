@@ -9,6 +9,7 @@ Ingen juridisk rådgivning. Officiella källor: [IMY om GDPR](https://www.imy.se
 | Vidarebefordran | Cloudflare (Worker) | Ljudet och de senaste replikerna passerar. Workern loggar och sparar varken ljud eller text. |
 | Tal till text | ElevenLabs (Scribe) | Ljudet. ElevenLabs kan spara förfrågningar enligt sina villkor; nolllagring finns bara för företagskunder. |
 | Svar | Anthropic (Claude) | Texten du sa och de senaste replikerna. |
+| Webbsökning | Anthropic och dess sökleverantör | Sökfrågor som Claude formulerar utifrån din fråga, när webbsökning är på (F-031). Stängs av i prylens meny. |
 | Text till tal | ElevenLabs | Svarstexten. |
 
 Samtalsminnet (högst sex repliker, nollställs efter fem minuters tystnad) finns bara i prylens arbetsminne och försvinner vid omstart.
