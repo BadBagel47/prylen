@@ -9,7 +9,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 - Claude (Anthropic): det vanliga API-nyckeln kan inte läsa förbrukningen. Det kräver en adminnyckel, som gäller hela organisationen och kan skapa och ta bort nycklar. Rekommenderas inte. I stället kan Workern räkna själv: varje svar från Claude talar om hur många ord-bitar (tokens) och sökningar som gick åt. Workern räknar om det till kronor och skickar med siffran, och prylen summerar per månad. Uppskattning, men nära, eftersom bara prylen använder nyckeln.
 - ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
 - Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
-Beslut 2026-12-03 (Q19): ja, så. ElevenLabs-delen väntar på att INFRA bekräftar att nyckeln fått läsrätt (meddelat INFRA 2026-12-03). Claude-delen kan byggas direkt.
+Beslut 2026-12-03 (Q19): ja, så. INFRA bekräftade 2026-12-03: prylens befintliga ElevenLabs-nyckel har fått behörigheten "User: Access" (ElevenLabs har ingen separat läsbehörighet för User), samma nyckel och inget ändrat i Cloudflare. Båda delarna kan byggas.
 
 ### F-045 – Inställning för högsta ljusstyrka (Låg)
 Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Förslag: knapp i menyn som växlar mellan till exempel 40, 60, 80 och 100 %, sparas på prylen. Dämpat läge blir en andel av den valda nivån.
@@ -295,7 +295,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
 - **A** – standardmodell, medel nivå – Kostnad för Claude i menyn och inställning för ljusstyrka
-  - F-044 (Claude-delen; ElevenLabs-delen när INFRA bekräftat)
+  - F-044
   - F-045
 - Väntar på provning på hårdvaran: F-042 (klockan i laddaren), F-039 (förbrukning).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

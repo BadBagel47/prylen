@@ -51,7 +51,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02: Keep all three face styles for now (D-016). Sound effects and music parked (F-018). Auto-rotate in all four directions (F-023). Hide text with a short tap and a menu option (F-024).
 - 2026-12-02 (Q8): Prylen's personality is "middle": cool, dryly superior, at most one ironic turn per reply, never truly mean, serious for serious questions (F-029). The voice is described only by its own traits, never as a copy of GLaDOS.
 - 2026-12-03: No wake word for now (F-010 parked).
-- 2026-12-03 (Q19): Show used quota in the menu (F-044). Claude: the Worker estimates cost from response usage (no admin key). ElevenLabs: read subscription usage with the existing key once it has "User: Read"; INFRA informed 2026-12-03, waiting for confirmation.
+- 2026-12-03 (Q19): Show used quota in the menu (F-044). Claude: the Worker estimates cost from response usage (no admin key). ElevenLabs: read subscription usage with the existing key which INFRA confirmed 2026-12-03 has "User: Access" (ElevenLabs has no separate read level for User); noted in trythis-infra/NYCKLAR.md.
 - 2026-12-03 (Q18): In the clock app the screen stays dimmed instead of turning off while on the charger; on battery it turns off as before (F-042).
 
 ## One-time actions
