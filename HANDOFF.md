@@ -71,6 +71,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: F-040 BOOT stops playback (hold to listen again), B-041 no "Text" flash at start, clock day and date on two lines (D-035). Not yet tried on the hardware.
 - 2026-12-03: Run A–D: F-033 Wi-Fi feedback, F-034 up to 5 saved networks (strongest known wins), D-035 apps (Assistent, Klocka; swipe; menu from any app; memory line; SNTP), F-038 restart reason and quiet restarts. Not yet tried on the hardware.
 - 2026-12-03: Owner said "använd kontrollflödet": trythis-status attached; Site status for prylen.trythis.one passed ("prylen: redo", run 47013121258). B-037 fixed.
 - 2026-12-03: Owner verified on the hardware: the three voices, the Retro and Ond faces, and web search work (F-029, F-027, F-026, F-031). Backup on the install page (B-019) not yet retested.

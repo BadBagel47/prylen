@@ -62,6 +62,14 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### F-040 – BOOT avbryter uppläsningen (Medel)
+Ägarens önskemål 2026-12-03: ett kort tryck på BOOT medan prylen pratar avbryter uppläsningen. Håller man kvar knappen börjar prylen lyssna direkt.
+- Klar 2026-12-03 (session 019KYzrCMj9JxDHRuseV9aPL): kort tryck stoppar ljudet och svaret avbryts. Håller man in knappen längre än knappt en halv sekund börjar prylen lyssna. Det som hann sägas finns kvar i samtalsminnet. Inte provad på hårdvaran än.
+
+### B-041 – Ordet "Text" syns ett ögonblick vid omstart (Låg)
+Ägaren 2026-12-03: när prylen startar om står det "Text" längst ner en kort stund. Orsak: statusraden skapades utan innehåll, och grafikbiblioteket visar då ordet "Text" som standard.
+- Klar 2026-12-03: statusraden startar tom. Inte provad på hårdvaran än.
+
 ### D-035 – Appar på prylen (Medel)
 Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
 Förslag på grund:

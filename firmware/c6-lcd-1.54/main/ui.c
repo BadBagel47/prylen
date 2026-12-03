@@ -473,6 +473,7 @@ void ui_init(void)
     lv_obj_set_style_text_color(lbl_status, COL_DIM, 0);
     lv_label_set_long_mode(lbl_status, LV_LABEL_LONG_WRAP);
     lv_obj_align(lbl_status, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_label_set_text(lbl_status, ""); // LVGL's default label text is "Text"
     lbl_icons = lv_label_create(scr_face);
     lv_obj_set_style_text_font(lbl_icons, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(lbl_icons, COL_DIM, 0);

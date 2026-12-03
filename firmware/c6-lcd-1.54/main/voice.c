@@ -32,6 +32,10 @@ static volatile bool s_btn_down;
 static TaskHandle_t s_task, s_mic_task, s_play_task;
 static StreamBufferHandle_t s_mic_sb, s_play_sb;
 static volatile bool s_mic_on, s_play_done_writing;
+// F-040: a BOOT press while speaking stops playback; holding it then starts listening
+static volatile bool s_stop;
+static volatile int64_t s_press_us;
+#define HOLD_TO_LISTEN_MS 400
 
 // Conversation memory kept on the device (short, in RAM only)
 static char *s_hist_user[HISTORY_TURNS], *s_hist_bot[HISTORY_TURNS];
@@ -149,12 +153,13 @@ static void play_task(void *arg)
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         // Prefill a little to ride out network jitter
-        while (xStreamBufferBytesAvailable(s_play_sb) < PLAY_PREFILL && !s_play_done_writing)
+        while (xStreamBufferBytesAvailable(s_play_sb) < PLAY_PREFILL && !s_play_done_writing && !s_stop)
             vTaskDelay(pdMS_TO_TICKS(10));
         audio_speaker_enable(true);
         audio_robot_reset();
         size_t carry = 0;
         for (;;) {
+            if (s_stop) break;
             size_t n = xStreamBufferReceive(s_play_sb, (uint8_t *)buf + carry, sizeof(buf) - carry, pdMS_TO_TICKS(50));
             n += carry;
             if (n == 0 || n < 2) {
@@ -315,9 +320,9 @@ static void run_once(void)
     xTaskNotifyGive(s_play_task);
     for (;;) {
         int r = esp_http_client_read(c, (char *)chunk, sizeof(chunk));
-        if (r <= 0) break;
+        if (r <= 0 || s_stop) break;
         size_t off = 0;
-        while (off < (size_t)r) off += xStreamBufferSend(s_play_sb, chunk + off, r - off, pdMS_TO_TICKS(1000));
+        while (off < (size_t)r && !s_stop) off += xStreamBufferSend(s_play_sb, chunk + off, r - off, pdMS_TO_TICKS(1000));
     }
     s_play_done_writing = true;
     esp_http_client_cleanup(c);
@@ -326,6 +331,7 @@ static void run_once(void)
     s_play_sb = NULL;
     hist_add(s_transcript, s_reply);
     s_state = V_IDLE;
+    if (s_stop) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); return; }
     vTaskDelay(pdMS_TO_TICKS(1500));
     if (!is_busy()) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); }
 }
@@ -336,6 +342,15 @@ static void voice_task(void *arg)
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         if (!s_btn_down) continue;
         run_once();
+        // Playback was stopped with BOOT: a quick press only stops it,
+        // keeping the button held starts listening again.
+        while (s_stop) {
+            s_stop = false;
+            while (s_btn_down && esp_timer_get_time() - s_press_us < HOLD_TO_LISTEN_MS * 1000LL)
+                vTaskDelay(pdMS_TO_TICKS(20));
+            if (!s_btn_down) break;
+            run_once();
+        }
     }
 }
 
@@ -349,5 +364,8 @@ void voice_init(void)
 void voice_button(bool pressed)
 {
     s_btn_down = pressed;
-    if (pressed && !is_busy()) xTaskNotifyGive(s_task);
+    if (!pressed) return;
+    s_press_us = esp_timer_get_time();
+    if (s_state == V_SPEAKING) s_stop = true;
+    else if (!is_busy()) xTaskNotifyGive(s_task);
 }
