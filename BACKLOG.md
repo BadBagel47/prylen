@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-046 – Läsa långa textsvar (Låg)
+### F-046 – Läsa långa textsvar (Låg) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens fråga 2026-12-03: går textsvar som inte får plats att läsa på något sätt? Idag nej: svaret radbryts nerifrån och upp, och det som inte får plats hamnar ovanför skärmen. Svaren kan vara upp till 500 tecken, och ungefär 8–9 rader syns.
 Förslag:
 1. Långa svar rullar långsamt uppåt medan prylen pratar, i takt med uppläsningen, så att hela texten passerar.
