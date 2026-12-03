@@ -36,6 +36,7 @@ Kandidater för de första apparna:
 - Väder: dagens väder via servern.
 - Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
 Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
+Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
 
 ## Parkerat
 
