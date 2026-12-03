@@ -13,6 +13,7 @@ Technical notes:
 - LVGL 9 is used: the component registry delivered LVGL 9.6 even when 8.4 was requested. `firmware/c6-lcd-1.54/dependencies.lock` pins all component versions.
 - Local build: Docker `espressif/idf:v5.5.1` with the session proxy (needs `--network host`, the CA bundle and `HTTPS_PROXY`). After adding source files run `idf.py reconfigure` (files are globbed).
 - Version = `0.1.<GitHub run number>`, written by the workflow. OTA compares versions numerically.
+- Wi-Fi setup without a cable (F-048): device AP + page at http://192.168.4.1 (main/setup.c).
 - USB protocol: Improv serial (ESP Web Tools) plus text lines `prylen info|wifi|server|key|reboot` (see `main/serial.c`).
 - Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens. Swipe left/right switches apps, swipe up on the face opens "Senaste svar".
 
@@ -75,6 +76,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A: F-048 Wi-Fi setup without a cable: setup.c (APSTA access point Prylen-XXXX with random WPA2 password, captive DNS, esp_http_server page to add/remove networks), QR screen (LV_USE_QRCODE) and "Sparade wifi" screen in the menu; auto-opens when nothing is saved. The join loop pauses while the AP runs. Not yet tried on the hardware.
 - 2026-12-03: Owner verified F-044 (quota in the menu), F-045 (brightness), F-042 (clock on the charger) and F-039 (battery drain) on the hardware. No open items.
 - 2026-12-03: Owner verified F-046 and B-047 (scrolling replies, Senaste svar) on the hardware with 0.1.19.
 - 2026-12-03: B-047: the status buffer was 160 bytes, so replies were cut and never scrolled; now 1024. A host LVGL simulator (same LVGL source and sdkconfig, renders PNGs) confirmed the scroll logic; build recipe: compile managed_components/lvgl__lvgl/src with -DLV_CONF_SKIP -DLV_CONF_KCONFIG_EXTERNAL_INCLUDE='"sdkconfig.h"' -I build/config.

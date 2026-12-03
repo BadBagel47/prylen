@@ -29,3 +29,5 @@ Förbrukningen (F-044): Workern frågar ElevenLabs hur många tecken abonnemange
 ## Beslut för användaren
 - Är det okej att ljud och text går via ElevenLabs och Anthropic? (Förutsätts ja i och med beslut Q3/Q4 2026-12-02, men bekräfta gärna.)
 - Vill du berätta för andra i hemmet hur prylen fungerar? Rekommendation: ja.
+
+Wifi utan kabel (F-048): prylens tillfälliga nät är skyddat med ett slumpat lösenord som bara visas på prylens skärm. Lösenordet du skriver på mobilsidan går bara till prylen och sparas där, som när wifi ställs in över USB. Nätet stängs när det är klart eller efter fem minuter.

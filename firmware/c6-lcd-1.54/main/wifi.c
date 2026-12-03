@@ -26,6 +26,9 @@ static volatile bool s_manual;           // a wifi_connect_new() is in progress
 static esp_netif_t *s_netif;
 static SemaphoreHandle_t s_scan_lock;
 static char s_current[33];
+static volatile bool s_ap_on;           // F-048: the setup access point is running
+static esp_netif_t *s_ap_netif;
+static volatile int s_ap_clients;
 
 // ---- saved networks: keys w<i>s (ssid), w<i>p (password), w<i>t (last used) ----
 static void key(char *out, int i, char kind) { out[0] = 'w'; out[1] = (char)('0' + i); out[2] = kind; out[3] = 0; }
@@ -119,6 +122,10 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         s_current[0] = 0;
         if (s_state != WIFI_ST_NO_CONFIG) s_state = WIFI_ST_CONNECTING;
         if (!s_manual) xEventGroupSetBits(s_events, BIT_RECONNECT);
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
+        s_ap_clients++;
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STADISCONNECTED) {
+        if (s_ap_clients > 0) s_ap_clients--;
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = data;
         ESP_LOGI(TAG, "got ip " IPSTR, IP2STR(&e->ip_info.ip));
@@ -166,7 +173,7 @@ static void wifi_task(void *arg)
     int backoff_ms = 3000;
     for (;;) {
         EventBits_t b = xEventGroupWaitBits(s_events, BIT_RECONNECT, pdTRUE, pdFALSE, portMAX_DELAY);
-        if (!(b & BIT_RECONNECT) || s_manual) continue;
+        if (!(b & BIT_RECONNECT) || s_manual || s_ap_on) continue; // scanning would disturb the setup AP
         if (s_state == WIFI_ST_CONNECTED) continue;
         if (join_best()) {
             b = xEventGroupWaitBits(s_events, BIT_CONNECTED | BIT_FAILED, pdFALSE, pdFALSE, pdMS_TO_TICKS(15000));
@@ -175,7 +182,7 @@ static void wifi_task(void *arg)
         // Nothing found or failed: try again a bit later
         vTaskDelay(pdMS_TO_TICKS(backoff_ms));
         if (backoff_ms < 30000) backoff_ms += 3000;
-        if (!s_manual && s_state != WIFI_ST_CONNECTED) xEventGroupSetBits(s_events, BIT_RECONNECT);
+        if (!s_manual && !s_ap_on && s_state != WIFI_ST_CONNECTED) xEventGroupSetBits(s_events, BIT_RECONNECT);
     }
 }
 
@@ -301,3 +308,45 @@ int wifi_scan(wifi_scan_cb_t cb, void *arg)
     if (s_state != WIFI_ST_CONNECTED) xEventGroupSetBits(s_events, BIT_RECONNECT);
     return n;
 }
+
+// ---- setup access point (F-048) ----
+// The device opens its own WPA2 network so a phone can add Wi-Fi without a cable.
+// While it runs, the join loop is paused: its scans would make the phone drop off.
+bool wifi_ap_start(const char *ssid, const char *pass)
+{
+    if (s_ap_on) return true;
+    if (!s_ap_netif) s_ap_netif = esp_netif_create_default_wifi_ap();
+    s_ap_on = true;
+    s_ap_clients = 0;
+    if (s_state == WIFI_ST_CONNECTING) esp_wifi_disconnect(); // stop a pending join
+    wifi_config_t cfg = {0};
+    strlcpy((char *)cfg.ap.ssid, ssid, sizeof(cfg.ap.ssid));
+    cfg.ap.ssid_len = strlen(ssid);
+    strlcpy((char *)cfg.ap.password, pass, sizeof(cfg.ap.password));
+    cfg.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    cfg.ap.max_connection = 2;
+    cfg.ap.channel = 1;
+    cfg.ap.pmf_cfg.required = false;
+    esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+    if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_AP, &cfg);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "AP start failed: %s", esp_err_to_name(err));
+        esp_wifi_set_mode(WIFI_MODE_STA);
+        s_ap_on = false;
+        return false;
+    }
+    ESP_LOGI(TAG, "setup AP %s started", ssid);
+    return true;
+}
+
+void wifi_ap_stop(void)
+{
+    if (!s_ap_on) return;
+    esp_wifi_set_mode(WIFI_MODE_STA);
+    s_ap_on = false;
+    s_ap_clients = 0;
+    ESP_LOGI(TAG, "setup AP stopped");
+    if (s_state != WIFI_ST_CONNECTED) xEventGroupSetBits(s_events, BIT_RECONNECT);
+}
+
+int wifi_ap_clients(void) { return s_ap_clients; }

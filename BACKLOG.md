@@ -4,14 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-048 – Lägga till och ta bort wifi utan kabel (Medel) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens fråga 2026-12-03: måste wifi läggas till med kabel? Idag ja: via installationssidan över USB.
-Alternativ:
-1. Prylens eget nät (rekommenderat): via menyn "Lägg till wifi", eller av sig själv när inget känt nät hittas, startar prylen ett tillfälligt wifi "Prylen". Skärmen visar en QR-kod; mobilen skannar den och ansluter, och en sida öppnas där man väljer nät och skriver lösenordet. Fungerar med iPhone och Android utan app. Nätet har ett slumpat lösenord som bara finns i QR-koden på skärmen, och stängs när det är klart eller efter några minuter.
-2. Bluetooth: kräver Espressifs app eller Chrome på Android/dator (Safari på iPhone saknar Bluetooth för webben), och Bluetooth tar mycket av det trånga arbetsminnet.
-3. Tangentbord på skärmen: välj nät i en lista och skriv lösenordet på den lilla skärmen. Ingen mobil behövs, men det är pilligt på 240×240 punkter.
-Beslut 2026-12-03 (Q21): alternativ 1, prylens eget nät med QR-kod.
-Ta bort (ägarens fråga samma dag; idag bara via installationssidan över USB). Förslag: mobilsidan visar sparade nät med "Ta bort", och menyn på prylen får "Sparade wifi" där man trycker på ett nät och bekräftar för att ta bort det.
+Inga öppna ärenden.
 
 ## Parkerat
 
@@ -66,6 +59,16 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### F-048 – Lägga till och ta bort wifi utan kabel (Medel)
+Ägarens fråga 2026-12-03: måste wifi läggas till med kabel? Idag ja: via installationssidan över USB.
+Alternativ:
+1. Prylens eget nät (rekommenderat): via menyn "Lägg till wifi", eller av sig själv när inget känt nät hittas, startar prylen ett tillfälligt wifi "Prylen". Skärmen visar en QR-kod; mobilen skannar den och ansluter, och en sida öppnas där man väljer nät och skriver lösenordet. Fungerar med iPhone och Android utan app. Nätet har ett slumpat lösenord som bara finns i QR-koden på skärmen, och stängs när det är klart eller efter några minuter.
+2. Bluetooth: kräver Espressifs app eller Chrome på Android/dator (Safari på iPhone saknar Bluetooth för webben), och Bluetooth tar mycket av det trånga arbetsminnet.
+3. Tangentbord på skärmen: välj nät i en lista och skriv lösenordet på den lilla skärmen. Ingen mobil behövs, men det är pilligt på 240×240 punkter.
+Beslut 2026-12-03 (Q21): alternativ 1, prylens eget nät med QR-kod.
+Ta bort (ägarens fråga samma dag; idag bara via installationssidan över USB). Förslag: mobilsidan visar sparade nät med "Ta bort", och menyn på prylen får "Sparade wifi" där man trycker på ett nät och bekräftar för att ta bort det.
+- Klar 2026-12-03: menyn har "Lägg till wifi" och "Sparade wifi". "Lägg till wifi" startar prylens eget nät "Prylen-XXXX" med slumpat lösenord och visar en QR-kod. När mobilen har anslutit byts koden mot en kod till sidan (http://192.168.4.1), som oftast öppnas av sig själv. På sidan väljer man nät (eller skriver namnet), anger lösenord och kan ta bort sparade nät. Resultatet visas på prylens skärm; när det lyckas stängs prylens nät efter 5 sekunder, annars efter 5 minuter eller med "Avbryt". Finns inget sparat nät öppnas "Lägg till wifi" av sig själv efter start. "Sparade wifi" på prylen: tryck två gånger på ett nät för att ta bort det. Skärmarna är provade i simulatorn. Inte provad på hårdvaran än.
 
 ### B-047 – Långa svar klipps av på skärmen, så de aldrig rullar (Medel)
 Ägaren 2026-12-03 med 0.1.18: varken den automatiska rullningen eller rullning med fingret verkar fungera. Orsak: prylen sparade bara de första cirka 155 tecknen av svaret för skärmen, så texten blev aldrig lång nog att rulla och slutet syntes aldrig. Det var också den egentliga orsaken till att långa svar "inte fick plats". Rullningen och "Senaste svar" provades i en skärmsimulator på datorn med samma grafikbibliotek och fungerade där.
@@ -320,6 +323,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Lägga till och ta bort wifi utan kabel
-  - F-048
+- Inga öppna ärenden. Väntar på provning på hårdvaran: F-048.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

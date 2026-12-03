@@ -27,6 +27,12 @@ static lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *status_box, *scr_hist;
+// F-048: Wi-Fi setup from a phone, and the saved networks
+static lv_obj_t *scr_setup, *scr_nets, *setup_qr, *lbl_setup_text, *nets_col;
+static int s_setup_stage = -1;
+static char s_nets[5][33];
+static int s_nets_n, s_nets_armed = -1;
+static uint32_t s_nets_armed_at;
 static int s_status_h; // full height of the status text (F-046)
 #define STATUS_MAX_H 150   // about eight lines; longer replies scroll
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
@@ -61,7 +67,7 @@ void ui_activity(void)
 static const char *default_status(void)
 {
     char tmp[130];
-    if (wifi_get_state() == WIFI_ST_NO_CONFIG) return "Ingen wifi – ställ in den på installationssidan";
+    if (wifi_get_state() == WIFI_ST_NO_CONFIG) return "Ingen wifi – välj Lägg till wifi i menyn";
     if (wifi_get_state() == WIFI_ST_CONNECTING) return "Ansluter till wifi…";
     if (!settings_get_str("server_url", tmp, sizeof(tmp)) || !settings_get_str("device_key", tmp, sizeof(tmp)))
         return "Servern är inte inställd än";
@@ -178,6 +184,8 @@ static bool forget_temp_screen(lv_obj_t *cur)
 {
     if (scr_clock && cur == scr_clock) { scr_clock = NULL; return true; }
     if (scr_hist && cur == scr_hist) { scr_hist = NULL; return true; }
+    if (scr_setup && cur == scr_setup) { scr_setup = NULL; setup_qr = lbl_setup_text = NULL; setup_stop(); return true; }
+    if (scr_nets && cur == scr_nets) { scr_nets = NULL; nets_col = NULL; return true; }
     return false;
 }
 
@@ -269,6 +277,158 @@ static void hist_open(void)
     lv_screen_load_anim(scr_hist, LV_SCREEN_LOAD_ANIM_MOVE_TOP, 220, 0, false);
 }
 
+// ---- Wi-Fi setup screen (F-048): QR to join the device's network, then QR to the page ----
+static void setup_close(void)
+{
+    lv_obj_t *cur = lv_screen_active();
+    if (cur != scr_setup) { setup_stop(); return; }
+    load_app(s_app, LV_SCREEN_LOAD_ANIM_NONE); // deletes the screen and stops the setup
+}
+
+// Screen changes from a button on a screen that gets deleted run after the event (F-048)
+static void back_async(void *arg) { load_app(s_app, LV_SCREEN_LOAD_ANIM_NONE); }
+static void setup_close_async(void *arg) { setup_close(); }
+static void on_setup_cancel(lv_event_t *e) { lv_async_call(setup_close_async, NULL); }
+
+static void setup_update(void)
+{
+    if (!scr_setup || lv_screen_active() != scr_setup) return;
+    if (!setup_active()) { setup_close(); return; }
+    char ssid[20], pass[12], txt[200], qr[80];
+    setup_get_ap(ssid, sizeof(ssid), pass, sizeof(pass));
+    int stage = wifi_ap_clients() > 0 ? 1 : 0;
+    if (stage != s_setup_stage) {
+        s_setup_stage = stage;
+        if (stage == 0) snprintf(qr, sizeof(qr), "WIFI:T:WPA;S:%s;P:%s;;", ssid, pass);
+        else snprintf(qr, sizeof(qr), "http://192.168.4.1/");
+        lv_qrcode_update(setup_qr, qr, strlen(qr));
+    }
+    bool ok = false;
+    const char *msg = setup_message(&ok);
+    if (msg) snprintf(txt, sizeof(txt), "%s", msg);
+    else if (stage == 0) snprintf(txt, sizeof(txt), "Skanna med kameran\n%s · %s", ssid, pass);
+    else snprintf(txt, sizeof(txt), "Öppna sidan som kommer upp, eller skanna igen");
+    if (strcmp(lv_label_get_text(lbl_setup_text), txt)) {
+        lv_label_set_text(lbl_setup_text, txt);
+        lv_obj_set_style_text_color(lbl_setup_text, msg && ok ? COL_ACCENT : COL_TEXT, 0);
+    }
+}
+
+static void setup_open(void)
+{
+    if (scr_setup) return;
+    if (!setup_start()) { ui_set_alert("Kunde inte starta prylens wifi"); return; }
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    s_temp_face = false;
+    scr_setup = make_screen();
+    lv_obj_t *t = lv_label_create(scr_setup);
+    lv_obj_set_style_text_font(t, &font_sv_22, 0);
+    lv_obj_set_style_text_color(t, COL_ACCENT, 0);
+    lv_label_set_text(t, "Lägg till wifi");
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 2);
+    setup_qr = lv_qrcode_create(scr_setup);
+    lv_qrcode_set_size(setup_qr, 100);
+    lv_qrcode_set_dark_color(setup_qr, lv_color_black());
+    lv_qrcode_set_light_color(setup_qr, lv_color_white());
+    lv_obj_set_style_border_color(setup_qr, lv_color_white(), 0);
+    lv_obj_set_style_border_width(setup_qr, 5, 0);
+    lv_obj_align(setup_qr, LV_ALIGN_TOP_MID, 0, 32);
+    lbl_setup_text = lv_label_create(scr_setup);
+    lv_obj_set_width(lbl_setup_text, 228);
+    lv_obj_set_style_text_align(lbl_setup_text, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(lbl_setup_text, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(lbl_setup_text, "");
+    lv_obj_align(lbl_setup_text, LV_ALIGN_TOP_MID, 0, 146);
+    lv_obj_t *b = make_button(scr_setup, "Avbryt", on_setup_cancel, NULL);
+    lv_obj_set_size(b, 120, 34);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -4);
+    s_setup_stage = -1;
+    setup_update();
+    lv_screen_load_anim(scr_setup, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
+}
+
+static void setup_open_async(void *arg) { setup_open(); }
+static void on_setup_open(lv_event_t *e) { lv_async_call(setup_open_async, NULL); }
+
+// ---- Saved networks (F-048): tap twice to remove one ----
+static void on_nets_back(lv_event_t *e) { lv_async_call(back_async, NULL); }
+static void nets_build(void);
+static void nets_rebuild_async(void *arg) { if (nets_col) nets_build(); }
+
+static void on_net(lv_event_t *e)
+{
+    int i = (int)(intptr_t)lv_event_get_user_data(e);
+    if (i < 0 || i >= s_nets_n) return;
+    if (s_nets_armed == i && lv_tick_elaps(s_nets_armed_at) < 4000) {
+        wifi_forget(s_nets[i]);
+        s_nets_armed = -1;
+    } else {
+        s_nets_armed = i;
+        s_nets_armed_at = lv_tick_get();
+    }
+    lv_async_call(nets_rebuild_async, NULL); // never delete the button inside its own event
+}
+
+static void nets_build(void)
+{
+    lv_obj_clean(nets_col);
+    lv_obj_t *t = lv_label_create(nets_col);
+    lv_obj_set_style_text_font(t, &font_sv_22, 0);
+    lv_obj_set_style_text_color(t, COL_ACCENT, 0);
+    lv_label_set_text(t, "Sparade wifi");
+    s_nets_n = wifi_saved(s_nets, 5);
+    char cur[33];
+    wifi_get_ssid(cur, sizeof(cur));
+    if (!s_nets_n) {
+        lv_obj_t *l = lv_label_create(nets_col);
+        lv_obj_set_width(l, lv_pct(100));
+        lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_color(l, COL_DIM, 0);
+        lv_label_set_text(l, "Inga sparade nät.");
+    }
+    for (int i = 0; i < s_nets_n; i++) {
+        char txt[200];
+        if (s_nets_armed == i) snprintf(txt, sizeof(txt), "Tryck igen för att ta bort %s", s_nets[i]);
+        else snprintf(txt, sizeof(txt), "%s%s", s_nets[i], strcmp(cur, s_nets[i]) ? "" : " (ansluten)");
+        lv_obj_t *b = make_button(nets_col, txt, on_net, (void *)(intptr_t)i);
+        lv_obj_t *bl = lv_obj_get_child(b, 0);
+        lv_label_set_long_mode(bl, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(bl, lv_pct(100));
+        lv_obj_set_style_text_align(bl, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_height(b, LV_SIZE_CONTENT);
+        lv_obj_set_style_pad_ver(b, 10, 0);
+        if (s_nets_armed == i) lv_obj_set_style_bg_color(b, lv_color_hex(0x5A2A2A), 0);
+    }
+    lv_obj_t *hint = lv_label_create(nets_col);
+    lv_obj_set_width(hint, lv_pct(100));
+    lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_color(hint, COL_DIM, 0);
+    lv_label_set_text(hint, "Tryck två gånger på ett nät för att ta bort det.");
+    make_button(nets_col, "Lägg till wifi", on_setup_open, NULL);
+    make_button(nets_col, "Tillbaka", on_nets_back, NULL);
+}
+
+static void nets_open(void)
+{
+    if (scr_nets) return;
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    scr_nets = make_screen();
+    nets_col = lv_obj_create(scr_nets);
+    lv_obj_remove_style_all(nets_col);
+    lv_obj_set_size(nets_col, 240, 240);
+    lv_obj_set_style_pad_all(nets_col, 12, 0);
+    lv_obj_set_style_pad_row(nets_col, 8, 0);
+    lv_obj_set_flex_flow(nets_col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_add_flag(nets_col, LV_OBJ_FLAG_SCROLLABLE);
+    s_nets_armed = -1;
+    nets_build();
+    lv_screen_load_anim(scr_nets, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
+}
+
+static void on_nets_open(lv_event_t *e) { nets_open(); }
+
 static void gesture_cb(lv_event_t *e)
 {
     lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
@@ -311,7 +471,7 @@ static void wifi_feedback(uint32_t now)
         if (!busy) { face_set_emotion(EMO_SAD); hold_until = now + 3000; }
         audio_beep(523, 120);
         audio_beep(392, 220);
-        ui_set_alert(ws == WIFI_ST_NO_CONFIG ? "Ingen wifi – ställ in den på installationssidan"
+        ui_set_alert(ws == WIFI_ST_NO_CONFIG ? "Ingen wifi – välj Lägg till wifi i menyn"
                                              : "Hittar ingen sparad wifi – letar vidare");
         alerted = true;
     }
@@ -353,6 +513,19 @@ static void refresh_cb(lv_timer_t *t)
     last_slow = now;
 
     wifi_feedback(now);
+
+    // F-048: Wi-Fi setup screen, saved networks, and setup by itself when nothing is saved
+    setup_update();
+    if (s_nets_armed >= 0 && lv_tick_elaps(s_nets_armed_at) > 4000) {
+        s_nets_armed = -1;
+        if (nets_col) nets_build();
+    }
+    static bool auto_setup_done;
+    if (!auto_setup_done && now > 4000 && wifi_get_state() == WIFI_ST_NO_CONFIG &&
+        lv_screen_active() == scr_face && !voice_busy()) {
+        auto_setup_done = true;
+        setup_open();
+    }
     if (scr_clock && lv_screen_active() == scr_clock) clock_update();
 
     // Back to the app after a voice turn started from it (D-035)
@@ -403,7 +576,7 @@ static void refresh_cb(lv_timer_t *t)
 
     // Dim and turn off the screen when idle (F-012)
     uint32_t idle = lv_display_get_inactive_time(NULL);
-    if (voice_busy() || ui_audio_test_active()) idle = 0;
+    if (voice_busy() || ui_audio_test_active() || setup_active()) idle = 0;
     // F-042: the clock stays dimmed instead of going dark while on the charger
     bool clock_stays = s_app == APP_CLOCK && scr_clock && lv_screen_active() == scr_clock && !power_on_battery();
     if (idle > 180000 && !clock_stays) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
@@ -674,6 +847,8 @@ void ui_init(void)
     lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
     lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
     lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
+    make_button(col, "Lägg till wifi", on_setup_open, NULL);
+    make_button(col, "Sparade wifi", on_nets_open, NULL);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);
     make_button(col, "Tillbaka", on_back, NULL);

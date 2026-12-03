@@ -33,6 +33,17 @@ bool wifi_forget(const char *ssid);          // F-034
 int wifi_saved(char names[][33], int max);   // F-034: saved network names
 typedef void (*wifi_scan_cb_t)(const char *ssid, int rssi, bool secure, void *arg);
 int wifi_scan(wifi_scan_cb_t cb, void *arg);
+bool wifi_ap_start(const char *ssid, const char *pass); // F-048: setup access point
+void wifi_ap_stop(void);
+int wifi_ap_clients(void);
+
+// setup.c (F-048): Wi-Fi setup from a phone
+bool setup_start(void);              // opens the access point, DNS and web page
+void setup_stop(void);
+bool setup_active(void);
+void setup_get_ap(char *ssid, size_t sl, char *pass, size_t pl);
+const char *setup_message(bool *ok); // latest result for the screen, or NULL; ok = connected
+
 
 // serial.c – Improv Wi-Fi + own settings commands over USB
 void serial_start(void);
