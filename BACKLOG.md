@@ -13,6 +13,16 @@ Förslag (rekommendation: 1 + 2 + 4):
 4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
 Beslut 2026-12-03 (Q14): 1, 2 och 4, med pling vid anslutning.
 
+### F-034 – Spara flera wifi-nätverk (Medel) – väntar på svar
+Ägarens önskemål 2026-12-03. I dag sparas bara ett nätverk, och ett nytt ersätter det gamla.
+Förslag:
+- Prylen sparar upp till 5 nätverk, till exempel hemma, jobbet och mobilens surfzon. Lösenorden sparas bara på prylen.
+- Vid start och när anslutningen tappas söker prylen och väljer det sparade nätverk som har starkast signal.
+- Installationssidan, steg 3: visar de sparade nätverken med en Ta bort-knapp per nätverk. "Spara wifi" och "Connect to Wi-Fi" lägger till i listan i stället för att ersätta.
+- I prylens meny syns vilket nätverk som används.
+- Passar ihop med F-033 (leta-blicken under sökningen).
+Frågor (Q15): högst 5 nätverk? Starkaste signal, eller en ordning du själv bestämmer? Rekommendation: 5, starkaste signal.
+
 ## Parkerat
 
 ### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
@@ -202,5 +212,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 - **A** – stark modell, medel nivå – Wifi-animation
   - F-033
+- **B** – stark modell, hög nivå – Flera wifi-nätverk – väntar på svar (Q15)
+  - F-034
 
 - Parkerat: F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
