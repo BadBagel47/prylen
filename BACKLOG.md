@@ -4,12 +4,14 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-048 – Lägga till wifi utan kabel (Medel) – förslag, väntar på Q21
+### F-048 – Lägga till och ta bort wifi utan kabel (Medel)
 Ägarens fråga 2026-12-03: måste wifi läggas till med kabel? Idag ja: via installationssidan över USB.
 Alternativ:
 1. Prylens eget nät (rekommenderat): via menyn "Lägg till wifi", eller av sig själv när inget känt nät hittas, startar prylen ett tillfälligt wifi "Prylen". Skärmen visar en QR-kod; mobilen skannar den och ansluter, och en sida öppnas där man väljer nät och skriver lösenordet. Fungerar med iPhone och Android utan app. Nätet har ett slumpat lösenord som bara finns i QR-koden på skärmen, och stängs när det är klart eller efter några minuter.
 2. Bluetooth: kräver Espressifs app eller Chrome på Android/dator (Safari på iPhone saknar Bluetooth för webben), och Bluetooth tar mycket av det trånga arbetsminnet.
 3. Tangentbord på skärmen: välj nät i en lista och skriv lösenordet på den lilla skärmen. Ingen mobil behövs, men det är pilligt på 240×240 punkter.
+Beslut 2026-12-03 (Q21): alternativ 1, prylens eget nät med QR-kod.
+Ta bort (ägarens fråga samma dag; idag bara via installationssidan över USB). Förslag: mobilsidan visar sparade nät med "Ta bort", och menyn på prylen får "Sparade wifi" där man trycker på ett nät och bekräftar för att ta bort det.
 
 ## Parkerat
 
@@ -318,6 +320,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Lägga till wifi utan kabel (efter Q21)
+- **A** – standardmodell, medel nivå – Lägga till och ta bort wifi utan kabel
   - F-048
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
