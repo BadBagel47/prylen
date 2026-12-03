@@ -44,6 +44,7 @@ Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högs
 - Engångsåtgärd: webbsökning slås på i Anthropic Console för prylens workspace.
 - Integritet: sökfrågorna går via Anthropics sökleverantör. Läggs till i docs/PRIVACY.md.
 - Frågor: Q11 – ska Claude söka själv när det behövs, eller bara när du säger "sök"? Rekommendation: själv. Q12 – högst hur många sökningar per fråga? Rekommendation: 3.
+- Ägarens önskemål 2026-12-03: en inställning i prylen som slår på och av sökningen. Förslag: menyval "Webbsökning: på/av", sparat på prylen och skickat till Workern med varje fråga. Workern ger då Claude sökverktyget bara när det är på. Kräver en liten ändring i både prylen och Workern. Q13 – på eller av från början? Rekommendation: på.
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
