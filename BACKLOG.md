@@ -23,7 +23,7 @@ Förslag:
 - Passar ihop med F-033 (leta-blicken under sökningen).
 Frågor (Q15): högst 5 nätverk? Starkaste signal, eller en ordning du själv bestämmer? Rekommendation: 5, starkaste signal.
 
-### D-035 – Appar på prylen (Medel) – väntar på svar
+### D-035 – Appar på prylen (Medel) – väntar på Kör
 Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
 Förslag på grund:
 - En app i taget äger skärmen, eftersom minnet är för litet för fler. Byte genom att svepa åt vänster och höger på skärmen. PLUS öppnar menyn som förut.
@@ -36,9 +36,13 @@ Kandidater för de första apparna:
 - Väder: dagens väder via servern.
 - Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
 Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
+Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
 Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
 
 ## Parkerat
+
+### F-036 – Timer-app (Låg) – idé
+Ägaren 2026-12-03: kanske senare. Äggklocka med pling, ställs med tryck eller med rösten. Bygger på D-035.
 
 ### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
 Idé: prylen visar vilka av ägarens Claude Code-sessioner som arbetar, väntar på svar eller är klara. Möjliga vägar: (1) via GitHub (byggen och ändringar i repona, en nyckel som bara får läsa), (2) sessionerna rapporterar själva en statusrad till prylens server. Det kräver en ändring i agentreglerna och samordning med INFRA om nyckeln.
@@ -229,7 +233,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-033
 - **B** – stark modell, hög nivå – Flera wifi-nätverk – väntar på svar (Q15)
   - F-034
-- **C** – stark modell, hög nivå – Appar på prylen – väntar på svar (Q16)
+- **C** – stark modell, hög nivå – Appar på prylen: grund, svep och Klocka-app
   - D-035
 
-- Parkerat: F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
+- Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
