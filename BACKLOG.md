@@ -4,12 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-046 – Läsa långa textsvar (Låg) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens fråga 2026-12-03: går textsvar som inte får plats att läsa på något sätt? Idag nej: svaret radbryts nerifrån och upp, och det som inte får plats hamnar ovanför skärmen. Svaren kan vara upp till 500 tecken, och ungefär 8–9 rader syns.
-Förslag:
-1. Långa svar rullar långsamt uppåt medan prylen pratar, i takt med uppläsningen, så att hela texten passerar.
-2. Svep uppåt på ansiktet öppnar "Senaste svar": din fråga och prylens svar för de senaste replikerna i samtalsminnet, rullbart med fingret. Svep nedåt eller tryck på "Tillbaka" för att gå tillbaka. Svep åt sidorna byter fortfarande app.
-Beslut 2026-12-03 (Q20): båda.
+Inga öppna ärenden.
 
 ## Parkerat
 
@@ -64,6 +59,14 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### F-046 – Läsa långa textsvar (Låg)
+Ägarens fråga 2026-12-03: går textsvar som inte får plats att läsa på något sätt? Idag nej: svaret radbryts nerifrån och upp, och det som inte får plats hamnar ovanför skärmen. Svaren kan vara upp till 500 tecken, och ungefär 8–9 rader syns.
+Förslag:
+1. Långa svar rullar långsamt uppåt medan prylen pratar, i takt med uppläsningen, så att hela texten passerar.
+2. Svep uppåt på ansiktet öppnar "Senaste svar": din fråga och prylens svar för de senaste replikerna i samtalsminnet, rullbart med fingret. Svep nedåt eller tryck på "Tillbaka" för att gå tillbaka. Svep åt sidorna byter fortfarande app.
+Beslut 2026-12-03 (Q20): båda.
+- Klar 2026-12-03: svar längre än cirka åtta rader rullar uppåt i takt med uppläsningen. Svep uppåt på ansiktet öppnar "Senaste svar" med frågor och svar, nyaste först, rullbart med fingret. Svep nedåt, "Tillbaka", PLUS eller BOOT lämnar skärmen. Inte provad på hårdvaran än.
 
 ### F-044 – Visa använd kvot för nycklarna (Låg)
 Ägarens fråga 2026-12-03: kan prylen visa hur mycket av kvoten på nycklarna som är använd?
@@ -304,7 +307,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Läsa långa textsvar
-  - F-046
-- Väntar på provning på hårdvaran: F-044, F-045, F-042 (klockan i laddaren), F-039 (förbrukning).
+- Inga öppna ärenden. Väntar på provning på hårdvaran: F-046, F-044, F-045, F-042 (klockan i laddaren), F-039 (förbrukning).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

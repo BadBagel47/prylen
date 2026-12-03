@@ -14,7 +14,7 @@ Technical notes:
 - Local build: Docker `espressif/idf:v5.5.1` with the session proxy (needs `--network host`, the CA bundle and `HTTPS_PROXY`). After adding source files run `idf.py reconfigure` (files are globbed).
 - Version = `0.1.<GitHub run number>`, written by the workflow. OTA compares versions numerically.
 - USB protocol: Improv serial (ESP Web Tools) plus text lines `prylen info|wifi|server|key|reboot` (see `main/serial.c`).
-- Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens.
+- Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens. Swipe left/right switches apps, swipe up on the face opens "Senaste svar".
 
 ## Goals (user's order)
 1. Build in GitHub Actions and an install page (GitHub Pages) where the user flashes the device from Chrome on a Mac over USB, with no local installs. Then over-the-air updates if possible.
@@ -74,6 +74,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A: F-046 long replies scroll with playback progress (status text in a clipping box), swipe up on the face opens "Senaste svar" (built on demand, deleted on leave). Not yet tried on the hardware.
 - 2026-12-03: Run A: F-044 used quota in the menu (Worker headers X-Cost-Usd-Micro and X-Voice-Usage; device sums Claude cost per month in NVS), F-045 max and dimmed brightness settings. Not yet tried on the hardware.
 - 2026-12-03: Owner verified B-043 (charging detection and battery indicators) on the hardware. INFRA messaged about the ElevenLabs key permission for F-044. F-045 (max brightness setting) added.
 - 2026-12-03: Run A+B: B-043 battery reading fixed (Waveshare's ADC mapping skipped GPIO0 on the C6, so the voltage was always the 4.2 V fallback), F-042 clock stays dimmed on the charger, F-039 drain estimate in the menu. Charging is inferred (no charge pin): voltage jump/trend, USB host, or full cell. Not yet tried on the hardware.

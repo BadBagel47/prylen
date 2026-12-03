@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "freertos/stream_buffer.h"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
@@ -41,6 +42,11 @@ static volatile int64_t s_press_us;
 static char *s_hist_user[HISTORY_TURNS], *s_hist_bot[HISTORY_TURNS];
 static int s_hist_n;
 static int64_t s_hist_time;
+static SemaphoreHandle_t s_hist_mtx; // the UI reads the history (F-046)
+
+// Playback progress for scrolling the reply text (F-046)
+static volatile uint32_t s_played, s_written, s_expect;
+#define SPEECH_CHARS_PER_S 14
 
 // Response headers
 static char s_emotion[24];
@@ -63,6 +69,7 @@ static void hist_clear(void)
 static void hist_add(const char *u, const char *b)
 {
     if (!u || !b || !*u) return;
+    xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
     if (s_hist_n == HISTORY_TURNS) {
         free(s_hist_user[0]); free(s_hist_bot[0]);
         memmove(s_hist_user, s_hist_user + 1, sizeof(char *) * (HISTORY_TURNS - 1));
@@ -73,13 +80,51 @@ static void hist_add(const char *u, const char *b)
     s_hist_bot[s_hist_n] = strndup(b, 500);
     s_hist_n++;
     s_hist_time = esp_timer_get_time();
+    xSemaphoreGive(s_hist_mtx);
+}
+
+static bool hist_expired(void) { return esp_timer_get_time() - s_hist_time > HISTORY_TIMEOUT_US; }
+
+int voice_history_count(void)
+{
+    if (!s_hist_mtx) return 0;
+    xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
+    int n = hist_expired() ? 0 : s_hist_n;
+    xSemaphoreGive(s_hist_mtx);
+    return n;
+}
+
+// Entry i counted from the newest (0 = latest)
+bool voice_history_item(int i, char *u, size_t un, char *b, size_t bn)
+{
+    bool ok = false;
+    if (!s_hist_mtx) return false;
+    xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
+    if (!hist_expired() && i >= 0 && i < s_hist_n) {
+        strlcpy(u, s_hist_user[s_hist_n - 1 - i], un);
+        strlcpy(b, s_hist_bot[s_hist_n - 1 - i], bn);
+        ok = true;
+    }
+    xSemaphoreGive(s_hist_mtx);
+    return ok;
+}
+
+// 0..1 while speaking, -1 otherwise
+float voice_speak_progress(void)
+{
+    if (s_state != V_SPEAKING) return -1;
+    uint32_t total = s_play_done_writing ? s_written : (s_expect > s_written ? s_expect : s_written);
+    if (!total) return 0;
+    float p = (float)s_played / total;
+    return p > 1 ? 1 : p;
 }
 
 // History as base64(JSON [[user, assistant], ...]), kept under ~2.5 kB
 static char *hist_header(void)
 {
-    if (esp_timer_get_time() - s_hist_time > HISTORY_TIMEOUT_US) hist_clear();
-    if (!s_hist_n) return NULL;
+    xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
+    if (hist_expired()) hist_clear();
+    if (!s_hist_n) { xSemaphoreGive(s_hist_mtx); return NULL; }
     int start = 0;
     char *json = NULL;
     for (;;) {
@@ -97,6 +142,7 @@ static char *hist_header(void)
         json = NULL;
         start++;
     }
+    xSemaphoreGive(s_hist_mtx);
     if (!json) return NULL;
     size_t olen = 0, jl = strlen(json);
     size_t cap = 4 * ((jl + 2) / 3) + 1;
@@ -173,6 +219,7 @@ static void play_task(void *arg)
             audio_robot_process(buf, even / 2);
             face_set_talk_level(audio_level(buf, even / 2));
             audio_write(buf, even);
+            s_played += even;
             carry = n - even;
             if (carry) ((uint8_t *)buf)[0] = ((uint8_t *)buf)[even];
         }
@@ -318,11 +365,14 @@ static void run_once(void)
     s_play_sb = xStreamBufferCreate(PLAY_BUF_BYTES, 1);
     if (!s_play_sb) { esp_http_client_cleanup(c); s_state = V_IDLE; fail("För lite minne"); return; }
     s_play_done_writing = false;
+    s_played = s_written = 0;
+    s_expect = s_reply ? strlen(s_reply) * 32000 / SPEECH_CHARS_PER_S : 0;
     ulTaskNotifyTake(pdTRUE, 0);
     xTaskNotifyGive(s_play_task);
     for (;;) {
         int r = esp_http_client_read(c, (char *)chunk, sizeof(chunk));
         if (r <= 0 || s_stop) break;
+        s_written += r;
         size_t off = 0;
         while (off < (size_t)r && !s_stop) off += xStreamBufferSend(s_play_sb, chunk + off, r - off, pdMS_TO_TICKS(1000));
     }
@@ -358,6 +408,7 @@ static void voice_task(void *arg)
 
 void voice_init(void)
 {
+    s_hist_mtx = xSemaphoreCreateMutex();
     xTaskCreate(voice_task, "voice", 6144, NULL, 5, &s_task);
     xTaskCreate(mic_task, "mic", 3072, NULL, 6, &s_mic_task);
     xTaskCreate(play_task, "play", 3072, NULL, 6, &s_play_task);

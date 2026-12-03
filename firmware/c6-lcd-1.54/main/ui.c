@@ -1,6 +1,7 @@
 // Screens: apps (Assistent = face, Klocka), menu (info + actions), audio test.
 // Swipe left/right switches apps (D-035); PLUS opens the menu from any app.
 #include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
 #include "esp_heap_caps.h"
@@ -25,6 +26,9 @@ static bool s_gestured;           // this press became a swipe
 static lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
+static lv_obj_t *status_box, *scr_hist;
+static int s_status_h; // full height of the status text (F-046)
+#define STATUS_MAX_H 150   // about eight lines; longer replies scroll
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
 static char s_status[160];
 static int64_t s_status_until;
@@ -168,12 +172,20 @@ static void clock_build(void)
     clock_update();
 }
 
+// The clock and "Senaste svar" screens are built when shown and deleted when
+// left, so their memory is freed. Returns true if cur is such a screen.
+static bool forget_temp_screen(lv_obj_t *cur)
+{
+    if (scr_clock && cur == scr_clock) { scr_clock = NULL; return true; }
+    if (scr_hist && cur == scr_hist) { scr_hist = NULL; return true; }
+    return false;
+}
+
 // Show an app. Leaving the clock deletes its screen, so its memory is freed.
 static void load_app(int a, lv_screen_load_anim_t anim)
 {
     lv_obj_t *old = lv_screen_active();
-    bool del_old = old && old == scr_clock;
-    if (del_old) scr_clock = NULL;
+    bool del_old = old && forget_temp_screen(old);
     lv_obj_t *target;
     if (a == APP_CLOCK) { clock_build(); target = scr_clock; }
     else target = scr_face;
@@ -194,6 +206,69 @@ static void switch_app(int dir)
     }
 }
 
+// ---- "Senaste svar" (F-046): the conversation memory, newest first ----
+static void hist_close(void)
+{
+    if (!scr_hist || lv_screen_active() != scr_hist) return;
+    scr_hist = NULL;
+    lv_screen_load_anim(scr_face, LV_SCREEN_LOAD_ANIM_MOVE_BOTTOM, 220, 0, true);
+}
+
+static void on_hist_back(lv_event_t *e) { hist_close(); }
+
+static void hist_gesture_cb(lv_event_t *e)
+{
+    if (lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM) hist_close();
+}
+
+static lv_obj_t *make_button(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *arg);
+
+static lv_obj_t *wrap_label(lv_obj_t *parent, const char *text, lv_color_t color)
+{
+    lv_obj_t *l = lv_label_create(parent);
+    lv_obj_set_width(l, lv_pct(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_color(l, color, 0);
+    lv_label_set_text(l, text);
+    return l;
+}
+
+static void hist_open(void)
+{
+    if (scr_hist) return;
+    scr_hist = make_screen();
+    lv_obj_add_event_cb(scr_hist, hist_gesture_cb, LV_EVENT_GESTURE, NULL);
+    lv_obj_t *col = lv_obj_create(scr_hist);
+    lv_obj_remove_style_all(col);
+    lv_obj_set_size(col, 240, 240);
+    lv_obj_set_style_pad_all(col, 12, 0);
+    lv_obj_set_style_pad_row(col, 6, 0);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_add_flag(col, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(col, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_t *title = lv_label_create(col);
+    lv_obj_set_style_text_font(title, &font_sv_22, 0);
+    lv_obj_set_style_text_color(title, COL_ACCENT, 0);
+    lv_label_set_text(title, "Senaste svar");
+    make_button(col, "Tillbaka", on_hist_back, NULL);
+    int n = voice_history_count();
+    if (n == 0) {
+        wrap_label(col, "Inga svar att visa. Samtalet glöms efter fem minuters tystnad.", COL_DIM);
+    } else {
+        char *u = malloc(320), *b = malloc(520);
+        for (int i = 0; u && b && voice_history_item(i, u, 320, b, 520); i++) {
+            char q[340];
+            snprintf(q, sizeof(q), "Du: %s", u);
+            lv_obj_t *lq = wrap_label(col, q, COL_DIM);
+            if (i > 0) lv_obj_set_style_margin_top(lq, 10, 0);
+            wrap_label(col, b, COL_TEXT);
+        }
+        free(u);
+        free(b);
+    }
+    lv_screen_load_anim(scr_hist, LV_SCREEN_LOAD_ANIM_MOVE_TOP, 220, 0, false);
+}
+
 static void gesture_cb(lv_event_t *e)
 {
     lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
@@ -201,6 +276,7 @@ static void gesture_cb(lv_event_t *e)
     if (voice_busy()) return;
     if (d == LV_DIR_LEFT) switch_app(1);
     else if (d == LV_DIR_RIGHT) switch_app(-1);
+    else if (d == LV_DIR_TOP && lv_screen_active() == scr_face) hist_open();
 }
 
 // ---- Wi-Fi feedback (F-033): search gaze, happy chime, sad tone ----
@@ -254,8 +330,23 @@ static void refresh_cb(lv_timer_t *t)
         s_status_dirty = false;
         const char *t = status_active ? ((s_text_on || s_status_alert) ? s_status : "")
                                       : (s_text_on ? default_status() : "");
-        lv_label_set_text(lbl_status, t);
+        if (strcmp(lv_label_get_text(lbl_status), t)) {
+            lv_label_set_text(lbl_status, t);
+            lv_obj_update_layout(lbl_status);
+            s_status_h = lv_obj_get_height(lbl_status);
+            lv_obj_set_height(status_box, s_status_h < STATUS_MAX_H ? s_status_h : STATUS_MAX_H);
+            lv_obj_set_y(lbl_status, 0);
+        }
         if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
+    }
+    // F-046: a long reply scrolls up while it is spoken, keeping the spoken part mid-box
+    int over = s_status_h - STATUS_MAX_H;
+    float prog = voice_speak_progress();
+    if (over > 0 && prog >= 0) {
+        int y = (int)(prog * s_status_h) - STATUS_MAX_H / 2;
+        if (y < 0) y = 0;
+        if (y > over) y = over;
+        lv_obj_set_y(lbl_status, -y);
     }
     if (scr_test && lv_screen_active() == scr_test) lv_bar_set_value(bar_level, s_mic_level, LV_ANIM_OFF);
     if (now - last_slow < 1000) return;
@@ -532,12 +623,18 @@ void ui_init(void)
     if (s_bri_max < 40 || s_bri_max > 100) s_bri_max = 80;
     s_bri_dim = settings_get_int("bri_dim", 15);
     if (s_bri_dim < 5 || s_bri_dim >= s_bri_max) s_bri_dim = 15;
-    lbl_status = lv_label_create(scr_face);
+    // The status text sits in a clipping box so long replies can scroll (F-046)
+    status_box = lv_obj_create(scr_face);
+    lv_obj_remove_style_all(status_box);
+    lv_obj_remove_flag(status_box, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(status_box, 220, 0);
+    lv_obj_align(status_box, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lbl_status = lv_label_create(status_box);
     lv_obj_set_width(lbl_status, 220);
     lv_obj_set_style_text_align(lbl_status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_color(lbl_status, COL_DIM, 0);
     lv_label_set_long_mode(lbl_status, LV_LABEL_LONG_WRAP);
-    lv_obj_align(lbl_status, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_obj_set_pos(lbl_status, 0, 0);
     lv_label_set_text(lbl_status, ""); // LVGL's default label text is "Text"
     lbl_icons = lv_label_create(scr_face);
     lv_obj_set_style_text_font(lbl_icons, &lv_font_montserrat_14, 0);
@@ -619,10 +716,9 @@ void ui_next_screen(void)
     if (!lvgl_port_lock(200)) return;
     lv_display_trigger_activity(NULL);
     lv_obj_t *cur = lv_screen_active();
-    if (cur == scr_face || (scr_clock && cur == scr_clock)) {
-        // Settings from any app (D-035); leaving the clock frees its screen
-        bool del = scr_clock && cur == scr_clock;
-        if (del) scr_clock = NULL;
+    if (cur == scr_face || (scr_clock && cur == scr_clock) || (scr_hist && cur == scr_hist)) {
+        // Settings from any app (D-035); leaving the clock or "Senaste svar" frees its screen
+        bool del = forget_temp_screen(cur);
         s_temp_face = false;
         lv_screen_load_anim(scr_menu, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
     } else {
@@ -639,8 +735,7 @@ void ui_show_face(void)
     lv_obj_t *cur = lv_screen_active();
     if (cur != scr_face) {
         if (cur == scr_test) audiotest_stop();
-        bool del = scr_clock && cur == scr_clock;
-        if (del) scr_clock = NULL;
+        bool del = forget_temp_screen(cur);
         s_temp_face = s_app != APP_ASSIST;
         lv_screen_load_anim(scr_face, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
     }
