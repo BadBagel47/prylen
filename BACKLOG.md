@@ -11,8 +11,9 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 - Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
 Beslut 2026-12-03 (Q19): ja, så. INFRA bekräftade 2026-12-03: prylens befintliga ElevenLabs-nyckel har fått behörigheten "User: Access" (ElevenLabs har ingen separat läsbehörighet för User), samma nyckel och inget ändrat i Cloudflare. Båda delarna kan byggas.
 
-### F-045 – Inställning för högsta ljusstyrka (Låg)
-Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Förslag: knapp i menyn som växlar mellan till exempel 40, 60, 80 och 100 %, sparas på prylen. Dämpat läge blir en andel av den valda nivån.
+### F-045 – Inställningar för högsta och lägsta ljusstyrka (Låg)
+Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Samma dag: även lägsta ljusstyrkan (det dämpade läget) ska gå att ändra, men den inställningen får aldrig kunna släcka skärmen helt.
+Förslag: två knappar i menyn som sparas på prylen. "Ljusstyrka" växlar mellan 40, 60, 80 och 100 %. "Dämpad" växlar mellan 5, 10, 15 och 25 %, aldrig 0. Dämpat läge hålls alltid under den högsta nivån. Den automatiska släckningen efter 3 minuter (och undantaget för klockan i laddaren, F-042) påverkas inte.
 
 ## Parkerat
 
@@ -294,7 +295,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Kostnad för Claude i menyn och inställning för ljusstyrka
+- **A** – standardmodell, medel nivå – Använd kvot i menyn och inställningar för ljusstyrka
   - F-044
   - F-045
 - Väntar på provning på hårdvaran: F-042 (klockan i laddaren), F-039 (förbrukning).
