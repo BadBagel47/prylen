@@ -4,11 +4,15 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-044 – Visa använd kvot för nycklarna (Låg) – förslag, väntar på Q19
+### F-044 – Visa använd kvot för nycklarna (Låg)
 Ägarens fråga 2026-12-03: kan prylen visa hur mycket av kvoten på nycklarna som är använd?
 - Claude (Anthropic): det vanliga API-nyckeln kan inte läsa förbrukningen. Det kräver en adminnyckel, som gäller hela organisationen och kan skapa och ta bort nycklar. Rekommenderas inte. I stället kan Workern räkna själv: varje svar från Claude talar om hur många ord-bitar (tokens) och sökningar som gick åt. Workern räknar om det till kronor och skickar med siffran, och prylen summerar per månad. Uppskattning, men nära, eftersom bara prylen använder nyckeln.
 - ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
 - Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
+Beslut 2026-12-03 (Q19): ja, så. ElevenLabs-delen väntar på att INFRA bekräftar att nyckeln fått läsrätt (meddelat INFRA 2026-12-03). Claude-delen kan byggas direkt.
+
+### F-045 – Inställning för högsta ljusstyrka (Låg)
+Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Förslag: knapp i menyn som växlar mellan till exempel 40, 60, 80 och 100 %, sparas på prylen. Dämpat läge blir en andel av den valda nivån.
 
 ## Parkerat
 
@@ -68,6 +72,7 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 Ägaren 2026-12-03: inställningarna visar 100 % fast prylen gått länge på batteri. Bekräftat samma dag: menyn visar "laddar, 100 %" och USB-ikonen syns fast sladden inte sitter i.
 Orsak (utredd i koden): Waveshares batterikod är skriven för ett annat chip och väljer fel mätkanal för stift GPIO0 på ESP32-C6. Mätningen startar då aldrig, och koden faller tillbaka på ett fast värde (4,2 V), alltså alltid 100 % och "laddar". Dessutom är omräkningen grov: allt över 4,0 V räknas som 100 % och den hoppar i steg om 20 %.
 Förslag: rätt mätkanal, medelvärde av flera mätningar, jämnare omräkning från spänning till procent (LiPo-kurva i steg om 5 %). F-042 och F-039 bygger på att mätningen fungerar.
+- Ägaren 2026-12-03: laddning och indikatorer fungerar på hårdvaran.
 - Klar 2026-12-03: rätt mätkanal, medelvärde av 16 mätningar varannan sekund, procent i steg om 5 enligt LiPo-kurvan, och nivån går inte upp igen på batteri. Mätningar medan prylen pratar hoppas över eftersom högtalaren drar ner spänningen. Laddning känns igen på att spänningen hoppar upp eller stiger, på en ansluten dator eller på fullt batteri. Menyn visar procent och spänning. Inte provad på hårdvaran än.
 
 ### F-042 – Klockan förblir tänd i laddaren (Låg)
@@ -289,7 +294,8 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Visa använd kvot (efter Q19)
-  - F-044
-- Väntar på provning på hårdvaran: B-043, F-042, F-039.
+- **A** – standardmodell, medel nivå – Kostnad för Claude i menyn och inställning för ljusstyrka
+  - F-044 (Claude-delen; ElevenLabs-delen när INFRA bekräftat)
+  - F-045
+- Väntar på provning på hårdvaran: F-042 (klockan i laddaren), F-039 (förbrukning).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
