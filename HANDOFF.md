@@ -51,6 +51,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02: Keep all three face styles for now (D-016). Sound effects and music parked (F-018). Auto-rotate in all four directions (F-023). Hide text with a short tap and a menu option (F-024).
 - 2026-12-02 (Q8): Prylen's personality is "middle": cool, dryly superior, at most one ironic turn per reply, never truly mean, serious for serious questions (F-029). The voice is described only by its own traits, never as a copy of GLaDOS.
 - 2026-12-03: No wake word for now (F-010 parked).
+- 2026-12-03 (Q18): In the clock app the screen stays dimmed instead of turning off while on the charger; on battery it turns off as before (F-042).
 
 ## One-time actions
 | Action | Status | Why |
@@ -71,6 +72,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Owner verified F-040 (BOOT stops playback) on the hardware.
 - 2026-12-03: F-040 BOOT stops playback (hold to listen again), B-041 no "Text" flash at start, clock day and date on two lines (D-035). Not yet tried on the hardware.
 - 2026-12-03: Run A–D: F-033 Wi-Fi feedback, F-034 up to 5 saved networks (strongest known wins), D-035 apps (Assistent, Klocka; swipe; menu from any app; memory line; SNTP), F-038 restart reason and quiet restarts. Not yet tried on the hardware.
 - 2026-12-03: Owner said "använd kontrollflödet": trythis-status attached; Site status for prylen.trythis.one passed ("prylen: redo", run 47013121258). B-037 fixed.

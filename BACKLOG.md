@@ -8,6 +8,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 Ägarens önskemål 2026-12-03: en uppskattning av hur mycket batteri prylen drar.
 Förutsättningar: kortet mäter bara batterispänningen (GPIO0) och har ingen strömmätare, så förbrukningen måste uppskattas. Förslag: prylen loggar spänningen varannan minut när den går på batteri, räknar om till procent med LiPo-kurvan och visar i inställningarna "Batteri: 72 %, sjunker cirka 9 % per timme, räcker cirka 8 h". Uppskattningen blir grov de första 15–30 minuterna och påverkas av hur mycket den används (wifi, röst, skärmens ljusstyrka). Den kan visa skillnaden mellan vila och samtal. ESP-Mosaico (F-013) har en riktig bränslemätare (BQ27220) som mäter strömmen direkt, så där blir siffran exakt.
 
+### F-042 – Klockan förblir tänd i laddaren (Låg)
+Ägarens fråga 2026-12-03: släcks skärmen även i klockläget? Ja, idag dämpas den efter 1 minut och släcks efter 3 minuter i alla appar.
+Beslut 2026-12-03 (Q18): i klockappen stannar skärmen dämpad i stället för att släckas när prylen sitter i laddaren. På batteri släcks den som förut.
+Förslag: prylen ser att den laddas på att batterispänningen ligger högt (samma test som batteriikonen använder). Precis när den lyfts ur laddaren med fullt batteri kan den tro att den fortfarande laddas i några minuter, så skärmen kan hålla sig dämpad lite längre än vanligt.
+
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé
@@ -64,7 +69,7 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ### F-040 – BOOT avbryter uppläsningen (Medel)
 Ägarens önskemål 2026-12-03: ett kort tryck på BOOT medan prylen pratar avbryter uppläsningen. Håller man kvar knappen börjar prylen lyssna direkt.
-- Klar 2026-12-03 (session 019KYzrCMj9JxDHRuseV9aPL): kort tryck stoppar ljudet och svaret avbryts. Håller man in knappen längre än knappt en halv sekund börjar prylen lyssna. Det som hann sägas finns kvar i samtalsminnet. Inte provad på hårdvaran än.
+- Klar 2026-12-03 (session 019KYzrCMj9JxDHRuseV9aPL): kort tryck stoppar ljudet och svaret avbryts. Håller man in knappen längre än knappt en halv sekund börjar prylen lyssna. Det som hann sägas finns kvar i samtalsminnet. Ägaren 2026-12-03: fungerar fint på hårdvaran.
 
 ### B-041 – Ordet "Text" syns ett ögonblick vid omstart (Låg)
 Ägaren 2026-12-03: när prylen startar om står det "Text" längst ner en kort stund. Orsak: statusraden skapades utan innehåll, och grafikbiblioteket visar då ordet "Text" som standard.
@@ -270,6 +275,8 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Batterimätare med uppskattad förbrukning – idé, inte utredd
+- **A** – standardmodell, låg nivå – Klockan förblir tänd i laddaren
+  - F-042
+- **B** – standardmodell, medel nivå – Batterimätare med uppskattad förbrukning – idé, inte utredd
   - F-039
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
