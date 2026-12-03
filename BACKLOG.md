@@ -23,6 +23,20 @@ Förslag:
 - Passar ihop med F-033 (leta-blicken under sökningen).
 Frågor (Q15): högst 5 nätverk? Starkaste signal, eller en ordning du själv bestämmer? Rekommendation: 5, starkaste signal.
 
+### D-035 – Appar på prylen (Medel) – väntar på svar
+Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
+Förslag på grund:
+- En app i taget äger skärmen, eftersom minnet är för litet för fler. Byte genom att svepa åt vänster och höger på skärmen. PLUS öppnar menyn som förut.
+- BOOT fungerar i alla appar: håll in och prata med Claude, och prylen går tillbaka till appen efteråt.
+- Varje app är en egen del i koden (start, ritning och stopp), så det blir lätt att lägga till fler.
+- Inställningen för vilka appar som visas, och i vilken ordning, finns i menyn.
+Kandidater för de första apparna:
+- Klocka: stor tid och datum (hämtas från nätet).
+- Timer: äggklocka med pling, ställs med tryck eller med rösten ("sätt en timer på tio minuter").
+- Väder: dagens väder via servern.
+- Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
+Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
+
 ## Parkerat
 
 ### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
@@ -214,5 +228,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-033
 - **B** – stark modell, hög nivå – Flera wifi-nätverk – väntar på svar (Q15)
   - F-034
+- **C** – stark modell, hög nivå – Appar på prylen – väntar på svar (Q16)
+  - D-035
 
 - Parkerat: F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
