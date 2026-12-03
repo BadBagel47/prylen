@@ -4,6 +4,15 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel) – väntar på svar
+Ägarens önskemål 2026-12-03: när texten är av syns det inte om prylen är uppkopplad efter start.
+Förslag (rekommendation: 1 + 2 + 4):
+1. Leta-blick medan prylen ansluter: ögonen tittar sakta åt sidorna, som om de söker.
+2. Vid anslutning: ögonen blir glada en kort stund, och ett mjukt tvåtonspling spelas.
+3. Alternativ till 2: en liten wifi-symbol pulserar mellan ögonen i två sekunder.
+4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
+Frågor: vilka delar, och ska plinget vara med (ljud vid varje start)?
+
 ## Parkerat
 
 ### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
@@ -191,6 +200,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-Inga öppna grupper. Väntar på ägarens test av version 0.1.11 och nya önskemål.
+- **A** – stark modell, medel nivå – Wifi-animation – väntar på svar
+  - F-033
 
 - Parkerat: F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
