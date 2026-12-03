@@ -73,7 +73,7 @@ Förslag (utrett 2026-12-02, ElevenLabs dokumentation):
 ### F-011 – Styra Hue-lampor (Parkerad 2026-12-02 – användaren: "vi skippar hue så länge")
 Prylen parar sig själv med Hue-bryggan (du trycker på bryggans knapp), nyckeln stannar på prylen. Claude kan tända/släcka/dimma via röst. Kanske användarens mål 3 – fråga ställd 2026-12-02.
 
-### F-013 – ESP-Mosaico (ESP32-S31) (Parkerad – väntar på hårdvara)
+### F-013 – ESP-Mosaico (ESP32-S31) (Parkerad – väntar på hårdvara, beställd med batterimodul)
 Egen mapp i repot. Planeras när kortet har kommit.
 Utredning 2026-12-03 (på ägarens begäran): går ESP-Mosaico att använda som prylen gör nu?
 Hårdvara (Espressifs användarguide för V1.2): ESP32-S31, två kärnor RISC-V upp till 320 MHz, 16 MB PSRAM i chippet, 16 MB flash plus 128 MB NAND, wifi 6. 2,16" AMOLED 480×480 med pekskärm (CO5300 via QSPI, pekkrets CST9220). Ljud: ES8311 med en mikrofon, förstärkare NS4150B (PA på GPIO45). I2S: MCLK 54, BCK 37, WS 49, DOUT 40, DIN 52. Rörelsesensor BMI270, kompass BMM150. AI-knapp GPIO7, BOOT-knapp, och strömknappen sköts av en egen krets (SAM8108; programmet kan be den stänga av via GPIO57). Batteri 65 mAh med bränslemätare BQ27220. USB-C går till chippets USB OTG, inte USB Serial/JTAG (den finns bara på ett stifthuvud).
@@ -85,6 +85,7 @@ Slutsatser:
 - Skärmvridning: ja, med BMI270 i stället för QMI8658.
 - Väckningsord (F-010): troligen möjligt här. Chippet är kraftigare och har PSRAM, så WakeNet och microWakeWord blir realistiska.
 Risker och arbete: ESP32-S31 kräver ESP-IDF 6.1, där chippet ännu är en förhandsversion (`idf.py --preview set-target esp32s31`). Docker-avbilden `espressif/idf:v6.1` finns. Koden behöver delas upp, så att ansikte, röst, meny och inställningar blir gemensamma och bara hårdvarudelen skiljer sig (`firmware/c6-lcd-1.54/` och `firmware/mosaico/`). Det är en större körning (stark modell, hög nivå). Batteriet är litet (65 mAh), så räkna med att Mosaico mest står på USB.
+Tillägg 2026-12-03: ägaren har beställt batterimodulen. Enligt Espressifs butik och video har den 1 000 mAh, cirka 10 timmars normal användning, och fästs magnetiskt på baksidan. Modulen har också en egen serieanslutning för programmering och felsökning, och sätter Mosaico i laddningsläge automatiskt. Då slipper man BOOT-tricket vid installation från Chrome, och batteriproblemet ovan försvinner till stor del. Källor: https://store.mosaico.ai/products/esp-mosaico , https://www.hackster.io/news/esp-mosaico-lets-ai-agents-do-the-coding-707ebfc43a55
 Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
 
 ### F-014 – Bricks på prylen (Parkerad – idé för senare)
