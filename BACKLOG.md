@@ -9,7 +9,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 Förutsättningar: kortet mäter bara batterispänningen (GPIO0) och har ingen strömmätare, så förbrukningen måste uppskattas. Förslag: prylen loggar spänningen varannan minut när den går på batteri, räknar om till procent med LiPo-kurvan och visar i inställningarna "Batteri: 72 %, sjunker cirka 9 % per timme, räcker cirka 8 h". Uppskattningen blir grov de första 15–30 minuterna och påverkas av hur mycket den används (wifi, röst, skärmens ljusstyrka). Den kan visa skillnaden mellan vila och samtal. ESP-Mosaico (F-013) har en riktig bränslemätare (BQ27220) som mäter strömmen direkt, så där blir siffran exakt.
 
 ### B-043 – Batteriet visar alltid 100 % (Medel)
-Ägaren 2026-12-03: inställningarna visar 100 % fast prylen gått länge på batteri.
+Ägaren 2026-12-03: inställningarna visar 100 % fast prylen gått länge på batteri. Bekräftat samma dag: menyn visar "laddar, 100 %" och USB-ikonen syns fast sladden inte sitter i.
 Orsak (utredd i koden): Waveshares batterikod är skriven för ett annat chip och väljer fel mätkanal för stift GPIO0 på ESP32-C6. Mätningen startar då aldrig, och koden faller tillbaka på ett fast värde (4,2 V), alltså alltid 100 % och "laddar". Dessutom är omräkningen grov: allt över 4,0 V räknas som 100 % och den hoppar i steg om 20 %.
 Förslag: rätt mätkanal, medelvärde av flera mätningar, jämnare omräkning från spänning till procent (LiPo-kurva i steg om 5 %). F-042 och F-039 bygger på att mätningen fungerar.
 
