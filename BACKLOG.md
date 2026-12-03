@@ -81,6 +81,10 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### B-037 – Väcktrycket på ansiktet växlar också texten (Medel)
+Rapporterat av ägaren 2026-12-03: när skärmen är släckt eller dämpad och prylen väcks med ett kort tryck på ansiktet, slås texten också av eller på. Trycket som väcker ska bara väcka, och först nästa korta tryck ska växla texten.
+- Klar 2026-12-03: ett tryck på en dämpad eller släckt skärm väcker den direkt och ögonen vaknar, men texten växlas inte. Byggd och publicerad, inte provad på prylen än.
+
 ### B-019 – Säkerhetskopian ger "No serial data received" (Hög)
 Rapporterat av ägaren via trythis-infra 2026-12-02. Steg 1 på installationssidan (Säkerhetskopiera prylen) stoppar med "Det gick inte: No serial data received." när fabriksdemot körs. Chrome ser prylen i listan. När BOOT hölls in vid påslag blev skärmen svart (laddningsläge, som väntat), men då syntes ingen enhet i Chrome. Nästa försök startade bara demot igen.
 

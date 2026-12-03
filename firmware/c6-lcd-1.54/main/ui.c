@@ -155,12 +155,21 @@ static void set_text_on(bool on)
     update_toggle_labels();
 }
 
+static bool s_wake_press; // B-037: this press woke a dimmed or dark screen
+
 static void face_touch_cb(lv_event_t *e)
 {
     lv_event_code_t c = lv_event_get_code(e);
-    if (c == LV_EVENT_LONG_PRESSED) voice_button(true);
+    if (c == LV_EVENT_PRESSED) {
+        // A press on a dimmed or dark screen only wakes it; the next short tap toggles the text
+        s_wake_press = s_brightness >= 0 && s_brightness < 80;
+        if (s_wake_press) {
+            set_brightness(80);
+            if (!voice_busy()) face_set_emotion(EMO_NEUTRAL);
+        }
+    } else if (c == LV_EVENT_LONG_PRESSED) voice_button(true);
     else if (c == LV_EVENT_RELEASED) voice_button(false);
-    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy()) set_text_on(!s_text_on);
+    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy() && !s_wake_press) set_text_on(!s_text_on);
 }
 
 static void on_audiotest(lv_event_t *e)
@@ -263,6 +272,7 @@ void ui_init(void)
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_PRESSED, NULL);
     s_text_on = settings_get_int("text_on", 1) != 0;
     lbl_status = lv_label_create(scr_face);
     lv_obj_set_width(lbl_status, 220);
