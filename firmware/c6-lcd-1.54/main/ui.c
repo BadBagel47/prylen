@@ -22,7 +22,7 @@ static lv_obj_t *scr_clock, *lbl_time, *lbl_day, *lbl_date, *lbl_cstatus;
 static bool s_temp_face;          // face shown for a voice turn from another app
 static uint32_t s_temp_face_idle; // when the voice turn ended
 static bool s_gestured;           // this press became a swipe
-static lv_obj_t *lbl_clock_btn, *lbl_start_btn;
+static lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
@@ -34,6 +34,10 @@ static lv_obj_t *lbl_text_btn, *lbl_rot_btn, *lbl_robot_btn, *lbl_voice_btn, *lb
 static volatile bool s_status_dirty;
 static volatile int s_mic_level;
 static int s_brightness = -1;
+// F-045: brightness when active and when dimmed, chosen in the menu
+static int s_bri_max = 80, s_bri_dim = 15;
+static const int BRI_MAX_STEPS[] = {40, 60, 80, 100};
+static const int BRI_DIM_STEPS[] = {5, 10, 15, 25}; // never 0: dimming must not turn the screen off
 
 #define COL_TEXT lv_color_hex(0xD8E2E8)
 #define COL_DIM lv_color_hex(0x7A8A94)
@@ -288,17 +292,18 @@ static void refresh_cb(lv_timer_t *t)
         bool has_server = settings_get_str("server_url", server, sizeof(server));
         char nets[5][33];
         int nn = wifi_saved(nets, 5);
-        char batt[120];
+        char batt[120], quota[160];
         battery_text(batt, sizeof(batt));
-        char info[720];
+        usage_text(quota, sizeof(quota));
+        static char info[900];
         snprintf(info, sizeof(info),
-                 "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n"
+                 "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
                  "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
                  nn, ip, has_server ? "inställd" : "saknas",
-                 batt,
+                 batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
                  restart_reason(), restart_unexpected_count());
@@ -311,10 +316,10 @@ static void refresh_cb(lv_timer_t *t)
     // F-042: the clock stays dimmed instead of going dark while on the charger
     bool clock_stays = s_app == APP_CLOCK && scr_clock && lv_screen_active() == scr_clock && !power_on_battery();
     if (idle > 180000 && !clock_stays) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
-    else if (idle > 60000) { set_brightness(15); face_set_emotion(EMO_SLEEPY); }
+    else if (idle > 60000) { set_brightness(s_bri_dim); face_set_emotion(EMO_SLEEPY); }
     else {
-        if (s_brightness < 80 && !voice_busy()) face_set_emotion(EMO_NEUTRAL);
-        set_brightness(80);
+        if (s_brightness < s_bri_max && !voice_busy()) face_set_emotion(EMO_NEUTRAL);
+        set_brightness(s_bri_max);
     }
 }
 
@@ -363,9 +368,9 @@ static void face_touch_cb(lv_event_t *e)
     if (c == LV_EVENT_PRESSED) {
         s_gestured = false;
         // A press on a dimmed or dark screen only wakes it; the next short tap toggles the text
-        s_wake_press = s_brightness >= 0 && s_brightness < 80;
+        s_wake_press = s_brightness >= 0 && s_brightness < s_bri_max;
         if (s_wake_press) {
-            set_brightness(80);
+            set_brightness(s_bri_max);
             if (!voice_busy()) face_set_emotion(EMO_NEUTRAL);
         }
     } else if (c == LV_EVENT_LONG_PRESSED) {
@@ -418,11 +423,34 @@ static void update_toggle_labels(void)
     static const char *voices[] = {"Röst: manlig 1", "Röst: manlig 2", "Röst: kvinnlig"};
     if (lbl_voice_btn) lv_label_set_text(lbl_voice_btn, voices[voice_get_choice() % 3]);
     if (lbl_web_btn) lv_label_set_text(lbl_web_btn, voice_get_web_search() ? "Webbsökning: på" : "Webbsökning: av");
+    if (lbl_bri_btn) lv_label_set_text_fmt(lbl_bri_btn, "Ljusstyrka: %d %%", s_bri_max);
+    if (lbl_dim_btn) lv_label_set_text_fmt(lbl_dim_btn, "Dämpad: %d %%", s_bri_dim);
     if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
     if (lbl_start_btn) lv_label_set_text_fmt(lbl_start_btn, "Startapp: %s", APP_NAMES[settings_get_int("app_start", APP_ASSIST) % APP_COUNT]);
 }
 
 static void on_text(lv_event_t *e) { set_text_on(!s_text_on); }
+
+static int next_step(const int *steps, int n, int cur)
+{
+    for (int i = 0; i < n; i++) if (steps[i] > cur) return steps[i];
+    return steps[0];
+}
+
+static void on_bri(lv_event_t *e)
+{
+    s_bri_max = next_step(BRI_MAX_STEPS, 4, s_bri_max);
+    settings_set_int("bri_max", s_bri_max);
+    set_brightness(s_bri_max);
+    update_toggle_labels();
+}
+
+static void on_dim(lv_event_t *e)
+{
+    s_bri_dim = next_step(BRI_DIM_STEPS, 4, s_bri_dim);
+    settings_set_int("bri_dim", s_bri_dim);
+    update_toggle_labels();
+}
 
 static void on_voice(lv_event_t *e)
 {
@@ -500,6 +528,10 @@ void ui_init(void)
     lv_obj_add_event_cb(face, face_touch_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(scr_face, gesture_cb, LV_EVENT_GESTURE, NULL);
     s_text_on = settings_get_int("text_on", 1) != 0;
+    s_bri_max = settings_get_int("bri_max", 80);
+    if (s_bri_max < 40 || s_bri_max > 100) s_bri_max = 80;
+    s_bri_dim = settings_get_int("bri_dim", 15);
+    if (s_bri_dim < 5 || s_bri_dim >= s_bri_max) s_bri_dim = 15;
     lbl_status = lv_label_create(scr_face);
     lv_obj_set_width(lbl_status, 220);
     lv_obj_set_style_text_align(lbl_status, LV_TEXT_ALIGN_CENTER, 0);
@@ -541,6 +573,8 @@ void ui_init(void)
     lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
     lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
     lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
+    lbl_bri_btn = lv_obj_get_child(make_button(col, "", on_bri, NULL), 0);
+    lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
     lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
     lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);

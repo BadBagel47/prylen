@@ -4,16 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-044 – Visa använd kvot för nycklarna (Låg) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens fråga 2026-12-03: kan prylen visa hur mycket av kvoten på nycklarna som är använd?
-- Claude (Anthropic): det vanliga API-nyckeln kan inte läsa förbrukningen. Det kräver en adminnyckel, som gäller hela organisationen och kan skapa och ta bort nycklar. Rekommenderas inte. I stället kan Workern räkna själv: varje svar från Claude talar om hur många ord-bitar (tokens) och sökningar som gick åt. Workern räknar om det till kronor och skickar med siffran, och prylen summerar per månad. Uppskattning, men nära, eftersom bara prylen använder nyckeln.
-- ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
-- Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
-Beslut 2026-12-03 (Q19): ja, så. INFRA bekräftade 2026-12-03: prylens befintliga ElevenLabs-nyckel har fått behörigheten "User: Access" (ElevenLabs har ingen separat läsbehörighet för User), samma nyckel och inget ändrat i Cloudflare. Båda delarna kan byggas.
-
-### F-045 – Inställningar för högsta och lägsta ljusstyrka (Låg) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Samma dag: även lägsta ljusstyrkan (det dämpade läget) ska gå att ändra, men den inställningen får aldrig kunna släcka skärmen helt.
-Förslag: två knappar i menyn som sparas på prylen. "Ljusstyrka" växlar mellan 40, 60, 80 och 100 %. "Dämpad" växlar mellan 5, 10, 15 och 25 %, aldrig 0. Dämpat läge hålls alltid under den högsta nivån. Den automatiska släckningen efter 3 minuter (och undantaget för klockan i laddaren, F-042) påverkas inte.
+Inga öppna ärenden.
 
 ## Parkerat
 
@@ -68,6 +59,19 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### F-044 – Visa använd kvot för nycklarna (Låg)
+Ägarens fråga 2026-12-03: kan prylen visa hur mycket av kvoten på nycklarna som är använd?
+- Claude (Anthropic): det vanliga API-nyckeln kan inte läsa förbrukningen. Det kräver en adminnyckel, som gäller hela organisationen och kan skapa och ta bort nycklar. Rekommenderas inte. I stället kan Workern räkna själv: varje svar från Claude talar om hur många ord-bitar (tokens) och sökningar som gick åt. Workern räknar om det till kronor och skickar med siffran, och prylen summerar per månad. Uppskattning, men nära, eftersom bara prylen använder nyckeln.
+- ElevenLabs: kontot kan visa använda och totala tecken i abonnemanget via en egen fråga. Kräver att nyckeln får läsa kontouppgifter (behörigheten "User: read"); det ändras hos ElevenLabs av ägaren, via INFRA.
+- Visas i inställningsmenyn, till exempel "Claude: cirka 12 kr i december" och "ElevenLabs: 8 400 av 30 000 tecken".
+Beslut 2026-12-03 (Q19): ja, så. INFRA bekräftade 2026-12-03: prylens befintliga ElevenLabs-nyckel har fått behörigheten "User: Access" (ElevenLabs har ingen separat läsbehörighet för User), samma nyckel och inget ändrat i Cloudflare. Båda delarna kan byggas.
+- Klar 2026-12-03: Workern räknar ut vad varje samtal med Claude kostar (listpris, inklusive sökningar) och läser ElevenLabs-abonnemangets tecken medan Claude tänker. Prylen summerar Claudes kostnad per kalendermånad och visar i menyn "Claude: cirka 0,42 $ i december" och "ElevenLabs: 8 400 av 30 000 tecken (28 %), nollställs 15 december". Räknar bara från den här versionen och bara på den här prylen. Visas i dollar, samma valuta som utgiftstaket i Anthropic Console. Inte provad på hårdvaran än.
+
+### F-045 – Inställningar för högsta och lägsta ljusstyrka (Låg)
+Ägarens önskemål 2026-12-03: en inställning i menyn för att ändra skärmens högsta ljusstyrka. Idag är den fast på 80 %. Samma dag: även lägsta ljusstyrkan (det dämpade läget) ska gå att ändra, men den inställningen får aldrig kunna släcka skärmen helt.
+Förslag: två knappar i menyn som sparas på prylen. "Ljusstyrka" växlar mellan 40, 60, 80 och 100 %. "Dämpad" växlar mellan 5, 10, 15 och 25 %, aldrig 0. Dämpat läge hålls alltid under den högsta nivån. Den automatiska släckningen efter 3 minuter (och undantaget för klockan i laddaren, F-042) påverkas inte.
+- Klar 2026-12-03: knapparna "Ljusstyrka" (40/60/80/100 %) och "Dämpad" (5/10/15/25 %) i menyn, sparas på prylen. Ny ljusstyrka syns direkt. Inte provad på hårdvaran än.
 
 ### B-043 – Batteriet visar alltid 100 % (Medel)
 Ägaren 2026-12-03: inställningarna visar 100 % fast prylen gått länge på batteri. Bekräftat samma dag: menyn visar "laddar, 100 %" och USB-ikonen syns fast sladden inte sitter i.
@@ -295,8 +299,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Använd kvot i menyn och inställningar för ljusstyrka
-  - F-044
-  - F-045
-- Väntar på provning på hårdvaran: F-042 (klockan i laddaren), F-039 (förbrukning).
+- Inga öppna ärenden. Väntar på provning på hårdvaran: F-044, F-045, F-042 (klockan i laddaren), F-039 (förbrukning).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

@@ -129,6 +129,8 @@ static esp_err_t http_event(esp_http_client_event_t *e)
         if (!strcasecmp(e->header_key, "x-emotion")) strlcpy(s_emotion, e->header_value, sizeof(s_emotion));
         else if (!strcasecmp(e->header_key, "x-reply")) { free(s_reply); s_reply = url_decode(e->header_value); }
         else if (!strcasecmp(e->header_key, "x-transcript")) { free(s_transcript); s_transcript = url_decode(e->header_value); }
+        else if (!strcasecmp(e->header_key, "x-cost-usd-micro")) usage_add_claude(atoi(e->header_value));
+        else if (!strcasecmp(e->header_key, "x-voice-usage")) usage_set_voice(e->header_value);
     }
     return ESP_OK;
 }

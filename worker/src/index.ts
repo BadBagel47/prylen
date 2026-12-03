@@ -6,6 +6,8 @@
 //            X-Voice (optional) = index into VOICES, X-Web-Search (optional) = 1 or 0
 //   reply:   raw 16 kHz mono 16-bit PCM, streamed
 //            X-Emotion, X-Transcript, X-Reply (URI-encoded UTF-8)
+//            X-Cost-Usd-Micro = estimated Claude cost of this turn in millionths of a dollar (F-044)
+//            X-Voice-Usage = ElevenLabs subscription "used/limit/reset_unix" (F-044, when readable)
 // Errors are JSON { error, message } with a Swedish message for the screen.
 //
 // Privacy (D-015): audio and text are never logged or stored here.
@@ -31,6 +33,26 @@ const MAX_REPLY_CHARS = 500;
 const EMOTIONS = ["neutral", "happy", "sad", "angry", "surprised", "curious", "thinking", "sleepy"] as const;
 
 const MAX_SEARCHES = 3;
+
+// Claude list prices in dollars per million tokens (checked 2026-12-03). Used only
+// for the cost estimate shown on the device (F-044); the real bill is in the Console.
+type Price = { input: number; output: number; cacheRead: number; cacheWrite: number };
+const PRICES: Record<string, Price> = {
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+};
+const PRICE_FALLBACK: Price = { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }; // Opus 5 / 4.x
+const WEB_SEARCH_USD = 10 / 1000; // per search
+
+export function costMicroUsd(model: string, u: Anthropic.Beta.BetaUsage): number {
+  const p = PRICES[model] ?? PRICE_FALLBACK;
+  const dollars =
+    ((u.input_tokens ?? 0) * p.input +
+      (u.output_tokens ?? 0) * p.output +
+      (u.cache_read_input_tokens ?? 0) * p.cacheRead +
+      (u.cache_creation_input_tokens ?? 0) * p.cacheWrite) / 1e6 +
+    (u.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_USD;
+  return Math.round(dollars * 1e6);
+}
 const MAX_CONTINUATIONS = 3;
 
 function systemPrompt(webSearch: boolean): string {
@@ -121,6 +143,7 @@ async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], quest
       }]
     : undefined;
   let text = "";
+  let cost = 0;
   for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
     const response = await client.beta.messages.create({
       model: env.CLAUDE_MODEL,
@@ -132,8 +155,9 @@ async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], quest
       ...(tools ? { tools } : {}),
       messages,
     });
+    cost += costMicroUsd(response.model, response.usage);
     if (response.stop_reason === "refusal") {
-      return { emotion: "sad", reply: "Det kan jag tyvärr inte hjälpa till med." };
+      return { emotion: "sad", reply: "Det kan jag tyvärr inte hjälpa till med.", cost };
     }
     for (const b of response.content) if (b.type === "text") text += b.text;
     // A long server-side search can pause; send the turn back so it continues
@@ -144,7 +168,7 @@ async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], quest
     }
     break;
   }
-  return parseReply(text);
+  return { ...parseReply(text), cost };
 }
 
 // "[happy] Hej!" -> { emotion: "happy", reply: "Hej!" }
@@ -173,6 +197,25 @@ function pickVoice(env: Env, header: string | null): string {
   const i = Number.parseInt(header ?? "", 10);
   if (voices.length && Number.isInteger(i) && i >= 0 && i < voices.length) return voices[i];
   return voices[0] ?? env.VOICE_ID;
+}
+
+// ElevenLabs subscription usage as "used/limit/reset_unix", or null (F-044).
+// Needs the key permission User: Access; failures are ignored.
+async function voiceUsage(env: Env): Promise<string | null> {
+  try {
+    const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", {
+      headers: { "xi-api-key": env.ELEVENLABS_API_KEY },
+    });
+    if (!res.ok) {
+      console.error(`usage: subscription failed with status ${res.status}`);
+      return null;
+    }
+    const d = (await res.json()) as { character_count?: number; character_limit?: number; next_character_count_reset_unix?: number };
+    if (typeof d.character_count !== "number" || typeof d.character_limit !== "number") return null;
+    return `${d.character_count}/${d.character_limit}/${d.next_character_count_reset_unix ?? 0}`;
+  } catch {
+    return null;
+  }
 }
 
 async function speak(env: Env, text: string, voiceId: string): Promise<Response> {
@@ -205,14 +248,18 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
     if (!transcript) return jsonError(422, "no-speech", "Jag hörde inget – försök igen");
     const history = parseHistory(request.headers.get("X-History"));
     const webSearch = (env.WEB_SEARCH ?? "on") !== "off" && request.headers.get("X-Web-Search") !== "0";
-    const { emotion, reply } = await think(env, history, transcript, webSearch);
+    const usage = voiceUsage(env); // runs while Claude thinks
+    const { emotion, reply, cost } = await think(env, history, transcript, webSearch);
     const tts = await speak(env, reply, pickVoice(env, request.headers.get("X-Voice")));
+    const voice = await usage;
     return new Response(tts.body, {
       headers: {
         "Content-Type": "audio/L16;rate=16000;channels=1",
         "X-Emotion": emotion,
         "X-Transcript": encodeURIComponent(transcript.slice(0, 400)),
         "X-Reply": encodeURIComponent(reply),
+        "X-Cost-Usd-Micro": String(cost),
+        ...(voice ? { "X-Voice-Usage": voice } : {}),
         "Cache-Control": "no-store",
       },
     });

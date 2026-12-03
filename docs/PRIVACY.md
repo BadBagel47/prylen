@@ -14,6 +14,8 @@ Ingen juridisk rådgivning. Officiella källor: [IMY om GDPR](https://www.imy.se
 
 Samtalsminnet (högst sex repliker, nollställs efter fem minuters tystnad) finns bara i prylens arbetsminne och försvinner vid omstart.
 
+Förbrukningen (F-044): Workern frågar ElevenLabs hur många tecken abonnemanget har använt och räknar ut vad varje Claude-svar kostar. Bara siffrorna skickas till prylen, som sparar månadens summa. Ingen text eller ljud ingår.
+
 ## Bedömning
 - Privat bruk i det egna hemmet omfattas i regel av GDPR:s undantag för rent privat verksamhet.
 - Andra i hemmet och gäster kan komma med på inspelningen. Mikrofonen är bara på när någon håller in knappen, och ögonen visar "lyssnar" under tiden.

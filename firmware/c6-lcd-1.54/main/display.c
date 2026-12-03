@@ -3,6 +3,7 @@
 #include "bsp_display.h"
 #include "bsp_touch.h"
 #include "lvgl.h"
+#include "app.h"
 static esp_lcd_panel_io_handle_t io;
 static esp_lcd_panel_handle_t panel;
 static esp_lcd_touch_handle_t touch;
@@ -24,5 +25,6 @@ void display_start(i2c_master_bus_handle_t bus)
     s_disp = disp;
     lvgl_port_touch_cfg_t t = {.disp = disp, .handle = touch};
     lvgl_port_add_touch(&t);
-    bsp_display_set_brightness(80);
+    int b = settings_get_int("bri_max", 80); // F-045
+    bsp_display_set_brightness(b >= 40 && b <= 100 ? b : 80);
 }

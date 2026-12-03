@@ -103,6 +103,11 @@ void ota_start(void);
 void ota_check_now(void);
 const char *app_version(void);
 
+// usage.c (F-044)
+void usage_add_claude(int micro_usd);
+void usage_set_voice(const char *v);
+void usage_text(char *buf, size_t n);
+
 // power.c
 void power_start(void);
 int power_battery_level(void);

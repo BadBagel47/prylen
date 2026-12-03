@@ -73,6 +73,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-03: Run A: F-044 used quota in the menu (Worker headers X-Cost-Usd-Micro and X-Voice-Usage; device sums Claude cost per month in NVS), F-045 max and dimmed brightness settings. Not yet tried on the hardware.
 - 2026-12-03: Owner verified B-043 (charging detection and battery indicators) on the hardware. INFRA messaged about the ElevenLabs key permission for F-044. F-045 (max brightness setting) added.
 - 2026-12-03: Run A+B: B-043 battery reading fixed (Waveshare's ADC mapping skipped GPIO0 on the C6, so the voltage was always the 4.2 V fallback), F-042 clock stays dimmed on the charger, F-039 drain estimate in the menu. Charging is inferred (no charge pin): voltage jump/trend, USB host, or full cell. Not yet tried on the hardware.
 - 2026-12-03: Owner verified F-040 (BOOT stops playback) on the hardware.
