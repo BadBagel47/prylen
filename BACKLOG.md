@@ -44,6 +44,10 @@ Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla a
 Förslag: (1) menyn visar senaste omstart med orsak (`esp_reset_reason`, plus en markering som sparas före en OTA-omstart, till exempel "uppdatering till 0.1.12", "strömavbrott" eller "fel i programmet") och antal oväntade omstarter; (2) omstart efter uppdatering sker tyst med ett kort glatt ansikte, och pipet hörs bara när prylen slås på.
 Beslut 2026-12-03 (Q17): ja, tyst omstart efter uppdatering. Pipet hörs bara när prylen slås på.
 
+### F-039 – Batterimätare med uppskattad förbrukning (Låg) – idé
+Ägarens önskemål 2026-12-03: en uppskattning av hur mycket batteri prylen drar.
+Förutsättningar: kortet mäter bara batterispänningen (GPIO0) och har ingen strömmätare, så förbrukningen måste uppskattas. Förslag: prylen loggar spänningen varannan minut när den går på batteri, räknar om till procent med LiPo-kurvan och visar i inställningarna "Batteri: 72 %, sjunker cirka 9 % per timme, räcker cirka 8 h". Uppskattningen blir grov de första 15–30 minuterna och påverkas av hur mycket den används (wifi, röst, skärmens ljusstyrka). Den kan visa skillnaden mellan vila och samtal. ESP-Mosaico (F-013) har en riktig bränslemätare (BQ27220) som mäter strömmen direkt, så där blir siffran exakt.
+
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé
