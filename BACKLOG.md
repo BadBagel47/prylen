@@ -18,15 +18,21 @@ Förslag:
 3. Visa vilket steg som misslyckades (ansluta, ladda hjälpprogram, läsa vid X %) och en kort engelsk logg som kan kopieras.
 4. Samma ändring för "Återställ från säkerhetskopia".
 
-### F-010 – Lokalt väckningsord (Låg) – bygger på F-008
+### F-010 – Lokalt väckningsord (Låg) – bygger på F-008 – väntar på val (Q2)
 ESP-SR WakeNet9s (eller nyare WakeNet10s) körs på C6 utan PSRAM. Färdiga ord är engelska/kinesiska ("Hi ESP", "Hi Jason", kinesiska fraser); inget svenskt ord finns färdigt – eget ord kräver Espressifs träningstjänst. Ljudet lämnar prylen först efter väckningsordet. Minnet delas med wifi + TLS; mäts noga.
 - Fråga (sparas): vilket väckningsord? Ägaren 2026-12-02: ett ord som Espressif tränar kan vi inte göra själva. Alternativ att utreda: ett färdigt engelskt ord, eller ett öppet system där vi tränar ett svenskt ord själva (troligen för tungt för C6, kanske möjligt på ESP-Mosaico).
+- Underlag 2026-12-03 (på ägarens begäran, Q2):
+  1. Färdigt ord från Espressif (WakeNet9s eller 10s, till exempel "Hi ESP"). Gratis och officiellt stöd på C6. Mikrofonen och processorn arbetar hela tiden, vilket kostar minne och batteri. Engelskt ord.
+  2. Eget ord via Espressif. Pris bara via säljavdelningen, en tredje part tar cirka 1 000 dollar per modell. Två till tre veckor. Oklart om C6 stöds.
+  3. Eget ord med öppna microWakeWord. Gratis att träna (cirka 20 minuter i Colab, syntetiska röster från Piper). Ett svenskt ord som "Hej Prylen" går att prova, men engelskt klingande fraser fungerar bättre. Byggt för ESP32-S3, så stöd på C6 är oprövat och kräver portering. Passar troligen bättre på ESP-Mosaico (F-013).
+  4. Inget väckningsord: starta lyssnandet med en rörelse, till exempel att lyfta prylen eller knacka två gånger, med rörelsesensorn. Gratis, mikrofonen är av tills du startar och det drar inget extra batteri.
+  Rekommendation: 4 nu på C6, och 3 när ESP-Mosaico finns. Väntar på ägarens val.
 
-### F-026 – Ondskefullt ansikte (Låg) – väntar på godkänd skiss
+### F-026 – Ondskefullt ansikte (Låg) – skiss godkänd 2026-12-03, väntar på Kör
 Ägarens önskemål 2026-12-02: en fjärde stil som ser ondskefull ut. Skiss klar 2026-12-02 (stilen "Ond"). En skiss visas först på sidan "Prylens ansikten" (https://claude.ai/artifact/VafuJNaKCcJyDe39ERCFos) och byggs in i prylen efter ägarens ja.
 
-### F-027 – Retroansikte med stora pixlar (Låg) – väntar på godkänd skiss
-Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"). En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
+### F-027 – Retroansikte med stora pixlar (Låg) – skiss godkänd 2026-12-03, väntar på Kör
+Ägarens önskemål 2026-12-02: en stil byggd av stora pixlar, retroinspirerad. Skiss klar 2026-12-02 (stilen "Retro"), omgjord samma dag till fasta pixelbilder per känsla efter ägarens synpunkt. Godkänd 2026-12-03. Ordning i menyn: Retro före Ond. En skiss visas först på sidan "Prylens ansikten" och byggs in efter ägarens ja.
 
 ### F-029 – Egen röst för prylen (Medel) – väntar på val av röst
 Ägarens önskemål 2026-12-02: en egen röst i ElevenLabs, inspirerad av GLaDOS men inte en kopia. Ägarens beskrivning: "Kvinnlig AI-röst, lugn och sval, lätt syntetisk, jämn intonation, torrt överlägsen med en antydan av ironi, talar svenska."
@@ -36,14 +42,14 @@ Personlighet: beslut 2026-12-02 (Q8): mellan – sval, torrt överlägsen, högs
 2026-12-02: tre röstförslag framtagna med ägarens godkända provmening (ElevenLabs röstdesign, förslag g5HGWdM4WyxGX0w9gJFp, eBwh4Np6eq2rroq3gLy2, faIoLqkPNJIP0h4ob8wz). Ägaren 2026-12-02: ingen robotkänsla, och alla tre hade en ton av sexuell spänning som blir fel. Ny omgång med tydlig robotkänsla och utan sexuell spänning (l5g2laR7YWX187wsXgLL, WIvXCLQGJuFAulixC7PI, yMFO8gdtyI8dZkYx8d0o). Väntar på ägarens val. Idé om det fortfarande inte låter tillräckligt robotaktigt: ett robotfilter i prylen (ringmodulering), med valen av, lätt och stark i menyn.
 Ägaren 2026-12-03: ingen av de sex fungerade som robotröst. Ny riktning: något liknande HAL. Gräns (juridik): HAL:s röst tillhör skådespelaren Douglas Rain och får inte kopieras eller härmas, och inga filmrepliker används. Vi skapar en egen röst med egenskaperna lugn, mjuk, mycket artig, långsamt och exakt uttal, nästan obehagligt sansad. Ägaren 2026-12-03: prova både manlig och kvinnlig (Q10), robotfilter ja (Q9, se F-030). Omgång 3, manlig: fHly9CTwd06AxHbceoBb, W4kj7UkJguebGEZFQFs2, IKu9VlLUHiSk7UkPxAXj. Omgång 4, kvinnlig: Tb8W7z08MImGYFdp8CQk, FUln1ZdheGysw50LR3lE, RsVyWxcNp1OIh28qc4Rj. Väntar på ägarens val.
 
-### F-031 – Claude kan söka på nätet (Medel) – väntar på svar och Kör
+### F-031 – Claude kan söka på nätet (Medel) – väntar på Kör
 Ägarens fråga 2026-12-03. Det går med Anthropics inbyggda webbsökning (`web_search_20260209`) i Workern. Prylen behöver inte ändras.
 - Kostnad: 10 dollar per 1 000 sökningar (cirka 10 öre per sökning), plus att sökresultaten blir extra text som Claude läser (uppskattningsvis 10–50 öre per fråga som kräver sökning). Frågor utan sökning kostar som förut.
 - Fördröjning: en sökning lägger troligen till några sekunder. Ögonen visar "tänker" under tiden.
 - Teknik: webbsökning ger källhänvisningar, och de går inte ihop med det strukturerade svarsformat som används nu. Känslan flyttas därför till en kort märkning först i svaret. Hänvisningarna läses inte upp. Workern hanterar `pause_turn`.
 - Engångsåtgärd: webbsökning slås på i Anthropic Console för prylens workspace.
 - Integritet: sökfrågorna går via Anthropics sökleverantör. Läggs till i docs/PRIVACY.md.
-- Frågor: Q11 – ska Claude söka själv när det behövs, eller bara när du säger "sök"? Rekommendation: själv. Q12 – högst hur många sökningar per fråga? Rekommendation: 3.
+- Beslut 2026-12-03: Claude söker själv när det behövs (Q11), högst 3 sökningar per fråga (Q12).
 - Ägarens önskemål 2026-12-03: en inställning i prylen som slår på och av sökningen. Förslag: menyval "Webbsökning: på/av", sparat på prylen och skickat till Workern med varje fråga. Workern ger då Claude sökverktyget bara när det är på. Kräver en liten ändring i både prylen och Workern. Beslut 2026-12-03 (Q13): på från början.
 
 ### D-017 – EU-väg för röstkedjan (Låg) – idé
