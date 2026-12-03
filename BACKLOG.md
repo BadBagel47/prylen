@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel) – väntar på Kör
+### F-033 – Visa att wifi ansluter och är klart, även utan text (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-03: när texten är av syns det inte om prylen är uppkopplad efter start.
 Förslag (rekommendation: 1 + 2 + 4):
 1. Leta-blick medan prylen ansluter: ögonen tittar sakta åt sidorna, som om de söker.
@@ -13,7 +13,7 @@ Förslag (rekommendation: 1 + 2 + 4):
 4. Om anslutningen misslyckas efter 30 s, eller tappas senare: ledsna ögon och en kort fallande ton, och varningen "Ingen wifi" visas även när texten är av.
 Beslut 2026-12-03 (Q14): 1, 2 och 4, med pling vid anslutning.
 
-### F-034 – Spara flera wifi-nätverk (Medel) – väntar på Kör
+### F-034 – Spara flera wifi-nätverk (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens önskemål 2026-12-03. I dag sparas bara ett nätverk, och ett nytt ersätter det gamla.
 Förslag:
 - Prylen sparar upp till 5 nätverk, till exempel hemma, jobbet och mobilens surfzon. Lösenorden sparas bara på prylen.
@@ -23,7 +23,7 @@ Förslag:
 - Passar ihop med F-033 (leta-blicken under sökningen).
 Beslut 2026-12-03 (Q15): högst 5 nätverk, starkaste signal väljs.
 
-### D-035 – Appar på prylen (Medel) – väntar på Kör
+### D-035 – Appar på prylen (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens idé 2026-12-03: det som finns nu blir en app ("Assistent"), och man kan byta till andra funktioner.
 Förslag på grund:
 - En app i taget äger skärmen, eftersom minnet är för litet för fler. Byte genom att svepa åt vänster och höger på skärmen. PLUS öppnar menyn som förut.
@@ -39,7 +39,7 @@ Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, 
 Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
 Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
 
-### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel) – väntar på Kör
+### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel) – Pågår 2026-12-03 (session ccr-bf9e0a06-m6wj7x)
 Ägarens fråga 2026-12-03: prylen piper ibland och vaknar. Orsak: startpipet (`audio_beep(880, 80)` i `app_main`) hörs vid varje omstart, både efter en uppdatering och efter fel som programkrasch, vakthund eller strömavbrott. Det går inte att skilja på dem i dag.
 Förslag: (1) menyn visar senaste omstart med orsak (`esp_reset_reason`, plus en markering som sparas före en OTA-omstart, till exempel "uppdatering till 0.1.12", "strömavbrott" eller "fel i programmet") och antal oväntade omstarter; (2) omstart efter uppdatering sker tyst med ett kort glatt ansikte, och pipet hörs bara när prylen slås på.
 Beslut 2026-12-03 (Q17): ja, tyst omstart efter uppdatering. Pipet hörs bara när prylen slås på.
