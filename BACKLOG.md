@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-048 – Lägga till och ta bort wifi utan kabel (Medel)
+### F-048 – Lägga till och ta bort wifi utan kabel (Medel) – Pågår 2026-12-03, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens fråga 2026-12-03: måste wifi läggas till med kabel? Idag ja: via installationssidan över USB.
 Alternativ:
 1. Prylens eget nät (rekommenderat): via menyn "Lägg till wifi", eller av sig själv när inget känt nät hittas, startar prylen ett tillfälligt wifi "Prylen". Skärmen visar en QR-kod; mobilen skannar den och ansluter, och en sida öppnas där man väljer nät och skriver lösenordet. Fungerar med iPhone och Android utan app. Nätet har ett slumpat lösenord som bara finns i QR-koden på skärmen, och stängs när det är klart eller efter några minuter.
