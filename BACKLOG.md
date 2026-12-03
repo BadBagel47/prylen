@@ -6,6 +6,9 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Parkerat
 
+### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
+Idé: prylen visar vilka av ägarens Claude Code-sessioner som arbetar, väntar på svar eller är klara. Möjliga vägar: (1) via GitHub (byggen och ändringar i repona, en nyckel som bara får läsa), (2) sessionerna rapporterar själva en statusrad till prylens server. Det kräver en ändring i agentreglerna och samordning med INFRA om nyckeln.
+
 ### D-017 – EU-väg för röstkedjan (Parkerad 2026-12-03 – ägaren: pausa)
 Från trythis-infra, ägarens beslut Q11 2026-12-02: prylen kör med Anthropic och ElevenLabs i USA tills vidare, men EU föredras. Ta fram ett förslag på en EU-väg, till exempel Claude via Google Vertex AI eller Amazon Bedrock med EU-region, och en europeisk tjänst för tal till text och text till tal. Förslaget ska visa vad som krävs: konton, kodändringar i Workern och kostnad. Ingen brådska.
 
@@ -190,4 +193,4 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Inga öppna grupper. Väntar på ägarens test av version 0.1.11 och nya önskemål.
 
-- Parkerat: D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
+- Parkerat: F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
