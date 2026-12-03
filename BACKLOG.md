@@ -39,10 +39,10 @@ Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, 
 Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
 Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
 
-### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel) – väntar på svar
+### F-038 – Visa orsaken till senaste omstart, och tyst omstart efter uppdatering (Medel) – väntar på Kör
 Ägarens fråga 2026-12-03: prylen piper ibland och vaknar. Orsak: startpipet (`audio_beep(880, 80)` i `app_main`) hörs vid varje omstart, både efter en uppdatering och efter fel som programkrasch, vakthund eller strömavbrott. Det går inte att skilja på dem i dag.
 Förslag: (1) menyn visar senaste omstart med orsak (`esp_reset_reason`, plus en markering som sparas före en OTA-omstart, till exempel "uppdatering till 0.1.12", "strömavbrott" eller "fel i programmet") och antal oväntade omstarter; (2) omstart efter uppdatering sker tyst med ett kort glatt ansikte, och pipet hörs bara när prylen slås på.
-Fråga (Q17): tyst omstart efter uppdatering? Rekommendation: ja.
+Beslut 2026-12-03 (Q17): ja, tyst omstart efter uppdatering. Pipet hörs bara när prylen slås på.
 
 ## Parkerat
 
@@ -256,7 +256,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-034
 - **C** – stark modell, hög nivå – Appar på prylen: grund, svep och Klocka-app
   - D-035
-- **D** – stark modell, medel nivå – Omstartsorsak i menyn – väntar på svar (Q17)
+- **D** – stark modell, medel nivå – Omstartsorsak i menyn
   - F-038
 
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
