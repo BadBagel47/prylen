@@ -11,10 +11,6 @@ Förslag: under cirka 3,4 V på batteri visar prylen "Batteriet är tomt – lad
 ### B-051 – Omstart (spänningsfall) med laddaren i och nästan fullt batteri (Medel) – undersöks
 Ägaren 2026-12-04: skärmen blev svart en stund med klockan framme och ström inkopplad, batteriet nästan fullt. Två möjliga orsaker: (1) prylen startade om (då kommer skärmen tillbaka av sig själv efter några sekunder), eller (2) prylen trodde att den gick på batteri och släckte skärmen efter 3 minuter (då kommer den tillbaka först vid tryck). Orsak 2 är trolig: med nästan fullt batteri stiger spänningen så långsamt att laddningen inte märks, och en vanlig laddare (inte en dator) syns inte på USB-porten.
 Ägaren samma dag (Q22): skärmen kom tillbaka av sig själv, alltså en omstart. Menyn visade "Senaste omstart: strömavbrott". Ett spänningsfall med laddaren i och fullt batteri tyder på att strömmen till prylen sviktar vid toppar (wifi sänder med full effekt): svag laddare, lång eller tunn kabel, eller att kortet då bara drivs från USB. Förslag: (1) sänk wifi-sändareffekten något, vilket minskar topparna utan märkbar skillnad hemma; (2) prylen sparar spänning, laddningsläge och drifttid löpande i ett minne som klarar omstart, och menyn visar dem för senaste oväntade omstart, så nästa gång vet vi mer.
-### B-049 – Batteriet visar 0 % vid 3,21 V (Medel) – undersöks
-Ägaren 2026-12-03: menyn visar "0 % (3,21 V)" på batteri. 3,2 V är i praktiken ett tomt LiPo-batteri, så siffran kan stämma om prylen gått länge på batteri. Men mätningen sker genom en spänningsdelare med högt motstånd (200k/100k), och sådana kan läsa för lågt på ESP32-C6. Kontroll: ladda fullt och läs spänningen med sladden i (bör vara cirka 4,15–4,2 V) och direkt efter att sladden dragits ur (bör vara cirka 4,1 V). Ligger den klart lägre läser mätningen fel och behöver en korrigering.
-Ägaren samma dag: prylen hade troligen gått på batteri sedan förmiddagen eller lunch, alltså flera timmar med skärm, wifi och samtal. Då är ett tomt batteri rimligt. Laddkontrollen ovan återstår.
-
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé
@@ -68,6 +64,11 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### B-049 – Batteriet visar 0 % vid 3,21 V (Medel)
+Ägaren 2026-12-03: menyn visar "0 % (3,21 V)" på batteri. 3,2 V är i praktiken ett tomt LiPo-batteri, så siffran kan stämma om prylen gått länge på batteri. Men mätningen sker genom en spänningsdelare med högt motstånd (200k/100k), och sådana kan läsa för lågt på ESP32-C6. Kontroll: ladda fullt och läs spänningen med sladden i (bör vara cirka 4,15–4,2 V) och direkt efter att sladden dragits ur (bör vara cirka 4,1 V). Ligger den klart lägre läser mätningen fel och behöver en korrigering.
+Ägaren samma dag: prylen hade troligen gått på batteri sedan förmiddagen eller lunch, alltså flera timmar med skärm, wifi och samtal. Då är ett tomt batteri rimligt. Laddkontrollen ovan återstår.
+- Klar 2026-12-04: efter laddning visar menyn "laddar, 95 %", alltså cirka 4,15 V. Mätningen är rimlig, och 0 % vid 3,21 V var ett tomt batteri efter flera timmar på batteri. Ingen ändring behövs. Skyddet mot att köra batteriet helt tomt hanteras i B-050.
 
 ### F-048 – Lägga till och ta bort wifi utan kabel (Medel)
 Ägarens fråga 2026-12-03: måste wifi läggas till med kabel? Idag ja: via installationssidan över USB.
@@ -336,5 +337,4 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 - **A** – standardmodell, medel nivå – Batteriskydd och felsökning av omstarter
   - B-050
   - B-051
-  - B-049
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
