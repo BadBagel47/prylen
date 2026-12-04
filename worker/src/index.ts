@@ -11,6 +11,8 @@
 //   F-054: with request header X-Compare-Stt: 1 the recording also goes to Whisper on
 //            Workers AI; reply headers X-Stt-Ms, X-Whisper (URI-encoded), X-Whisper-Ms
 //            or X-Whisper-Error. The answer is still built on the ElevenLabs transcript.
+// POST /say  (F-057)  body JSON { text, voice } -> the text read aloud as PCM, for
+//   short fixed texts such as the oracle's answers (at most 200 characters).
 // Errors are JSON { error, message } with a Swedish message for the screen.
 //
 // Privacy (D-015): audio and text are never logged or stored here.
@@ -269,7 +271,8 @@ async function speak(env: Env, text: string, voiceId: string): Promise<Response>
   return res;
 }
 
-async function handleTalk(request: Request, env: Env): Promise<Response> {
+// The device key check shared by /talk and /say; null when the caller may go on
+async function checkDevice(request: Request, env: Env): Promise<Response | null> {
   if (!env.DEVICE_KEY || !env.ANTHROPIC_API_KEY || !env.ELEVENLABS_API_KEY) {
     return jsonError(500, "not-configured", "Servern saknar nycklar – se HANDOFF i repot");
   }
@@ -278,6 +281,36 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
   if (!given || !(await keyMatches(given, env.DEVICE_KEY))) {
     return jsonError(401, "unauthorized", "Prylnyckeln stämmer inte med servern");
   }
+  return null;
+}
+
+// F-057: read a short text aloud with the device's chosen voice
+async function handleSay(request: Request, env: Env): Promise<Response> {
+  const denied = await checkDevice(request, env);
+  if (denied) return denied;
+  let body: { text?: unknown; voice?: unknown };
+  try {
+    body = (await request.json()) as { text?: unknown; voice?: unknown };
+  } catch {
+    return jsonError(400, "bad-request", "Fel format");
+  }
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 200) : "";
+  if (!text) return jsonError(400, "bad-request", "Ingen text");
+  try {
+    const tts = await speak(env, text, pickVoice(env, body.voice == null ? null : String(body.voice)));
+    return new Response(tts.body, {
+      headers: { "Content-Type": "audio/L16;rate=16000;channels=1", "Cache-Control": "no-store" },
+    });
+  } catch (err) {
+    const status = err instanceof StepError ? err.status : 0;
+    console.error(`say: tts failed with status ${status}`);
+    return jsonError(502, "tts", `Talsyntesen svarade inte (fel ${status})`);
+  }
+}
+
+async function handleTalk(request: Request, env: Env): Promise<Response> {
+  const denied = await checkDevice(request, env);
+  if (denied) return denied;
 
   const pcm = await request.arrayBuffer();
   if (pcm.byteLength > MAX_AUDIO_BYTES) return jsonError(413, "too-long", "Inspelningen var för lång");
@@ -346,6 +379,7 @@ export default {
       });
     }
     if (url.pathname === "/talk" && request.method === "POST") return handleTalk(request, env);
+    if (url.pathname === "/say" && request.method === "POST") return handleSay(request, env);
     return jsonError(404, "not-found", "Finns inte");
   },
 } satisfies ExportedHandler<Env>;

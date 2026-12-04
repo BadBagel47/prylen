@@ -96,6 +96,8 @@ void orient_start(i2c_master_bus_handle_t bus);
 void orient_set_auto(bool on);
 bool orient_get_auto(void);
 void orient_calibrate(void);
+void orient_set_shake(bool on);      // F-057: detect shakes (oracle app)
+int orient_shake_count(void);
 
 // voice.c
 void voice_init(void);
@@ -104,6 +106,7 @@ bool voice_busy(void);
 int voice_history_count(void);       // conversation memory for "Senaste svar" (F-046)
 bool voice_history_item(int i, char *u, size_t un, char *b, size_t bn); // 0 = newest
 float voice_speak_progress(void);
+bool voice_say(const char *text);    // F-057: read a short text aloud via the server
 bool voice_get_compare(void);        // F-054: also send recordings to Whisper for comparison
 void voice_set_compare(bool on);
 bool voice_history_compare(int i, char *out, size_t n);    // 0..1 while speaking, -1 otherwise

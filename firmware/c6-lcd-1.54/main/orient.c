@@ -12,6 +12,7 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
+#include <math.h>
 #include "bsp_qmi8658.h"
 #include "lvgl.h"
 #include "app.h"
@@ -21,6 +22,27 @@ static volatile bool s_auto = true;
 static int s_offset, s_sign = -1; // -1 matches this board (owner's test 2026-12-02)
 static volatile int s_cal_step; // 0 idle, 1 waiting upright, 2 waiting turned
 static int s_applied = -1;
+// F-057: shake detection for the oracle app, only while it is shown
+static volatile bool s_shake_on;
+static volatile int s_shakes;
+static float s_base;
+static int s_jolts, s_jolt_ms, s_quiet_ms;
+
+static void shake_sample(int ms)
+{
+    qmi8658_data_t d;
+    if (!bsp_qmi8658_read_data(&d)) return;
+    float m = sqrtf((float)d.acc_x * d.acc_x + (float)d.acc_y * d.acc_y + (float)d.acc_z * d.acc_z);
+    if (s_base <= 0) s_base = m;
+    float dev = fabsf(m - s_base) / s_base;
+    s_base += (m - s_base) * 0.05f; // follows gravity slowly
+    s_jolt_ms += ms;
+    s_quiet_ms += ms;
+    if (dev > 0.6f) { s_jolts++; s_quiet_ms = 0; }
+    if (s_jolt_ms > 1200) { s_jolts = 0; s_jolt_ms = 0; }
+    // three jolts within about a second, then the device settles: one shake
+    if (s_jolts >= 3 && s_quiet_ms >= 300) { s_shakes++; s_jolts = 0; s_jolt_ms = 0; }
+}
 
 lv_display_t *display_get(void);
 
@@ -62,7 +84,12 @@ static void orient_task(void *arg)
 {
     int last = -1, since = 0;
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(100));
+        if (s_shake_on) {
+            // sample faster while the oracle listens for a shake
+            for (int i = 0; i < 4; i++) { vTaskDelay(pdMS_TO_TICKS(25)); shake_sample(25); }
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
         if (s_cal_step == 1) {
             apply(0);
             ui_set_alert("Håll prylen upprätt och stilla…");
@@ -114,3 +141,10 @@ void orient_start(i2c_master_bus_handle_t bus)
 void orient_set_auto(bool on) { s_auto = on; settings_set_int("rot_auto", on); }
 bool orient_get_auto(void) { return s_auto; }
 void orient_calibrate(void) { if (!s_cal_step) s_cal_step = 1; }
+
+void orient_set_shake(bool on)
+{
+    if (on && !s_shake_on) { s_base = 0; s_jolts = 0; s_jolt_ms = 0; s_quiet_ms = 0; }
+    s_shake_on = on;
+}
+int orient_shake_count(void) { return s_shakes; }

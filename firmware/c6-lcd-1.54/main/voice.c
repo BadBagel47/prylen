@@ -439,10 +439,82 @@ static void run_once(void)
     if (!is_busy()) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); }
 }
 
+// ---- F-057: read a short text aloud (the oracle's answer) via POST /say ----
+static char s_say[256];
+static volatile bool s_say_pending;
+
+static void say_once(void)
+{
+    char url[160], server[128], key[130], auth[150];
+    if (wifi_get_state() != WIFI_ST_CONNECTED) return;
+    if (!settings_get_str("server_url", server, sizeof(server)) || !settings_get_str("device_key", key, sizeof(key))) return;
+    snprintf(url, sizeof(url), "%s/say", server);
+    snprintf(auth, sizeof(auth), "Bearer %s", key);
+    memset(key, 0, sizeof(key));
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddStringToObject(j, "text", s_say);
+    cJSON_AddNumberToObject(j, "voice", voice_get_choice());
+    char *body = cJSON_PrintUnformatted(j);
+    cJSON_Delete(j);
+    if (!body) return;
+    esp_http_client_config_t cfg = {
+        .url = url,
+        .method = HTTP_METHOD_POST,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+        .timeout_ms = 15000,
+        .buffer_size = 2048,
+        .buffer_size_tx = 1024,
+        .keep_alive_enable = false,
+    };
+    esp_http_client_handle_t c = esp_http_client_init(&cfg);
+    esp_http_client_set_header(c, "Authorization", auth);
+    esp_http_client_set_header(c, "Content-Type", "application/json");
+    memset(auth, 0, sizeof(auth));
+    int len = strlen(body);
+    bool ok = esp_http_client_open(c, len) == ESP_OK && esp_http_client_write(c, body, len) == len;
+    cJSON_free(body);
+    if (ok) { esp_http_client_fetch_headers(c); ok = esp_http_client_get_status_code(c) == 200; }
+    if (!ok) { ESP_LOGW(TAG, "say failed"); esp_http_client_cleanup(c); return; }
+
+    s_state = V_SPEAKING;
+    s_play_sb = xStreamBufferCreate(PLAY_BUF_BYTES, 1);
+    if (!s_play_sb) { esp_http_client_cleanup(c); s_state = V_IDLE; return; }
+    s_play_done_writing = false;
+    s_played = s_written = 0;
+    s_expect = strlen(s_say) * 32000 / SPEECH_CHARS_PER_S;
+    ulTaskNotifyTake(pdTRUE, 0);
+    xTaskNotifyGive(s_play_task);
+    static uint8_t chunk[1024];
+    for (;;) {
+        int r = esp_http_client_read(c, (char *)chunk, sizeof(chunk));
+        if (r <= 0 || s_stop) break;
+        s_written += r;
+        size_t off = 0;
+        while (off < (size_t)r && !s_stop) off += xStreamBufferSend(s_play_sb, chunk + off, r - off, pdMS_TO_TICKS(1000));
+    }
+    s_play_done_writing = true;
+    esp_http_client_cleanup(c);
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(30000)); // wait for the player
+    vStreamBufferDelete(s_play_sb);
+    s_play_sb = NULL;
+    s_state = V_IDLE;
+    s_stop = false;
+}
+
+bool voice_say(const char *text)
+{
+    if (is_busy() || s_say_pending || !text || !*text) return false;
+    strlcpy(s_say, text, sizeof(s_say));
+    s_say_pending = true;
+    xTaskNotifyGive(s_task);
+    return true;
+}
+
 static void voice_task(void *arg)
 {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (s_say_pending) { s_say_pending = false; say_once(); continue; }
         if (!s_btn_down) continue;
         run_once();
         // Playback was stopped with BOOT: a quick press only stops it,

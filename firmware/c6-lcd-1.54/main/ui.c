@@ -1,12 +1,14 @@
 // Screens: apps (Assistent = face, Klocka), menu (info + actions), audio test.
 // Swipe left/right switches apps (D-035); PLUS opens the menu from any app.
 #include <string.h>
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
 #include "esp_heap_caps.h"
 #include "esp_lvgl_port.h"
 #include "esp_timer.h"
+#include "esp_random.h"
 #include "bsp_display.h"
 #include "lvgl.h"
 #include "app.h"
@@ -16,14 +18,18 @@ LV_FONT_DECLARE(font_sv_22);
 LV_FONT_DECLARE(font_clock_72);
 
 // ---- apps (D-035) ----
-enum { APP_ASSIST, APP_CLOCK, APP_COUNT };
-static const char *const APP_NAMES[APP_COUNT] = {"Assistent", "Klocka"};
+enum { APP_ASSIST, APP_CLOCK, APP_ORACLE, APP_COUNT };
+static const char *const APP_NAMES[APP_COUNT] = {"Assistent", "Klocka", "Orakel"};
 static int s_app = APP_ASSIST;
 static lv_obj_t *scr_clock, *lbl_time, *lbl_day, *lbl_date, *lbl_cstatus;
 static bool s_temp_face;          // face shown for a voice turn from another app
 static uint32_t s_temp_face_idle; // when the voice turn ended
 static bool s_gestured;           // this press became a swipe
-static lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn;
+static lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn, *lbl_oracle_btn;
+// F-057: the oracle app
+static lv_obj_t *scr_oracle, *oracle_orb, *oracle_inner, *oracle_lbl, *oracle_hint;
+static int s_oracle_state, s_oracle_last = -1, s_oracle_seen;
+static uint32_t s_oracle_t0;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *status_box, *scr_hist;
@@ -97,7 +103,9 @@ void ui_set_alert(const char *text)
 
 static bool app_visible(int a)
 {
-    return a == APP_ASSIST || settings_get_int("app_clock", 1) != 0;
+    if (a == APP_CLOCK) return settings_get_int("app_clock", 1) != 0;
+    if (a == APP_ORACLE) return settings_get_int("app_oracle", 1) != 0; // F-057
+    return true;
 }
 
 static lv_obj_t *make_screen(void);
@@ -153,6 +161,113 @@ static void battery_text(char *buf, size_t n)
     snprintf(buf + len, n - len, "Förbrukning: %s per timme, räcker %s", per, left);
 }
 
+// ---- Oracle (F-057): think of a yes/no question and shake the device ----
+// Original design: a dark orb whose answer rises out of the haze. Own answers.
+static const char *const ORACLE_ANSWERS[] = {
+    "Ja. Utan tvekan.", "Mina beräkningar säger ja.", "Det ser lovande ut.",
+    "Absolut. Till och med jag är övertygad.", "Ja, men låtsas inte att det var din idé.",
+    "Allt tyder på det.", "Ja. Nästa fråga.",
+    "Nej.", "Inte en chans.", "Mina beräkningar säger nej.", "Jag skulle inte räkna med det.",
+    "Sannolikheten är försumbar.", "Nej. Och jag har räknat två gånger.",
+    "Fråga igen när du menar allvar.", "Oklart. Försök igen.", "Det vill du inte veta just nu.",
+    "Mina sensorer är osäkra.", "Kanske. Kanske inte.", "Skaka hårdare.", "Jag måste fundera på den. Länge.",
+};
+#define ORACLE_N (int)(sizeof(ORACLE_ANSWERS) / sizeof(ORACLE_ANSWERS[0]))
+#define ORACLE_STIR_MS 900
+
+static lv_obj_t *make_screen(void);
+static void gesture_cb(lv_event_t *e);
+
+static void oracle_build(void)
+{
+    scr_oracle = make_screen();
+    lv_obj_add_event_cb(scr_oracle, gesture_cb, LV_EVENT_GESTURE, NULL);
+    oracle_orb = lv_obj_create(scr_oracle);
+    lv_obj_remove_style_all(oracle_orb);
+    lv_obj_set_size(oracle_orb, 164, 164);
+    lv_obj_set_style_radius(oracle_orb, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(oracle_orb, lv_color_hex(0x0B1030), 0);
+    lv_obj_set_style_bg_opa(oracle_orb, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(oracle_orb, lv_color_hex(0x8A6CFF), 0);
+    lv_obj_set_style_border_opa(oracle_orb, LV_OPA_60, 0);
+    lv_obj_set_style_border_width(oracle_orb, 3, 0);
+    lv_obj_remove_flag(oracle_orb, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_align(oracle_orb, LV_ALIGN_CENTER, 0, -18);
+    oracle_inner = lv_obj_create(oracle_orb);
+    lv_obj_remove_style_all(oracle_inner);
+    lv_obj_set_size(oracle_inner, 124, 124);
+    lv_obj_set_style_radius(oracle_inner, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(oracle_inner, lv_color_hex(0x151E4A), 0);
+    lv_obj_set_style_bg_opa(oracle_inner, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(oracle_inner, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_center(oracle_inner);
+    oracle_lbl = lv_label_create(oracle_orb);
+    lv_obj_set_width(oracle_lbl, 108);
+    lv_label_set_long_mode(oracle_lbl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(oracle_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_color(oracle_lbl, lv_color_hex(0xE8F4FF), 0);
+    lv_label_set_text(oracle_lbl, "?");
+    lv_obj_set_style_text_font(oracle_lbl, &font_sv_22, 0);
+    lv_obj_center(oracle_lbl);
+    oracle_hint = lv_label_create(scr_oracle);
+    lv_obj_set_width(oracle_hint, 220);
+    lv_label_set_long_mode(oracle_hint, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(oracle_hint, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_color(oracle_hint, COL_DIM, 0);
+    lv_label_set_text(oracle_hint, "Tänk på en fråga och skaka");
+    lv_obj_align(oracle_hint, LV_ALIGN_BOTTOM_MID, 0, -8);
+    s_oracle_state = 0;
+    s_oracle_seen = orient_shake_count();
+    orient_set_shake(true);
+}
+
+// Called every 100 ms from the refresh timer (LVGL task)
+static void oracle_update(uint32_t now)
+{
+    bool active = scr_oracle && lv_screen_active() == scr_oracle;
+    orient_set_shake(active);
+    if (!active) return;
+    int n = orient_shake_count();
+    if (n != s_oracle_seen) {
+        s_oracle_seen = n;
+        lv_display_trigger_activity(NULL); // a shake wakes the screen
+        if (s_oracle_state != 1 && !voice_busy()) {
+            s_oracle_state = 1;
+            s_oracle_t0 = now;
+            lv_obj_set_style_opa(oracle_lbl, LV_OPA_TRANSP, 0);
+            lv_label_set_text(oracle_hint, "");
+            audio_beep(440, 60);
+        }
+    }
+    if (s_oracle_state == 1) {
+        uint32_t t = now - s_oracle_t0;
+        // the orb stirs: the rim pulses and the inner haze breathes
+        int w = 3 + (int)(5 * fabsf(sinf(t * 0.012f)));
+        lv_obj_set_style_border_width(oracle_orb, w, 0);
+        lv_obj_set_style_border_opa(oracle_orb, LV_OPA_COVER, 0);
+        int sz = 112 + (int)(16 * sinf(t * 0.009f));
+        lv_obj_set_size(oracle_inner, sz, sz);
+        lv_obj_center(oracle_inner);
+        if (t >= ORACLE_STIR_MS) {
+            int i;
+            do { i = (int)(esp_random() % ORACLE_N); } while (i == s_oracle_last && ORACLE_N > 1);
+            s_oracle_last = i;
+            lv_obj_set_style_border_width(oracle_orb, 3, 0);
+            lv_obj_set_style_border_opa(oracle_orb, LV_OPA_60, 0);
+            lv_obj_set_size(oracle_inner, 124, 124);
+            lv_obj_center(oracle_inner);
+            const char *a = ORACLE_ANSWERS[i];
+            lv_obj_set_style_text_font(oracle_lbl, strlen(a) > 24 ? &font_sv_16 : &font_sv_22, 0);
+            lv_label_set_text(oracle_lbl, a);
+            lv_obj_set_style_opa(oracle_lbl, LV_OPA_COVER, 0);
+            lv_obj_fade_in(oracle_lbl, 700, 0);
+            lv_label_set_text(oracle_hint, "Skaka igen för en ny fråga");
+            voice_say(a); // read aloud via the server; without Wi-Fi only the text shows
+            s_oracle_state = 2;
+        }
+    }
+}
+
 static void clock_build(void)
 {
     scr_clock = make_screen();
@@ -184,6 +299,7 @@ static bool forget_temp_screen(lv_obj_t *cur)
 {
     if (scr_clock && cur == scr_clock) { scr_clock = NULL; return true; }
     if (scr_hist && cur == scr_hist) { scr_hist = NULL; return true; }
+    if (scr_oracle && cur == scr_oracle) { scr_oracle = oracle_orb = oracle_inner = oracle_lbl = oracle_hint = NULL; orient_set_shake(false); return true; }
     if (scr_setup && cur == scr_setup) { scr_setup = NULL; setup_qr = lbl_setup_text = NULL; setup_stop(); return true; }
     if (scr_nets && cur == scr_nets) { scr_nets = NULL; nets_col = NULL; return true; }
     return false;
@@ -196,6 +312,7 @@ static void load_app(int a, lv_screen_load_anim_t anim)
     bool del_old = old && forget_temp_screen(old);
     lv_obj_t *target;
     if (a == APP_CLOCK) { clock_build(); target = scr_clock; }
+    else if (a == APP_ORACLE) { oracle_build(); target = scr_oracle; }
     else target = scr_face;
     if (target == old) return;
     lv_screen_load_anim(target, anim, anim == LV_SCREEN_LOAD_ANIM_NONE ? 0 : 220, 0, del_old);
@@ -500,6 +617,7 @@ static void refresh_cb(lv_timer_t *t)
         }
         if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
     }
+    oracle_update(now); // F-057
     // F-046: a long reply scrolls up while it is spoken, keeping the spoken part mid-box
     int over = s_status_h - STATUS_MAX_H;
     float prog = voice_speak_progress();
@@ -693,6 +811,7 @@ static void update_toggle_labels(void)
     if (lbl_bri_btn) lv_label_set_text_fmt(lbl_bri_btn, "Ljusstyrka: %d %%", s_bri_max);
     if (lbl_dim_btn) lv_label_set_text_fmt(lbl_dim_btn, "Dämpad: %d %%", s_bri_dim);
     if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
+    if (lbl_oracle_btn) lv_label_set_text(lbl_oracle_btn, app_visible(APP_ORACLE) ? "Orakel: visas" : "Orakel: dold");
     if (lbl_start_btn) lv_label_set_text_fmt(lbl_start_btn, "Startapp: %s", APP_NAMES[settings_get_int("app_start", APP_ASSIST) % APP_COUNT]);
 }
 
@@ -768,6 +887,17 @@ static void on_clock_toggle(lv_event_t *e)
     if (!on) {
         if (s_app == APP_CLOCK) s_app = APP_ASSIST;
         if (settings_get_int("app_start", APP_ASSIST) == APP_CLOCK) settings_set_int("app_start", APP_ASSIST);
+    }
+    update_toggle_labels();
+}
+
+static void on_oracle_toggle(lv_event_t *e)
+{
+    bool on = !app_visible(APP_ORACLE);
+    settings_set_int("app_oracle", on);
+    if (!on) {
+        if (s_app == APP_ORACLE) s_app = APP_ASSIST;
+        if (settings_get_int("app_start", APP_ASSIST) == APP_ORACLE) settings_set_int("app_start", APP_ASSIST);
     }
     update_toggle_labels();
 }
@@ -862,6 +992,7 @@ void ui_init(void)
     lbl_bri_btn = lv_obj_get_child(make_button(col, "", on_bri, NULL), 0);
     lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
     lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
+    lbl_oracle_btn = lv_obj_get_child(make_button(col, "", on_oracle_toggle, NULL), 0);
     lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
     make_button(col, "Lägg till wifi", on_setup_open, NULL);
     make_button(col, "Sparade wifi", on_nets_open, NULL);

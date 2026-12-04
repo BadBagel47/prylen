@@ -32,3 +32,5 @@ Förbrukningen (F-044): Workern frågar ElevenLabs hur många tecken abonnemange
 - Vill du berätta för andra i hemmet hur prylen fungerar? Rekommendation: ja.
 
 Wifi utan kabel (F-048): prylens tillfälliga nät är skyddat med ett slumpat lösenord som bara visas på prylens skärm. Lösenordet du skriver på mobilsidan går bara till prylen och sparas där, som när wifi ställs in över USB. Nätet stängs när det är klart eller efter fem minuter.
+
+Orakelkulan (F-057): när ett svar läses upp skickas bara svarets fasta text (till exempel "Inte en chans.") via Workern till ElevenLabs. Ingen inspelning och ingen fråga lämnar prylen.
