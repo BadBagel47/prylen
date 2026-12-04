@@ -4,6 +4,12 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-050 – Omstartsloop när batteriet är tomt (Medel) – förslag
+Ägaren 2026-12-04: menyn visar 70 oväntade omstarter, senaste "strömavbrott" (spänningsfall). Troligast hände de när batteriet var tomt (3,2 V, B-049): prylen startar, wifi drar en strömtopp, spänningen sjunker, prylen startar om, om och om igen. Det tömmer batteriet ytterligare, och djupurladdning sliter på LiPo-batterier.
+Förslag: under cirka 3,4 V på batteri visar prylen "Batteriet är tomt – ladda mig" i några sekunder och går sedan i djupsömn. Den vaknar varje minut och kollar spänningen, och startar som vanligt när den laddas. Varning redan vid cirka 10 %. Menyn visar också när den senaste oväntade omstarten skedde och vid vilken spänning, och räknaren kan nollställas.
+
+### B-051 – Skärmen blev svart i klockläget med laddaren i (Medel) – undersöks
+Ägaren 2026-12-04: skärmen blev svart en stund med klockan framme och ström inkopplad, batteriet nästan fullt. Två möjliga orsaker: (1) prylen startade om (då kommer skärmen tillbaka av sig själv efter några sekunder), eller (2) prylen trodde att den gick på batteri och släckte skärmen efter 3 minuter (då kommer den tillbaka först vid tryck). Orsak 2 är trolig: med nästan fullt batteri stiger spänningen så långsamt att laddningen inte märks, och en vanlig laddare (inte en dator) syns inte på USB-porten.
 ### B-049 – Batteriet visar 0 % vid 3,21 V (Medel) – undersöks
 Ägaren 2026-12-03: menyn visar "0 % (3,21 V)" på batteri. 3,2 V är i praktiken ett tomt LiPo-batteri, så siffran kan stämma om prylen gått länge på batteri. Men mätningen sker genom en spänningsdelare med högt motstånd (200k/100k), och sådana kan läsa för lågt på ESP32-C6. Kontroll: ladda fullt och läs spänningen med sladden i (bör vara cirka 4,15–4,2 V) och direkt efter att sladden dragits ur (bör vara cirka 4,1 V). Ligger den klart lägre läser mätningen fel och behöver en korrigering.
 Ägaren samma dag: prylen hade troligen gått på batteri sedan förmiddagen eller lunch, alltså flera timmar med skärm, wifi och samtal. Då är ett tomt batteri rimligt. Laddkontrollen ovan återstår.
@@ -326,6 +332,8 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – efter ägarens kontroll – Batteriet visar 0 % vid 3,21 V
+- **A** – standardmodell, medel nivå – Batteriskydd och säkrare laddningsigenkänning (efter ägarens svar)
+  - B-050
+  - B-051
   - B-049
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
