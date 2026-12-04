@@ -15,6 +15,8 @@ FACTORY_SHA256="f48d2fc3f05d387af5ac26bfc7fff9dc35b36be4d2acd75392d731a6bcddd0c6
 rm -rf "$OUT"
 mkdir -p "$OUT/vendor/esp-web-tools" "$OUT/firmware/c6-lcd-1.54" "$OUT/factory"
 cp "$ROOT/web/index.html" "$ROOT/web/app.js" "$ROOT/web/style.css" "$OUT/"
+# Temporary listening page for the voice lab (F-055), not linked from the install page
+for d in "$ROOT"/web/rostlabb-*/; do [ -d "$d" ] && cp -r "$d" "$OUT/$(basename "$d")"; done
 cp -r "$ROOT/web/node_modules/esp-web-tools/dist/web/." "$OUT/vendor/esp-web-tools/"
 cp "$ROOT/web/node_modules/esptool-js/bundle.js" "$OUT/vendor/esptool.js"
 

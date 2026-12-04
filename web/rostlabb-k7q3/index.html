@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prylens röstlabb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm lab notebook, a little playful
+   IDEA: an effects rack in a studio: one channel strip per effect
+   PICTURE: the rack itself, each strip with a live level meter while playing
+   COLOUR and TYPE: deep graphite rack, Prylen cyan as signal colour, warm amber for the pick; Space Grotesk + IBM Plex Sans
+   LAYOUT: title and the sentence, then the rack as one column of strips */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#0e1418);--rack:light-dark(#1b2329,#151d22);--strip:light-dark(#232d34,#1c262c);--ink:light-dark(#121a1f,#e4ecf0);--rink:#e4ecf0;--dim:light-dark(#55626b,#8a9aa4);--rdim:#93a4ae;--sig:#35e0ff;--pick:#ffb347}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:980px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 12px;text-wrap:balance}
+.lead{max-width:62ch;margin:0 0 18px}
+.quote{font:500 18px/1.45 "Space Grotesk",system-ui,sans-serif;border-inline-start:4px solid var(--sig);padding:6px 0 6px 14px;margin:0 0 8px;max-width:60ch}
+.small{color:var(--dim);font-size:14px;margin:0}
+.rack{background:var(--rack);border-radius:16px;padding:14px;display:grid;gap:10px;margin-top:26px;box-shadow:0 18px 40px -24px #000a}
+.strip{background:var(--strip);color:var(--rink);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:56px minmax(0,1fr) 120px;gap:14px;align-items:center;border:2px solid transparent}
+.strip.picked{border-color:var(--pick)}
+.play{width:56px;height:56px;border-radius:50%;border:0;background:#2d3a42;color:var(--sig);cursor:pointer;display:grid;place-items:center}
+.play:focus-visible,.pickb:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+.play svg{width:22px;height:22px}
+.strip.on .play{background:var(--sig);color:#062028}
+.name{font:700 19px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 2px}
+.name small{font:500 13px "IBM Plex Sans",sans-serif;color:var(--rdim);margin-inline-start:6px}
+.desc{margin:0;color:var(--rdim);font-size:15px}
+.meter{height:56px;display:flex;align-items:flex-end;gap:3px}
+.meter i{flex:1;background:#2d3a42;border-radius:2px;height:12%;transition:height .08s}
+.strip.on .meter i{background:var(--sig)}
+.pickb{grid-column:2/4;justify-self:start;font:600 14px "IBM Plex Sans",sans-serif;border:1px solid #3d4c55;background:transparent;color:var(--rink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.strip.picked .pickb{background:var(--pick);color:#2a1700;border-color:var(--pick)}
+.out{margin-top:22px;padding:14px 16px;border-radius:12px;background:light-dark(#fff,#151d22);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.out button{font:600 15px "IBM Plex Sans",sans-serif;border:0;border-radius:999px;padding:10px 16px;min-height:44px;background:var(--sig);color:#062028;cursor:pointer}
+.out span{flex:1 1 260px}
+@media(max-width:600px){.strip{grid-template-columns:52px minmax(0,1fr)}.meter{display:none}.pickb{grid-column:1/3}.play{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Prylens röstlabb</h1>
+<p class="lead">Samma mening, uppläst med prylens röst (manlig 1) och sedan bearbetad med olika effekter. Lyssna, och markera de du gillar. Den du väljer bygger jag sedan in i prylen.</p>
+<p class="quote">”Hej, jag är Prylen. Klockan är kvart över tre, och enligt mina beräkningar borde du ta en paus. Det är inte ett förslag.”</p>
+<p class="small">Alla prov har samma ljudstyrka och samma ljudkvalitet som prylens högtalare får (16 kHz). Lyssna gärna i hörlurar eller på datorn.</p>
+
+<div class="rack" id="rack"></div>
+
+<div class="out">
+  <span id="summary">Inga valda än.</span>
+  <button id="copy" type="button">Kopiera mina val</button>
+</div>
+<p class="small" style="margin-top:10px">Klistra in dina val i chatten, eller skriv bara bokstaven på den du gillar bäst.</p>
+</main>
+<script>
+{
+const FX=[
+ ["A","Original","utan effekt","Prylens röst som den låter från ElevenLabs.","a_original.mp3"],
+ ["B","Nuvarande robotfilter","starkt läge","Det filter som finns i prylen idag, som jämförelse.","b_nuvarande.mp3"],
+ ["C","Vocoder","klassisk robot","Rösten spelas av en syntetisk ton på en enda tonhöjd. Platt, maskinell, tydligt robot.","c_vocoder.mp3"],
+ ["D","Vocoder med röst","robot men tydligare","Vocodern blandad med lite av den vanliga rösten, så att orden hörs bättre.","d_vocoder_rost.mp3"],
+ ["E","Ringmodulator","burkig maskin","Rösten moduleras med en låg ton. Metalliskt och surrande, som en gammal tv-robot.","e_ringmod.mp3"],
+ ["F","Metallisk dator","kall klang","Kort eko som ger metallisk resonans, plus långsamt svepande klang.","f_metallisk.mp3"],
+ ["G","Gammal dator","80-talsljud","Grov ljudkvalitet, få nivåer och smalt frekvensband, som en hemdator.","g_gammal_dator.mp3"],
+ ["H","Robot med tydlighet","blandning","Vocoder, metallisk klang och lite ringmodulering ovanpå rösten. Robot, men lätt att förstå.","h_robot_tydlig.mp3"]
+];
+const rack=document.getElementById('rack');
+const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg>';
+const stopIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect fill="currentColor" x="6" y="6" width="12" height="12" rx="2"/></svg>';
+rack.innerHTML=FX.map(([k,n,tag,d],i)=>`<div class="strip" id="s${i}">
+ <button class="play" type="button" data-i="${i}" aria-label="Spela ${k}: ${n}">${playIcon}</button>
+ <div><p class="name">${k}. ${n}<small>${tag}</small></p><p class="desc">${d}</p></div>
+ <div class="meter" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+ <button class="pickb" type="button" data-i="${i}" aria-pressed="false">Gillar</button>
+</div>`).join('');
+const audios=FX.map(f=>{const a=new Audio(f[4]);a.preload='none';return a});
+let cur=-1,ctx=null,an=null,raf=0;const srcs=[];
+function meter(){
+  if(cur<0||!an)return;
+  const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);
+  const bars=document.querySelectorAll(`#s${cur} .meter i`);const step=Math.floor(d.length/bars.length/2);
+  bars.forEach((b,j)=>{let s=0;for(let q=0;q<step;q++)s+=d[j*step+q];b.style.height=Math.max(12,Math.min(100,s/step/2.2))+'%'});
+  raf=requestAnimationFrame(meter);
+}
+function stop(){
+  if(cur<0)return;audios[cur].pause();audios[cur].currentTime=0;
+  const s=document.getElementById('s'+cur);s.classList.remove('on');s.querySelector('.play').innerHTML=playIcon;
+  s.querySelectorAll('.meter i').forEach(b=>b.style.height='12%');cancelAnimationFrame(raf);cur=-1;
+}
+rack.addEventListener('click',async e=>{
+  const p=e.target.closest('.play');const pk=e.target.closest('.pickb');
+  if(p){
+    const i=+p.dataset.i;const was=cur===i;stop();if(was)return;
+    try{
+      if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(C){ctx=new C();an=ctx.createAnalyser();an.fftSize=256;an.connect(ctx.destination);}}
+      if(ctx&&!srcs[i]){srcs[i]=ctx.createMediaElementSource(audios[i]);srcs[i].connect(an);}
+      if(ctx&&ctx.state==='suspended')await ctx.resume();
+      await audios[i].play();
+    }catch(err){try{await audios[i].play()}catch(e2){return}}
+    cur=i;const s=document.getElementById('s'+i);s.classList.add('on');p.innerHTML=stopIcon;meter();
+    audios[i].onended=()=>{if(cur===i)stop()};
+  }
+  if(pk){const s=pk.closest('.strip');const on=s.classList.toggle('picked');pk.setAttribute('aria-pressed',on);pk.textContent=on?'Gillar ✓':'Gillar';summary();}
+});
+function picks(){return FX.filter((f,i)=>document.getElementById('s'+i).classList.contains('picked')).map(f=>f[0]+' ('+f[1]+')')}
+function summary(){const p=picks();document.getElementById('summary').textContent=p.length?'Du gillar: '+p.join(', '):'Inga valda än.'}
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t='Röstlabb, jag gillar: '+(picks().join(', ')||'inga');
+  try{await navigator.clipboard.writeText(t);document.getElementById('copy').textContent='Kopierat'}catch(e){document.getElementById('summary').textContent=t}
+});
+}
+</script>
+</body>
+</html>
