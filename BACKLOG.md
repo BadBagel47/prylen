@@ -386,17 +386,17 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 ## Proposed runs
 
-Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
+Ögonblicksbild 2026-12-04 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, hög nivå – Strömmande samtal
-  - F-052
-- **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
-  - F-053
-- **D** – standardmodell, hög nivå – Röstlabb för robotröst
-  - F-055
-- **E** – standardmodell, hög nivå – Ljudansikten: Oscilloskopet och Oscilloskopet XY
+- **A** – standardmodell, hög nivå – Ljudansikten: Oscilloskopet och Oscilloskopet XY
   - F-056
-- **F** – standardmodell, medel nivå – Orakelkulan (efter Q24)
+- **B** – standardmodell, medel nivå – Orakelkulan (efter Q24)
   - F-057
+- **C** – standardmodell, hög nivå – Strömmande samtal
+  - F-052
+- **D** – standardmodell, medel nivå – Påminnelser och timer via rösten
+  - F-053
+- **E** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
+  - F-055
 - Väntar på provning på hårdvaran: F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
