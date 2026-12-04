@@ -12,6 +12,11 @@ Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig meni
 Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
 Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
 
+### F-054 – Jämför taligenkänning: ElevenLabs Scribe och Whisper hos Cloudflare (Låg) – förslag
+Ägarens önskemål 2026-12-04. Idag tolkar ElevenLabs Scribe (version 2, svenska) rösten till text. Whisper (large-v3-turbo) finns i Cloudflares egen AI-tjänst; då stannar inspelningen hos Cloudflare, och det ryms troligen i Cloudflares dagliga gratiskvot.
+Förslag: en provperiod där servern skickar varje inspelning till båda samtidigt. Svaret bygger fortfarande på ElevenLabs, men "Senaste svar" visar båda tolkningarna och hur lång tid varje tog, till exempel "ElevenLabs (0,6 s): …" och "Whisper (0,4 s): …". Slås på och av i menyn ("Jämför taligenkänning"). När ägaren har sett tillräckligt väljer ägaren vilken som ska användas.
+Förutsättning: servern behöver tillgång till Cloudflares AI-tjänst (en inställning i serverns konfiguration, ingen ny nyckel). Den använder Cloudflare-kontots AI-kvot, så INFRA tillfrågas först enligt beslutet om central hantering.
+
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé, ingår nu i F-053
@@ -351,5 +356,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-052
 - **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
+- **C** – standardmodell, medel nivå – Jämför taligenkänning med Whisper (efter INFRA)
+  - F-054
 - Väntar på provning på hårdvaran: B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
