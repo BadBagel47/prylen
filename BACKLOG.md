@@ -8,10 +8,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 Ägaren 2026-12-04: menyn visar 70 oväntade omstarter, senaste "strömavbrott" (spänningsfall). Troligast hände de när batteriet var tomt (3,2 V, B-049): prylen startar, wifi drar en strömtopp, spänningen sjunker, prylen startar om, om och om igen. Det tömmer batteriet ytterligare, och djupurladdning sliter på LiPo-batterier.
 Förslag: under cirka 3,4 V på batteri visar prylen "Batteriet är tomt – ladda mig" i några sekunder och går sedan i djupsömn. Den vaknar varje minut och kollar spänningen, och startar som vanligt när den laddas. Varning redan vid cirka 10 %. Menyn visar också när den senaste oväntade omstarten skedde och vid vilken spänning, och räknaren kan nollställas.
 
-### B-051 – Klockskärmen släcks och tänds om och om igen med laddaren i (Medel) – orsak hittad, väntar på Kör
+### B-051 – Klockskärmen släcks och tänds om och om igen med laddaren i (Medel) – orsak bekräftad, väntar på Kör
 Ägaren 2026-12-03/04: med klockan framme och laddaren i (Ugreen-laddare, Apples iPad-kabel, batteriet nästan fullt) blev skärmen svart och kom tillbaka av sig själv, ett par gånger med cirka två minuters mellanrum. Inte på inställningsskärmen; efter byte tillbaka till klockan några minuter utan problem.
 Orsak (hittad i koden): troligen ingen omstart utan F-042 som slår av och på. Prylen avgör "laddar" av hur spänningen rör sig. Med nästan fullt batteri står spänningen nästan still, och ett litet mätbrus eller en kort strömtopp från wifi räcker för att prylen ska tro att laddaren dragits ur. Då släcks klockskärmen (efter 3 minuter utan tryck), och när en ny mätning ser laddning igen tänds den till dämpat läge. Menyns "Senaste omstart: strömavbrott" och de 70 omstarterna kommer troligen från när batteriet var tomt (B-050).
 Förslag: laddningsläget blir "trögt": det ändras bara när flera mätningar i rad visar ett tydligt hopp upp (sladd i) eller ned (sladd ur), eller när spänningen tydligt sjunker över flera minuter. Brus och korta toppar räknas inte. Kontroll från ägaren: står räknaren för oväntade omstarter fortfarande på 70? Då var det ingen omstart.
+Ägaren 2026-12-04: hände igen (svart cirka 10 sekunder). Räknaren står kvar på 70 och senaste omstart är fortfarande "strömavbrott", alltså ingen omstart. Orsaken bekräftad.
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé
