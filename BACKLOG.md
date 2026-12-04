@@ -12,11 +12,12 @@ Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig meni
 Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
 Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
 
-### F-055 – Robotröst med riktiga effekter (Medel) – Pågår 2026-12-04 (steg 1, röstlabb), session 019KYzrCMj9JxDHRuseV9aPL
+### F-055 – Robotröst med riktiga effekter (Medel) – steg 1 klart, väntar på ägarens val
 Ägaren 2026-12-04: vill ha en röst med mer effekter, som robot eller liknande. Robotfiltret vi byggde (F-030) är inte på den nivån. Tidigare försök att designa en robotröst direkt i ElevenLabs gav mänskliga röster (F-029).
 Förslag: ett "röstlabb" i två steg. (1) Samma mening läses upp med prylens röst och bearbetas på datorn med flera effekter: vocoder (stämman spelas av en syntetisk ton, som klassiska robotar), ringmodulator (metalliskt, burkigt), plattad tonhöjd med metallisk klang (kall dator), bitkross (gammal dator), samt nuvarande filter som jämförelse. Ägaren lyssnar på en sida och väljer. (2) Den valda effekten byggs in i prylen. Effekten körs på prylen, eftersom Cloudflares gratisplan bara ger 10 ms processortid per anrop. Prylens chip saknar flyttalsenhet, så effekten skrivs med heltalsräkning; en vocoder med cirka 16 band bör rymmas.
 Kostnad: några få ElevenLabs-uppläsningar för proven.
 Beslut 2026-12-04 (Q23): gör några olika förslag; effekterna ovan verkar bra.
+Steg 1 klart 2026-12-04: åtta ljudprov (A original, B nuvarande filter, C vocoder, D vocoder med röst, E ringmodulator, F metallisk dator, G gammal dator, H robot med tydlighet) ligger som filer i sessionen (mappen rostlabb, ingår inte i repot). Väntar på ägarens val.
 
 ## Parkerat
 
