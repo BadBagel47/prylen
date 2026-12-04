@@ -8,6 +8,9 @@
 //            X-Emotion, X-Transcript, X-Reply (URI-encoded UTF-8)
 //            X-Cost-Usd-Micro = estimated Claude cost of this turn in millionths of a dollar (F-044)
 //            X-Voice-Usage = ElevenLabs subscription "used/limit/reset_unix" (F-044, when readable)
+//   F-054: with request header X-Compare-Stt: 1 the recording also goes to Whisper on
+//            Workers AI; reply headers X-Stt-Ms, X-Whisper (URI-encoded), X-Whisper-Ms
+//            or X-Whisper-Error. The answer is still built on the ElevenLabs transcript.
 // Errors are JSON { error, message } with a Swedish message for the screen.
 //
 // Privacy (D-015): audio and text are never logged or stored here.
@@ -26,6 +29,7 @@ export interface Env {
   VOICES?: string;      // comma-separated voice ids the device can choose between (X-Voice: 0, 1, 2 ...)
   WEB_SEARCH?: string;  // "off" turns web search off for every device
   LANGUAGE: string;
+  AI?: Ai;              // Workers AI (F-054), approved by INFRA 2026-12-04
 }
 
 const MAX_AUDIO_BYTES = 32000 * 30; // 30 s
@@ -123,6 +127,42 @@ async function transcribe(env: Env, pcm: ArrayBuffer): Promise<string> {
   if (!res.ok) throw new StepError("stt", res.status);
   const data = (await res.json()) as { text?: string };
   return (data.text ?? "").trim();
+}
+
+// 16 kHz mono 16-bit PCM wrapped in a WAV header, base64-encoded (Whisper input)
+function pcmToWavBase64(pcm: ArrayBuffer): string {
+  const header = new DataView(new ArrayBuffer(44));
+  const tag = (o: number, t: string) => { for (let i = 0; i < 4; i++) header.setUint8(o + i, t.charCodeAt(i)); };
+  tag(0, "RIFF"); header.setUint32(4, 36 + pcm.byteLength, true); tag(8, "WAVE");
+  tag(12, "fmt "); header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+  header.setUint32(24, 16000, true); header.setUint32(28, 32000, true); header.setUint16(32, 2, true); header.setUint16(34, 16, true);
+  tag(36, "data"); header.setUint32(40, pcm.byteLength, true);
+  const bytes = new Uint8Array(44 + pcm.byteLength);
+  bytes.set(new Uint8Array(header.buffer), 0);
+  bytes.set(new Uint8Array(pcm), 44);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+type WhisperResult = { text?: string; ms: number; error?: string };
+
+// F-054: Whisper on Workers AI, for comparison only; never throws
+async function whisper(env: Env, pcm: ArrayBuffer): Promise<WhisperResult> {
+  const t0 = Date.now();
+  if (!env.AI) return { ms: 0, error: "Whisper är inte kopplat på servern" };
+  try {
+    const out = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+      audio: pcmToWavBase64(pcm),
+      language: env.LANGUAGE,
+    });
+    return { text: (out.text ?? "").trim(), ms: Date.now() - t0 };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("whisper failed:", msg.slice(0, 200));
+    const quota = /limit|quota|neuron|429/i.test(msg);
+    return { ms: Date.now() - t0, error: quota ? "Whisper: dagens gratiskvot är slut" : "Whisper svarade inte" };
+  }
 }
 
 class StepError extends Error {
@@ -244,7 +284,11 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
   if (pcm.byteLength < 3200) return jsonError(422, "too-short", "Håll in knappen medan du pratar");
 
   try {
+    const compare = request.headers.get("X-Compare-Stt") === "1";
+    const whisperRun = compare ? whisper(env, pcm) : null; // runs alongside ElevenLabs
+    const t0 = Date.now();
     const transcript = await transcribe(env, pcm);
+    const sttMs = Date.now() - t0;
     if (!transcript) return jsonError(422, "no-speech", "Jag hörde inget – försök igen");
     const history = parseHistory(request.headers.get("X-History"));
     const webSearch = (env.WEB_SEARCH ?? "on") !== "off" && request.headers.get("X-Web-Search") !== "0";
@@ -252,6 +296,14 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
     const { emotion, reply, cost } = await think(env, history, transcript, webSearch);
     const tts = await speak(env, reply, pickVoice(env, request.headers.get("X-Voice")));
     const voice = await usage;
+    const w = whisperRun ? await whisperRun : null;
+    const compareHeaders: Record<string, string> = {};
+    if (w) {
+      compareHeaders["X-Stt-Ms"] = String(sttMs);
+      compareHeaders["X-Whisper-Ms"] = String(w.ms);
+      if (w.error) compareHeaders["X-Whisper-Error"] = encodeURIComponent(w.error);
+      else compareHeaders["X-Whisper"] = encodeURIComponent((w.text ?? "").slice(0, 400));
+    }
     return new Response(tts.body, {
       headers: {
         "Content-Type": "audio/L16;rate=16000;channels=1",
@@ -260,6 +312,7 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
         "X-Reply": encodeURIComponent(reply),
         "X-Cost-Usd-Micro": String(cost),
         ...(voice ? { "X-Voice-Usage": voice } : {}),
+        ...compareHeaders,
         "Cache-Control": "no-store",
       },
     });

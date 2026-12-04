@@ -103,7 +103,10 @@ void voice_button(bool pressed);
 bool voice_busy(void);
 int voice_history_count(void);       // conversation memory for "Senaste svar" (F-046)
 bool voice_history_item(int i, char *u, size_t un, char *b, size_t bn); // 0 = newest
-float voice_speak_progress(void);    // 0..1 while speaking, -1 otherwise
+float voice_speak_progress(void);
+bool voice_get_compare(void);        // F-054: also send recordings to Whisper for comparison
+void voice_set_compare(bool on);
+bool voice_history_compare(int i, char *out, size_t n);    // 0..1 while speaking, -1 otherwise
 int voice_get_choice(void);          // F-029: 0 manlig 1, 1 manlig 2, 2 kvinnlig
 void voice_set_choice(int choice);
 bool voice_get_web_search(void);     // F-031

@@ -8,6 +8,7 @@ Ingen juridisk rådgivning. Officiella källor: [IMY om GDPR](https://www.imy.se
 | Inspelning | Prylen | Mikrofonen läses bara medan BOOT-knappen (eller skärmen) hålls in. Inget sparas på prylen. |
 | Vidarebefordran | Cloudflare (Worker) | Ljudet och de senaste replikerna passerar. Workern loggar och sparar varken ljud eller text. |
 | Tal till text | ElevenLabs (Scribe) | Ljudet. ElevenLabs kan spara förfrågningar enligt sina villkor; nolllagring finns bara för företagskunder. |
+| Tal till text, jämförelse | Cloudflare Workers AI (Whisper) | Bara när "Jämför tolkning" är på i menyn (F-054): ljudet behandlas också av Cloudflares AI-tjänst (globalt). Inget sparas av Workern. |
 | Svar | Anthropic (Claude) | Texten du sa och de senaste replikerna. |
 | Webbsökning | Anthropic och dess sökleverantör | Sökfrågor som Claude formulerar utifrån din fråga, när webbsökning är på (F-031). Stängs av i prylens meny. |
 | Text till tal | ElevenLabs | Svarstexten. |

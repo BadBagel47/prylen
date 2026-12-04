@@ -40,7 +40,7 @@ static char s_status[1024]; // room for a whole reply (up to 500 characters, UTF
 static int64_t s_status_until;
 static volatile bool s_status_alert;
 static bool s_text_on = true;
-static lv_obj_t *lbl_text_btn, *lbl_rot_btn, *lbl_robot_btn, *lbl_voice_btn, *lbl_web_btn;
+static lv_obj_t *lbl_text_btn, *lbl_rot_btn, *lbl_robot_btn, *lbl_voice_btn, *lbl_web_btn, *lbl_cmp_btn;
 static volatile bool s_status_dirty;
 static volatile int s_mic_level;
 static int s_brightness = -1;
@@ -265,8 +265,9 @@ static void hist_open(void)
     } else {
         char *u = malloc(640), *b = malloc(1024);
         for (int i = 0; u && b && voice_history_item(i, u, 640, b, 1024); i++) {
-            char q[660];
-            snprintf(q, sizeof(q), "Du: %s", u);
+            static char q[1400]; // LVGL task only; too big for its stack
+            // F-054: with the comparison on, show both transcripts instead of "Du: …"
+            if (!voice_history_compare(i, q, sizeof(q))) snprintf(q, sizeof(q), "Du: %s", u);
             lv_obj_t *lq = wrap_label(col, q, COL_DIM);
             if (i > 0) lv_obj_set_style_margin_top(lq, 10, 0);
             wrap_label(col, b, COL_TEXT);
@@ -688,6 +689,7 @@ static void update_toggle_labels(void)
     static const char *voices[] = {"Röst: manlig 1", "Röst: manlig 2", "Röst: kvinnlig"};
     if (lbl_voice_btn) lv_label_set_text(lbl_voice_btn, voices[voice_get_choice() % 3]);
     if (lbl_web_btn) lv_label_set_text(lbl_web_btn, voice_get_web_search() ? "Webbsökning: på" : "Webbsökning: av");
+    if (lbl_cmp_btn) lv_label_set_text(lbl_cmp_btn, voice_get_compare() ? "Jämför tolkning: på" : "Jämför tolkning: av");
     if (lbl_bri_btn) lv_label_set_text_fmt(lbl_bri_btn, "Ljusstyrka: %d %%", s_bri_max);
     if (lbl_dim_btn) lv_label_set_text_fmt(lbl_dim_btn, "Dämpad: %d %%", s_bri_dim);
     if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
@@ -726,6 +728,12 @@ static void on_voice(lv_event_t *e)
 static void on_web(lv_event_t *e)
 {
     voice_set_web_search(!voice_get_web_search());
+    update_toggle_labels();
+}
+
+static void on_cmp(lv_event_t *e)
+{
+    voice_set_compare(!voice_get_compare());
     update_toggle_labels();
 }
 
@@ -850,6 +858,7 @@ void ui_init(void)
     lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
     lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
     lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
+    lbl_cmp_btn = lv_obj_get_child(make_button(col, "", on_cmp, NULL), 0);
     lbl_bri_btn = lv_obj_get_child(make_button(col, "", on_bri, NULL), 0);
     lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
     lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);

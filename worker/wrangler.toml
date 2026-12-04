@@ -11,6 +11,11 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = false
 preview_urls = false
 
+# Workers AI for the speech-recognition comparison (F-054). No key; approved by
+# INFRA 2026-12-04 and noted in trythis-infra/NYCKLAR.md.
+[ai]
+binding = "AI"
+
 [vars]
 CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_EFFORT = "low"

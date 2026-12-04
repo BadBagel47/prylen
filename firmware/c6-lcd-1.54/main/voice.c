@@ -40,6 +40,7 @@ static volatile int64_t s_press_us;
 
 // Conversation memory kept on the device (short, in RAM only)
 static char *s_hist_user[HISTORY_TURNS], *s_hist_bot[HISTORY_TURNS];
+static char *s_hist_cmp[HISTORY_TURNS]; // F-054: both transcripts with timings, or NULL
 static int s_hist_n;
 static int64_t s_hist_time;
 static SemaphoreHandle_t s_hist_mtx; // the UI reads the history (F-046)
@@ -51,6 +52,8 @@ static volatile uint32_t s_played, s_written, s_expect;
 // Response headers
 static char s_emotion[24];
 static char *s_reply, *s_transcript;
+static char *s_whisper, *s_whisper_err;
+static int s_stt_ms = -1, s_whisper_ms = -1;
 
 static bool is_busy(void) { return s_state != V_IDLE; }
 
@@ -59,10 +62,12 @@ void voice_set_choice(int choice) { settings_set_int("voice", choice); }
 bool voice_get_web_search(void) { return settings_get_int("web", 1) != 0; }
 void voice_set_web_search(bool on) { settings_set_int("web", on); }
 bool voice_busy(void) { return is_busy(); }
+bool voice_get_compare(void) { return settings_get_int("stt_cmp", 0) != 0; }
+void voice_set_compare(bool on) { settings_set_int("stt_cmp", on); }
 
 static void hist_clear(void)
 {
-    for (int i = 0; i < s_hist_n; i++) { free(s_hist_user[i]); free(s_hist_bot[i]); }
+    for (int i = 0; i < s_hist_n; i++) { free(s_hist_user[i]); free(s_hist_bot[i]); free(s_hist_cmp[i]); }
     s_hist_n = 0;
 }
 
@@ -74,18 +79,20 @@ static char *utf8_dup(const char *s, size_t max)
     return strndup(s, n);
 }
 
-static void hist_add(const char *u, const char *b)
+static void hist_add(const char *u, const char *b, char *cmp)
 {
-    if (!u || !b || !*u) return;
+    if (!u || !b || !*u) { free(cmp); return; }
     xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
     if (s_hist_n == HISTORY_TURNS) {
-        free(s_hist_user[0]); free(s_hist_bot[0]);
+        free(s_hist_user[0]); free(s_hist_bot[0]); free(s_hist_cmp[0]);
         memmove(s_hist_user, s_hist_user + 1, sizeof(char *) * (HISTORY_TURNS - 1));
         memmove(s_hist_bot, s_hist_bot + 1, sizeof(char *) * (HISTORY_TURNS - 1));
+        memmove(s_hist_cmp, s_hist_cmp + 1, sizeof(char *) * (HISTORY_TURNS - 1));
         s_hist_n--;
     }
     s_hist_user[s_hist_n] = utf8_dup(u, 600);
     s_hist_bot[s_hist_n] = utf8_dup(b, 1000);
+    s_hist_cmp[s_hist_n] = cmp; // takes ownership
     s_hist_n++;
     s_hist_time = esp_timer_get_time();
     xSemaphoreGive(s_hist_mtx);
@@ -111,6 +118,20 @@ bool voice_history_item(int i, char *u, size_t un, char *b, size_t bn)
     if (!hist_expired() && i >= 0 && i < s_hist_n) {
         strlcpy(u, s_hist_user[s_hist_n - 1 - i], un);
         strlcpy(b, s_hist_bot[s_hist_n - 1 - i], bn);
+        ok = true;
+    }
+    xSemaphoreGive(s_hist_mtx);
+    return ok;
+}
+
+// F-054: the compare text for entry i (0 = newest), if the comparison was on
+bool voice_history_compare(int i, char *out, size_t n)
+{
+    bool ok = false;
+    if (!s_hist_mtx) return false;
+    xSemaphoreTake(s_hist_mtx, portMAX_DELAY);
+    if (!hist_expired() && i >= 0 && i < s_hist_n && s_hist_cmp[s_hist_n - 1 - i]) {
+        strlcpy(out, s_hist_cmp[s_hist_n - 1 - i], n);
         ok = true;
     }
     xSemaphoreGive(s_hist_mtx);
@@ -185,6 +206,10 @@ static esp_err_t http_event(esp_http_client_event_t *e)
         else if (!strcasecmp(e->header_key, "x-transcript")) { free(s_transcript); s_transcript = url_decode(e->header_value); }
         else if (!strcasecmp(e->header_key, "x-cost-usd-micro")) usage_add_claude(atoi(e->header_value));
         else if (!strcasecmp(e->header_key, "x-voice-usage")) usage_set_voice(e->header_value);
+        else if (!strcasecmp(e->header_key, "x-stt-ms")) s_stt_ms = atoi(e->header_value);
+        else if (!strcasecmp(e->header_key, "x-whisper-ms")) s_whisper_ms = atoi(e->header_value);
+        else if (!strcasecmp(e->header_key, "x-whisper")) { free(s_whisper); s_whisper = url_decode(e->header_value); }
+        else if (!strcasecmp(e->header_key, "x-whisper-error")) { free(s_whisper_err); s_whisper_err = url_decode(e->header_value); }
     }
     return ESP_OK;
 }
@@ -249,6 +274,20 @@ static int write_chunk(esp_http_client_handle_t c, const void *data, size_t len)
     return 0;
 }
 
+// "ElevenLabs (0,6 s): …\nWhisper (0,4 s): …" from the reply headers, or NULL (F-054)
+static char *compare_text(void)
+{
+    if (s_stt_ms < 0 || !s_transcript) return NULL;
+    size_t n = strlen(s_transcript) + (s_whisper ? strlen(s_whisper) : 0) + (s_whisper_err ? strlen(s_whisper_err) : 0) + 80;
+    char *t = malloc(n);
+    if (!t) return NULL;
+    int len = snprintf(t, n, "ElevenLabs (%d,%d s): %s\n", s_stt_ms / 1000, s_stt_ms % 1000 / 100, s_transcript);
+    if (s_whisper_err) snprintf(t + len, n - len, "%s", s_whisper_err);
+    else snprintf(t + len, n - len, "Whisper (%d,%d s): %s", s_whisper_ms / 1000, s_whisper_ms % 1000 / 100,
+                  s_whisper ? s_whisper : "");
+    return t;
+}
+
 static void fail(const char *msg)
 {
     ESP_LOGW(TAG, "%s", msg);
@@ -284,6 +323,9 @@ static void run_once(void)
     s_emotion[0] = 0;
     free(s_reply); s_reply = NULL;
     free(s_transcript); s_transcript = NULL;
+    free(s_whisper); s_whisper = NULL;
+    free(s_whisper_err); s_whisper_err = NULL;
+    s_stt_ms = s_whisper_ms = -1;
     char *hist = hist_header();
     esp_http_client_config_t cfg = {
         .url = url,
@@ -303,6 +345,7 @@ static void run_once(void)
     snprintf(vbuf, sizeof(vbuf), "%d", voice_get_choice());
     esp_http_client_set_header(c, "X-Voice", vbuf);
     esp_http_client_set_header(c, "X-Web-Search", voice_get_web_search() ? "1" : "0");
+    if (voice_get_compare()) esp_http_client_set_header(c, "X-Compare-Stt", "1");
     if (hist) esp_http_client_set_header(c, "X-History", hist);
     memset(auth, 0, sizeof(auth));
     esp_err_t err = esp_http_client_open(c, -1);
@@ -389,7 +432,7 @@ static void run_once(void)
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(60000)); // wait for the player
     vStreamBufferDelete(s_play_sb);
     s_play_sb = NULL;
-    hist_add(s_transcript, s_reply);
+    hist_add(s_transcript, s_reply, compare_text());
     s_state = V_IDLE;
     if (s_stop) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); return; }
     vTaskDelay(pdMS_TO_TICKS(1500));
