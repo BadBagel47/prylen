@@ -25,6 +25,12 @@ Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
 1. Kärnan: glödande centrum med ringar som dras in när den lyssnar och sänds ut när den pratar.
 2. Linjen: en tunn oscilloskoplinje som skälver av ljud och blir en våg när den pratar.
 3. Kransen: staplar i en ring som pekar inåt när den lyssnar och utåt när den pratar.
+Ägaren bad om fler förslag samma dag; sidan har nu åtta:
+4. Bländaren: ett mekaniskt objektiv med lameller som drar ihop sig när den lyssnar och öppnar sig med rösten.
+5. Staplarna: en rad staplar som på en ljudanläggning.
+6. Svärmen: ljuspunkter som dras in när den lyssnar och sprutar ut när den pratar.
+7. Figuren: en slinga av två svängningar (Lissajous); mönstret ändras med röst och känsla.
+8. Radarn: svepande radar med ekon när den hör och pulser när den pratar.
 Känslorna bärs av färg och rörelse. Blir en ny ansiktsstil i menyn bredvid de andra.
 
 ## Parkerat
