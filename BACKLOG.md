@@ -19,7 +19,7 @@ Kostnad: några få ElevenLabs-uppläsningar för proven.
 Beslut 2026-12-04 (Q23): gör några olika förslag; effekterna ovan verkar bra.
 Steg 1 klart 2026-12-04: åtta ljudprov (A original, B nuvarande filter, C vocoder, D vocoder med röst, E ringmodulator, F metallisk dator, G gammal dator, H robot med tydlighet) ligger som filer i sessionen (mappen rostlabb, ingår inte i repot). Appen kunde inte öppna filerna; ägaren valde 2026-12-04 att lägga lyssningssidan på installationssidans webbplats under en olänkad adress (rostlabb-k7q3), som tas bort efter valet. Sidan: https://badbagel47.github.io/prylen/rostlabb-k7q3/ Ägaren 2026-12-04: ingen brådska att ta bort sidan (inget hemligt); funderar på vilka effekter vi kör med. Väntar på ägarens val.
 
-### F-056 – Ljudansikte utan ögon (Medel) – förslag, väntar på ägarens val
+### F-056 – Ljudansikte utan ögon (Medel) – Oscilloskopet och Oscilloskopet XY valda
 Ägarens önskemål 2026-12-04: ett ansikte som bygger på visualisering av ljud, med känslan av en lugn maskin som lyssnar och sedan visar när den pratar. Inga ögon. Egen design (D-016), ingen röd lins.
 Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
 1. Kärnan: glödande centrum med ringar som dras in när den lyssnar och sänds ut när den pratar.
@@ -32,7 +32,14 @@ Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
 7. Figuren: en slinga av två svängningar (Lissajous); mönstret ändras med röst och känsla.
 8. Radarn: svepande radar med ekon när den hör och pulser när den pratar.
 Ägaren bad om ett oscilloskop; tre lades först på sidan (nu elva förslag): Oscilloskopet (rutnät, grönt efterglödande spår, kurvan följer rösten; känslan syns i kurvans form), Oscilloskopet XY (strålen ritar figurer) och Oscilloskopet i färg (spåret får känslans färg). Efterglöden görs på prylen genom att rita de senaste spåren svagare.
+Beslut 2026-12-04: vi provar 1 (Oscilloskopet) och 2 (Oscilloskopet XY) som nya ansiktsstilar.
+Ägaren nämnde också en variant med en vågrät linje som löser upp sig vid ljud. Skiss tillagd som "Upplösningen": linjen löses upp i lysande punkter när det hörs ljud och drar ihop sig i tystnaden. Väntar på Q25 (är det den ägaren menar).
 Känslorna bärs av färg och rörelse. Blir en ny ansiktsstil i menyn bredvid de andra.
+
+### F-057 – Orakelkulan: skaka prylen och få ett svar (Låg) – förslag, väntar på Q24
+Ägarens önskemål 2026-12-04: en "8-boll" som säger svaret på svenska när man skakar prylen.
+Förslag: en ny app, "Orakel", bredvid Assistent och Klocka (svep dit). Egen design, inte en kopia av den kända leksaken: en mörk, glödande kula där svaret flyter fram ur dimman. Tänk på en ja/nej-fråga och skaka; rörelsesensorn (QMI8658, som redan används för vridningen) känner av skakningen. Skakningar räknas bara i Orakel-appen. Svaren är egna, på svenska och i prylens torra ton, cirka 20 stycken: jakande, nekande och undvikande, till exempel "Mina beräkningar säger ja.", "Inte en chans.", "Fråga igen när du menar allvar." Svaret visas och läses upp med prylens valda röst (och robotfilter).
+Q24: (a) fasta svar som visas direkt och läses upp via servern (kort väntan, utan nät bara text), eller (b) Claude hittar på ett nytt svar varje gång i prylens personlighet (mer variation, någon sekunds väntan, kräver nät). Rekommendation: (a), med (b) som möjligt tillval senare.
 
 ## Parkerat
 
@@ -387,7 +394,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-053
 - **D** – standardmodell, hög nivå – Röstlabb för robotröst
   - F-055
-- **E** – standardmodell, medel nivå – Ljudansikte (efter ägarens val)
+- **E** – standardmodell, hög nivå – Ljudansikten: Oscilloskopet och Oscilloskopet XY
   - F-056
+- **F** – standardmodell, medel nivå – Orakelkulan (efter Q24)
+  - F-057
 - Väntar på provning på hårdvaran: F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
