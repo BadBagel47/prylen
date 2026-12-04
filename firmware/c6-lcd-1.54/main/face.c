@@ -6,6 +6,7 @@
 #include "esp_random.h"
 #include "lvgl.h"
 #include "app.h"
+#include "face_sound.h"
 
 typedef struct { float w, h, lid_in, lid_out, bottom, dx, dy; } eye_t;
 typedef struct { eye_t e[2]; } face_t;
@@ -17,14 +18,22 @@ typedef struct {
     bool visor;
     bool evil;   // F-026: permanent inner frown and slit pupils
     bool pixel;  // F-027: hand-drawn pixel sprites
+    int sound;   // F-056: a sound face without eyes (SOUND_*), 0 for eyes
 } style_t;
 
 static const style_t STYLES[] = {
-    {"Glöd", 0x35E0FF, 56, 76, LV_RADIUS_CIRCLE, 48, false, false, false},
-    {"Bärnsten", 0xFFB020, 66, 60, 16, 50, false, false, false},
-    {"Visir", 0x7CFF6B, 44, 44, LV_RADIUS_CIRCLE, 42, true, false, false},
-    {"Retro", 0xFF4FD8, 60, 80, LV_RADIUS_CIRCLE, 50, false, false, true},
-    {"Ond", 0xFF2D2D, 64, 46, 8, 50, false, true, false},
+    {"Glöd", 0x35E0FF, 56, 76, LV_RADIUS_CIRCLE, 48, false, false, false, 0},
+    {"Bärnsten", 0xFFB020, 66, 60, 16, 50, false, false, false, 0},
+    {"Visir", 0x7CFF6B, 44, 44, LV_RADIUS_CIRCLE, 42, true, false, false, 0},
+    {"Retro", 0xFF4FD8, 60, 80, LV_RADIUS_CIRCLE, 50, false, false, true, 0},
+    {"Ond", 0xFF2D2D, 64, 46, 8, 50, false, true, false, 0},
+    // F-056: sound faces without eyes
+    {"Oscilloskop", 0x7DFF9A, 0, 0, 0, 0, false, false, false, SOUND_SCOPE},
+    {"Oscilloskop XY", 0x7DFF9A, 0, 0, 0, 0, false, false, false, SOUND_SCOPE_XY},
+    {"Oscilloskop färg", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_SCOPE_COLOR},
+    {"Upplösning", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_DISSOLVE},
+    {"Linje", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_LINE},
+    {"Svärm", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_SWARM},
 };
 
 // Retro sprites, 7x8 cells of 10 px, for the LEFT eye (inner side = right).
@@ -209,6 +218,7 @@ static void draw_cb(lv_event_t *ev)
 {
     lv_layer_t *layer = lv_event_get_layer(ev);
     const style_t *st = &STYLES[s_style];
+    if (st->sound) { sound_draw(layer, st->sound); return; }
     s_lid_color = st->visor ? lv_color_hex(0x0E2A26) : lv_color_black();
     if (st->visor) {
         draw_rect(layer, s_lid_color, LV_OPA_COVER, 46, 20, CY - 50, 220, CY + 50);
@@ -229,9 +239,26 @@ static bool differs(const face_t *a, const face_t *b)
     return false;
 }
 
+// F-056: sound faces animate on their own clock, about 20 frames a second
+#define SOUND_FRAME_MS 50
+static void sound_face_tick(const style_t *st, uint32_t now)
+{
+    static uint32_t last;
+    if (now - last < SOUND_FRAME_MS) return;
+    float dt = last ? (now - last) / 1000.0f : 0.05f;
+    if (dt > 0.2f) dt = 0.2f;
+    last = now;
+    int mode = s_emotion == EMO_LISTENING ? SOUND_LISTEN : s_emotion == EMO_THINKING ? SOUND_THINK
+             : voice_speak_progress() >= 0 ? SOUND_SPEAK : SOUND_IDLE;
+    sound_tick(st->sound, dt, mode, s_talk_target, s_emotion);
+    lv_area_t a = {0, 2, 239, 199};
+    lv_obj_invalidate_area(s_obj, &a);
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
+    if (STYLES[s_style].sound) { sound_face_tick(&STYLES[s_style], now); return; }
     make_target(s_emotion, &s_target);
     float *c = (float *)&s_cur, *tg = (float *)&s_target;
     for (size_t i = 0; i < sizeof(face_t) / sizeof(float); i++) c[i] = lerp(c[i], tg[i], 0.22f);
