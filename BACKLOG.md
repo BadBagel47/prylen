@@ -31,6 +31,7 @@ Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
 6. Svärmen: ljuspunkter som dras in när den lyssnar och sprutar ut när den pratar.
 7. Figuren: en slinga av två svängningar (Lissajous); mönstret ändras med röst och känsla.
 8. Radarn: svepande radar med ekon när den hör och pulser när den pratar.
+Ägaren bad om ett oscilloskop; tre lades först på sidan (nu elva förslag): Oscilloskopet (rutnät, grönt efterglödande spår, kurvan följer rösten; känslan syns i kurvans form), Oscilloskopet XY (strålen ritar figurer) och Oscilloskopet i färg (spåret får känslans färg). Efterglöden görs på prylen genom att rita de senaste spåren svagare.
 Känslorna bärs av färg och rörelse. Blir en ny ansiktsstil i menyn bredvid de andra.
 
 ## Parkerat
