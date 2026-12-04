@@ -12,6 +12,11 @@ Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig meni
 Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
 Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
 
+### F-055 – Robotröst med riktiga effekter (Medel) – förslag, väntar på Q23
+Ägaren 2026-12-04: vill ha en röst med mer effekter, som robot eller liknande. Robotfiltret vi byggde (F-030) är inte på den nivån. Tidigare försök att designa en robotröst direkt i ElevenLabs gav mänskliga röster (F-029).
+Förslag: ett "röstlabb" i två steg. (1) Samma mening läses upp med prylens röst och bearbetas på datorn med flera effekter: vocoder (stämman spelas av en syntetisk ton, som klassiska robotar), ringmodulator (metalliskt, burkigt), plattad tonhöjd med metallisk klang (kall dator), bitkross (gammal dator), samt nuvarande filter som jämförelse. Ägaren lyssnar på en sida och väljer. (2) Den valda effekten byggs in i prylen. Effekten körs på prylen, eftersom Cloudflares gratisplan bara ger 10 ms processortid per anrop. Prylens chip saknar flyttalsenhet, så effekten skrivs med heltalsräkning; en vocoder med cirka 16 band bör rymmas.
+Kostnad: några få ElevenLabs-uppläsningar för proven.
+
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé, ingår nu i F-053
@@ -362,5 +367,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-052
 - **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
+- **D** – standardmodell, hög nivå – Röstlabb för robotröst (efter Q23)
+  - F-055
 - Väntar på provning på hårdvaran: F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
