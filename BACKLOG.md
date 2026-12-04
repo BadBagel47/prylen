@@ -16,6 +16,7 @@ Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelse
 Ägarens önskemål 2026-12-04. Idag tolkar ElevenLabs Scribe (version 2, svenska) rösten till text. Whisper (large-v3-turbo) finns i Cloudflares egen AI-tjänst; då stannar inspelningen hos Cloudflare, och det ryms troligen i Cloudflares dagliga gratiskvot.
 Förslag: en provperiod där servern skickar varje inspelning till båda samtidigt. Svaret bygger fortfarande på ElevenLabs, men "Senaste svar" visar båda tolkningarna och hur lång tid varje tog, till exempel "ElevenLabs (0,6 s): …" och "Whisper (0,4 s): …". Slås på och av i menyn ("Jämför taligenkänning"). När ägaren har sett tillräckligt väljer ägaren vilken som ska användas.
 Förutsättning: servern behöver tillgång till Cloudflares AI-tjänst (en inställning i serverns konfiguration, ingen ny nyckel). Den använder Cloudflare-kontots AI-kvot, så INFRA tillfrågas först enligt beslutet om central hantering.
+Frågan skickad till INFRA 2026-12-04 (bindning i wrangler.toml, kvot, åtgärder för ägaren). Väntar på svar.
 
 ## Parkerat
 
