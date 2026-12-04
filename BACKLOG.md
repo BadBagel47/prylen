@@ -19,6 +19,14 @@ Kostnad: några få ElevenLabs-uppläsningar för proven.
 Beslut 2026-12-04 (Q23): gör några olika förslag; effekterna ovan verkar bra.
 Steg 1 klart 2026-12-04: åtta ljudprov (A original, B nuvarande filter, C vocoder, D vocoder med röst, E ringmodulator, F metallisk dator, G gammal dator, H robot med tydlighet) ligger som filer i sessionen (mappen rostlabb, ingår inte i repot). Appen kunde inte öppna filerna; ägaren valde 2026-12-04 att lägga lyssningssidan på installationssidans webbplats under en olänkad adress (rostlabb-k7q3), som tas bort efter valet. Sidan: https://badbagel47.github.io/prylen/rostlabb-k7q3/ Ägaren 2026-12-04: ingen brådska att ta bort sidan (inget hemligt); funderar på vilka effekter vi kör med. Väntar på ägarens val.
 
+### F-056 – Ljudansikte utan ögon (Medel) – förslag, väntar på ägarens val
+Ägarens önskemål 2026-12-04: ett ansikte som bygger på visualisering av ljud, med känslan av en lugn maskin som lyssnar och sedan visar när den pratar. Inga ögon. Egen design (D-016), ingen röd lins.
+Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
+1. Kärnan: glödande centrum med ringar som dras in när den lyssnar och sänds ut när den pratar.
+2. Linjen: en tunn oscilloskoplinje som skälver av ljud och blir en våg när den pratar.
+3. Kransen: staplar i en ring som pekar inåt när den lyssnar och utåt när den pratar.
+Känslorna bärs av färg och rörelse. Blir en ny ansiktsstil i menyn bredvid de andra.
+
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé, ingår nu i F-053
@@ -372,5 +380,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-053
 - **D** – standardmodell, hög nivå – Röstlabb för robotröst
   - F-055
+- **E** – standardmodell, medel nivå – Ljudansikte (efter ägarens val)
+  - F-056
 - Väntar på provning på hårdvaran: F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
