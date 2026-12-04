@@ -4,11 +4,17 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-Inga öppna ärenden.
+### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – förslag
+Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
+Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
+
+### F-053 – Påminnelser och timer via rösten (Medel) – förslag, ersätter F-036
+Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
+Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
 
 ## Parkerat
 
-### F-036 – Timer-app (Låg) – idé
+### F-036 – Timer-app (Låg) – idé, ingår nu i F-053
 Ägaren 2026-12-03: kanske senare. Äggklocka med pling, ställs med tryck eller med rösten. Bygger på D-035.
 
 ### F-032 – Visa pågående Claude-sessioner på prylen (Parkerad 2026-12-03 – ägaren: en fundering, inget nu)
@@ -341,5 +347,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- Inga öppna ärenden. Väntar på provning på hårdvaran: B-050, B-051.
+- **A** – standardmodell, hög nivå – Strömmande samtal
+  - F-052
+- **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
+  - F-053
+- Väntar på provning på hårdvaran: B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
