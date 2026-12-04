@@ -34,12 +34,14 @@ Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
 Ägaren bad om ett oscilloskop; tre lades först på sidan (nu elva förslag): Oscilloskopet (rutnät, grönt efterglödande spår, kurvan följer rösten; känslan syns i kurvans form), Oscilloskopet XY (strålen ritar figurer) och Oscilloskopet i färg (spåret får känslans färg). Efterglöden görs på prylen genom att rita de senaste spåren svagare.
 Beslut 2026-12-04: vi provar 1 (Oscilloskopet) och 2 (Oscilloskopet XY) som nya ansiktsstilar.
 Ägaren nämnde också en variant med en vågrät linje som löser upp sig vid ljud. Skiss tillagd som "Upplösningen": linjen löses upp i lysande punkter när det hörs ljud och drar ihop sig i tystnaden. Väntar på Q25 (är det den ägaren menar).
+Ägaren 2026-12-04: "Vi provar att göra ansiktena 2, 3, 4, 6 och 10" (sidans numrering efter att Upplösningen lagts till: 2 Oscilloskopet XY, 3 Oscilloskopet i färg, 4 Upplösningen, 6 Linjen, 10 Svärmen). Bekräftas med ägaren innan bygget.
 Känslorna bärs av färg och rörelse. Blir en ny ansiktsstil i menyn bredvid de andra.
 
-### F-057 – Orakelkulan: skaka prylen och få ett svar (Låg) – förslag, väntar på Q24
+### F-057 – Orakelkulan: skaka prylen och få ett svar (Låg)
 Ägarens önskemål 2026-12-04: en "8-boll" som säger svaret på svenska när man skakar prylen.
 Förslag: en ny app, "Orakel", bredvid Assistent och Klocka (svep dit). Egen design, inte en kopia av den kända leksaken: en mörk, glödande kula där svaret flyter fram ur dimman. Tänk på en ja/nej-fråga och skaka; rörelsesensorn (QMI8658, som redan används för vridningen) känner av skakningen. Skakningar räknas bara i Orakel-appen. Svaren är egna, på svenska och i prylens torra ton, cirka 20 stycken: jakande, nekande och undvikande, till exempel "Mina beräkningar säger ja.", "Inte en chans.", "Fråga igen när du menar allvar." Svaret visas och läses upp med prylens valda röst (och robotfilter).
 Q24: (a) fasta svar som visas direkt och läses upp via servern (kort väntan, utan nät bara text), eller (b) Claude hittar på ett nytt svar varje gång i prylens personlighet (mer variation, någon sekunds väntan, kräver nät). Rekommendation: (a), med (b) som möjligt tillval senare.
+Beslut 2026-12-04 (Q24): (a) fasta svar.
 
 ## Parkerat
 
@@ -390,7 +392,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 - **A** – standardmodell, hög nivå – Ljudansikten: Oscilloskopet och Oscilloskopet XY
   - F-056
-- **B** – standardmodell, medel nivå – Orakelkulan (efter Q24)
+- **B** – standardmodell, medel nivå – Orakelkulan
   - F-057
 - **C** – standardmodell, hög nivå – Strömmande samtal
   - F-052

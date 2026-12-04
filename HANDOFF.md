@@ -52,6 +52,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 - 2026-12-02: Keep all three face styles for now (D-016). Sound effects and music parked (F-018). Auto-rotate in all four directions (F-023). Hide text with a short tap and a menu option (F-024).
 - 2026-12-02 (Q8): Prylen's personality is "middle": cool, dryly superior, at most one ironic turn per reply, never truly mean, serious for serious questions (F-029). The voice is described only by its own traits, never as a copy of GLaDOS.
 - 2026-12-03: No wake word for now (F-010 parked).
+- 2026-12-04 (Q24): The oracle ball (F-057) uses a fixed list of answers, spoken via the server.
 - 2026-12-03 (Q21): Wi-Fi without a cable through the device's own temporary access point with a QR code and a setup page (F-048).
 - 2026-12-03 (Q20): Long replies scroll while spoken, and swipe up on the face opens "Senaste svar" (F-046).
 - 2026-12-03 (Q19): Show used quota in the menu (F-044). Claude: the Worker estimates cost from response usage (no admin key). ElevenLabs: read subscription usage with the existing key which INFRA confirmed 2026-12-03 has "User: Access" (ElevenLabs has no separate read level for User); noted in trythis-infra/NYCKLAR.md.
