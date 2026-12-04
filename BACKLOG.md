@@ -80,6 +80,7 @@ Frågan skickad till INFRA 2026-12-04. INFRA svarade samma dag:
 - Gratiskvot 10 000 Neurons per dag, cirka 214 minuter Whisper-ljud per dag. Kontot har gratisplanen: över kvoten nekas anropen i stället för att kosta. Ett misslyckat Whisper-anrop ska visas i prylen, inte stoppa svaret. Kontrollera att modellen svarar på gratisplanen.
 - Ägaren behöver inte göra något i Cloudflare. Inspelningarna behandlas då även av Cloudflare (globalt); skrivs in i docs/PRIVACY.md.
 Redo att köras.
+- Servern med AI-kopplingen byggdes av Cloudflare utan behörighetsfel 2026-12-04 och svarar "prylen: redo" (kontrollflödet).
 - Klar 2026-12-04: menyknappen "Jämför tolkning: på/av" (av från början). När den är på visar "Senaste svar" båda tolkningarna med tid i stället för "Du: …", eller varför Whisper inte svarade. Inte provad på hårdvaran än.
 
 ### B-051 – Klockskärmen släcks och tänds om och om igen med laddaren i (Medel)
