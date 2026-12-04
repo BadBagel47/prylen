@@ -4,15 +4,8 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-050 – Omstartsloop när batteriet är tomt (Medel) – Pågår 2026-12-04, session 019KYzrCMj9JxDHRuseV9aPL
-Ägaren 2026-12-04: menyn visar 70 oväntade omstarter, senaste "strömavbrott" (spänningsfall). Troligast hände de när batteriet var tomt (3,2 V, B-049): prylen startar, wifi drar en strömtopp, spänningen sjunker, prylen startar om, om och om igen. Det tömmer batteriet ytterligare, och djupurladdning sliter på LiPo-batterier.
-Förslag: under cirka 3,4 V på batteri visar prylen "Batteriet är tomt – ladda mig" i några sekunder och går sedan i djupsömn. Den vaknar varje minut och kollar spänningen, och startar som vanligt när den laddas. Varning redan vid cirka 10 %. Menyn visar också när den senaste oväntade omstarten skedde och vid vilken spänning, och räknaren kan nollställas.
+Inga öppna ärenden.
 
-### B-051 – Klockskärmen släcks och tänds om och om igen med laddaren i (Medel) – Pågår 2026-12-04, session 019KYzrCMj9JxDHRuseV9aPL
-Ägaren 2026-12-03/04: med klockan framme och laddaren i (Ugreen-laddare, Apples iPad-kabel, batteriet nästan fullt) blev skärmen svart och kom tillbaka av sig själv, ett par gånger med cirka två minuters mellanrum. Inte på inställningsskärmen; efter byte tillbaka till klockan några minuter utan problem.
-Orsak (hittad i koden): troligen ingen omstart utan F-042 som slår av och på. Prylen avgör "laddar" av hur spänningen rör sig. Med nästan fullt batteri står spänningen nästan still, och ett litet mätbrus eller en kort strömtopp från wifi räcker för att prylen ska tro att laddaren dragits ur. Då släcks klockskärmen (efter 3 minuter utan tryck), och när en ny mätning ser laddning igen tänds den till dämpat läge. Menyns "Senaste omstart: strömavbrott" och de 70 omstarterna kommer troligen från när batteriet var tomt (B-050).
-Förslag: laddningsläget blir "trögt": det ändras bara när flera mätningar i rad visar ett tydligt hopp upp (sladd i) eller ned (sladd ur), eller när spänningen tydligt sjunker över flera minuter. Brus och korta toppar räknas inte. Kontroll från ägaren: står räknaren för oväntade omstarter fortfarande på 70? Då var det ingen omstart.
-Ägaren 2026-12-04: hände igen (svart cirka 10 sekunder). Räknaren står kvar på 70 och senaste omstart är fortfarande "strömavbrott", alltså ingen omstart. Orsaken bekräftad.
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé
@@ -66,6 +59,18 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### B-051 – Klockskärmen släcks och tänds om och om igen med laddaren i (Medel)
+Ägaren 2026-12-03/04: med klockan framme och laddaren i (Ugreen-laddare, Apples iPad-kabel, batteriet nästan fullt) blev skärmen svart och kom tillbaka av sig själv, ett par gånger med cirka två minuters mellanrum. Inte på inställningsskärmen; efter byte tillbaka till klockan några minuter utan problem.
+Orsak (hittad i koden): troligen ingen omstart utan F-042 som slår av och på. Prylen avgör "laddar" av hur spänningen rör sig. Med nästan fullt batteri står spänningen nästan still, och ett litet mätbrus eller en kort strömtopp från wifi räcker för att prylen ska tro att laddaren dragits ur. Då släcks klockskärmen (efter 3 minuter utan tryck), och när en ny mätning ser laddning igen tänds den till dämpat läge. Menyns "Senaste omstart: strömavbrott" och de 70 omstarterna kommer troligen från när batteriet var tomt (B-050).
+Förslag: laddningsläget blir "trögt": det ändras bara när flera mätningar i rad visar ett tydligt hopp upp (sladd i) eller ned (sladd ur), eller när spänningen tydligt sjunker över flera minuter. Brus och korta toppar räknas inte. Kontroll från ägaren: står räknaren för oväntade omstarter fortfarande på 70? Då var det ingen omstart.
+Ägaren 2026-12-04: hände igen (svart cirka 10 sekunder). Räknaren står kvar på 70 och senaste omstart är fortfarande "strömavbrott", alltså ingen omstart. Orsaken bekräftad.
+- Klar 2026-12-04: laddningsläget ändras bara av ett tydligt hopp i två mätningar i rad, av full spänning, eller av en tydligt sjunkande spänning över fem minuter. Drar man ur sladden med fullt batteri kan "laddar" ligga kvar några minuter. Inte provad på hårdvaran än.
+
+### B-050 – Omstartsloop när batteriet är tomt (Medel)
+Ägaren 2026-12-04: menyn visar 70 oväntade omstarter, senaste "strömavbrott" (spänningsfall). Troligast hände de när batteriet var tomt (3,2 V, B-049): prylen startar, wifi drar en strömtopp, spänningen sjunker, prylen startar om, om och om igen. Det tömmer batteriet ytterligare, och djupurladdning sliter på LiPo-batterier.
+Förslag: under cirka 3,4 V på batteri visar prylen "Batteriet är tomt – ladda mig" i några sekunder och går sedan i djupsömn. Den vaknar varje minut och kollar spänningen, och startar som vanligt när den laddas. Varning redan vid cirka 10 %. Menyn visar också när den senaste oväntade omstarten skedde och vid vilken spänning, och räknaren kan nollställas.
+- Klar 2026-12-04: vid cirka 10 % varnar prylen med ett pip och "Batteriet är snart slut – ladda mig". Under 3,40 V på batteri i cirka 10 sekunder visar den "Batteriet är tomt – ladda mig", släcker skärmen och somnar. Den vaknar varje minut, kollar spänningen och startar när den laddas eller spänningen återhämtat sig. Startar den om av spänningsfall med tomt batteri somnar den direkt i stället för att starta wifi igen. Menyn visar "Senaste oväntade" med tid, spänning, laddare eller batteri och drifttid, och knappen "Nollställ omstarter". Inte provad på hårdvaran än.
 
 ### B-049 – Batteriet visar 0 % vid 3,21 V (Medel)
 Ägaren 2026-12-03: menyn visar "0 % (3,21 V)" på batteri. 3,2 V är i praktiken ett tomt LiPo-batteri, så siffran kan stämma om prylen gått länge på batteri. Men mätningen sker genom en spänningsdelare med högt motstånd (200k/100k), och sådana kan läsa för lågt på ESP32-C6. Kontroll: ladda fullt och läs spänningen med sladden i (bör vara cirka 4,15–4,2 V) och direkt efter att sladden dragits ur (bör vara cirka 4,1 V). Ligger den klart lägre läser mätningen fel och behöver en korrigering.
@@ -336,7 +341,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-03 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Batteriskydd och felsökning av omstarter
-  - B-050
-  - B-051
+- Inga öppna ärenden. Väntar på provning på hårdvaran: B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

@@ -562,7 +562,7 @@ static void refresh_cb(lv_timer_t *t)
         static char info[900];
         snprintf(info, sizeof(info),
                  "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
-                 "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d",
+                 "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
@@ -570,7 +570,8 @@ static void refresh_cb(lv_timer_t *t)
                  batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
-                 restart_reason(), restart_unexpected_count());
+                 restart_reason(), restart_unexpected_count(),
+                 restart_unexpected_info()[0] ? "\nSenaste oväntade: " : "", restart_unexpected_info());
         lv_label_set_text(lbl_info, info);
     }
 
@@ -740,6 +741,12 @@ static void on_rot(lv_event_t *e)
     update_toggle_labels();
 }
 
+static void on_reset_restarts(lv_event_t *e)
+{
+    restart_reset_count();
+    ui_set_alert("Räknaren för omstarter är nollställd");
+}
+
 static void on_calibrate(lv_event_t *e)
 {
     load_app(APP_ASSIST, LV_SCREEN_LOAD_ANIM_NONE);
@@ -850,6 +857,7 @@ void ui_init(void)
     make_button(col, "Lägg till wifi", on_setup_open, NULL);
     make_button(col, "Sparade wifi", on_nets_open, NULL);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);
+    make_button(col, "Nollställ omstarter", on_reset_restarts, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);
     make_button(col, "Tillbaka", on_back, NULL);
     update_vol_style_labels();

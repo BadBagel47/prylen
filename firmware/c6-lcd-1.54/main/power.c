@@ -8,6 +8,12 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "driver/usb_serial_jtag.h"
+#include "driver/gpio.h"
+#include "esp_sleep.h"
+#include "esp_system.h"
+#include "esp_wifi.h"
+#include "esp_attr.h"
+#include <time.h>
 #include "bsp_power_manager.h"
 #include "app.h"
 
@@ -20,12 +26,26 @@ static const char *TAG = "power";
 #define HIST_N         31      // 60 min window
 #define HIST_MIN       8       // at least 16 min of data before estimating
 #define FULL_V         4.17f   // at or above this the charger is holding the cell
+#define STEP_V         0.04f   // a plug or unplug moves the reading at least this much
+#define EMPTY_V        3.40f   // B-050: below this on battery the device sleeps
+#define RESUME_V       3.55f   // after sleeping, start again above this (or when charging)
+#define EMPTY_SAMPLES  5       // about 10 s below EMPTY_V before sleeping
+#define SLEEP_CHECK_S  60      // while empty, wake every minute to check for a charger
+#define PIN_BL         GPIO_NUM_6
+#define PIN_PA         GPIO_NUM_15
+
+// B-050/B-051: last known state, kept across a restart (not across power loss)
+#define DIAG_MAGIC 0x50524C4E
+typedef struct { uint32_t magic; float volt; uint8_t usb; uint32_t uptime_s; int64_t when; } diag_t;
+static RTC_NOINIT_ATTR diag_t s_diag;
+static RTC_DATA_ATTR float s_sleep_v; // voltage when the device went to sleep empty
 
 static volatile float s_volt;      // smoothed voltage, 0 = unknown
 static volatile int s_level = -1;  // shown percent (steps of 5), -1 = unknown
 static volatile bool s_usb, s_charging;
 static volatile float s_rate;      // percent per hour on battery, 0 = not known yet
 static volatile int s_rate_wait_min = -1;
+static bool s_adc_ready;
 
 // Resting LiPo voltage to percent
 static const float k_curve[][2] = {
@@ -65,7 +85,8 @@ static void power_task(void *arg)
     static float hist[HIST_N];
     int hn = 0;
     int64_t hist_next = 0, hist_start = 0;
-    bool was_usb = true;
+    bool was_usb = true, warned = false;
+    int up_n = 0, dn_n = 0, empty_n = 0;
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(SAMPLE_MS));
@@ -77,22 +98,47 @@ static void power_task(void *arg)
 
         float prev = s_volt;
         if (prev <= 0) prev = v;
-        // Plugging in lifts the reading at once, pulling the cable drops it
-        if (v - prev > 0.04f) s_charging = true;
-        else if (prev - v > 0.04f) s_charging = false;
+        // B-051: the charging state is sticky. Plugging in lifts the reading at once and
+        // pulling the cable drops it; only a step seen in two samples in a row counts,
+        // so noise and short Wi-Fi peaks no longer flip it.
+        up_n = v - prev > STEP_V ? up_n + 1 : 0;
+        dn_n = prev - v > STEP_V ? dn_n + 1 : 0;
+        if (up_n >= 2) s_charging = true;
+        if (dn_n >= 2) s_charging = false;
         float sm = prev * 0.8f + v * 0.2f;
         s_volt = sm;
+        if (sm >= FULL_V) s_charging = true; // the charger holds a full cell here
 
         // Slow trend over the last five minutes (catches charging that began before start)
         float old = tn == TREND_N ? trend[ti] : trend[0];
         trend[ti] = sm;
         ti = (ti + 1) % TREND_N;
         if (tn < TREND_N) tn++;
-        else if (sm - old > 0.02f) s_charging = true;
-        else if (old - sm > 0.01f) s_charging = false;
+        else if (sm - old > 0.015f) s_charging = true;
+        else if (old - sm > 0.03f) s_charging = false; // clearly falling: on battery
 
-        bool usb = jtag || s_charging || sm >= FULL_V;
+        bool usb = jtag || s_charging;
         s_usb = usb;
+
+        // Remember the state in case of an unexpected restart (B-050)
+        s_diag.magic = DIAG_MAGIC;
+        s_diag.volt = sm;
+        s_diag.usb = usb;
+        s_diag.uptime_s = (uint32_t)(esp_timer_get_time() / 1000000);
+        time_t now_t = time(NULL);
+        s_diag.when = now_t > 1700000000 ? (int64_t)now_t : 0;
+
+        // Low battery: warn at 10 %, sleep when empty (B-050)
+        if (usb) { warned = false; empty_n = 0; }
+        else {
+            if (!warned && sm < 3.69f) {
+                warned = true;
+                ui_set_alert("Batteriet är snart slut – ladda mig");
+                audio_beep(523, 150);
+            }
+            empty_n = sm < EMPTY_V ? empty_n + 1 : 0;
+            if (empty_n >= EMPTY_SAMPLES) power_sleep_empty(sm, true);
+        }
 
         float pct = volt_to_pct(sm);
         int shown = (int)(pct / 5 + 0.5f) * 5;
@@ -123,9 +169,59 @@ static void power_task(void *arg)
     }
 }
 
+static void adc_init_once(void)
+{
+    if (!s_adc_ready) { bsp_power_manager_init(); s_adc_ready = true; }
+}
+
+// B-050: the battery is empty. Say so, switch everything off and sleep; the device
+// wakes every minute and starts again once it is charging.
+void power_sleep_empty(float volt, bool tell)
+{
+    if (tell) {
+        ui_set_alert("Batteriet är tomt – ladda mig");
+        vTaskDelay(pdMS_TO_TICKS(5000));
+    }
+    s_sleep_v = volt;
+    esp_wifi_stop();
+    gpio_set_direction(PIN_BL, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_BL, 0);
+    gpio_set_direction(PIN_PA, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_PA, 0);
+    gpio_hold_en(PIN_BL); // GPIO6 is an LP pin: the backlight stays off in deep sleep
+    esp_sleep_enable_timer_wakeup((uint64_t)SLEEP_CHECK_S * 1000000);
+    esp_deep_sleep_start();
+}
+
+// Called first at start-up. After an empty-battery sleep, go back to sleep unless the
+// battery recovered or is charging. After a brown-out on an empty battery, sleep
+// instead of starting Wi-Fi again (that is what caused the restart loop).
+void power_boot_check(void)
+{
+    bool woke = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER;
+    adc_init_once();
+    float v = read_avg();
+    if (v > 0) {
+        if (woke && v < RESUME_V && v - s_sleep_v < STEP_V) power_sleep_empty(v, false);
+        if (!woke && esp_reset_reason() == ESP_RST_BROWNOUT && v < EMPTY_V) power_sleep_empty(v, false);
+    }
+    gpio_hold_dis(PIN_BL);
+}
+
+// Last known state before an unexpected restart, or false
+bool power_last_diag(float *volt, bool *usb, uint32_t *uptime_s, int64_t *when)
+{
+    if (s_diag.magic != DIAG_MAGIC) return false;
+    *volt = s_diag.volt;
+    *usb = s_diag.usb;
+    *uptime_s = s_diag.uptime_s;
+    *when = s_diag.when;
+    return true;
+}
+
 void power_start(void)
 {
-    bsp_power_manager_init();
+    adc_init_once();
     xTaskCreate(power_task, "power", 3072, NULL, 2, NULL);
 }
 

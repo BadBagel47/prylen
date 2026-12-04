@@ -49,6 +49,7 @@ void app_main(void)
     ESP_LOGI(TAG, "prylen %s starting", app_version());
     settings_init();
     restart_init();
+    power_boot_check(); // B-050: may go back to sleep while the battery is empty
     i2c_master_bus_handle_t bus = bsp_i2c_init();
     bsp_spi_init();
     audio_init(bus);

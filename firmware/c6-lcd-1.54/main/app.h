@@ -20,6 +20,8 @@ void restart_init(void);
 const char *restart_reason(void);
 bool restart_quiet(void);        // true unless the device was switched on
 int restart_unexpected_count(void);
+const char *restart_unexpected_info(void); // B-050: when and how, or ""
+void restart_reset_count(void);
 void restart_mark_update(const char *version);
 
 // wifi.c
@@ -126,6 +128,9 @@ void usage_text(char *buf, size_t n);
 void power_start(void);
 int power_battery_level(void);
 bool power_on_battery(void);
+void power_boot_check(void);         // B-050: sleep again while the battery is empty
+void power_sleep_empty(float volt, bool tell);
+bool power_last_diag(float *volt, bool *usb, uint32_t *uptime_s, int64_t *when);
 float power_voltage(void);           // smoothed battery voltage, 0 = unknown
 float power_drain_per_hour(void);    // percent per hour on battery, 0 = not known yet
 int power_estimate_wait_min(void);   // minutes until an estimate, 0 = ready, -1 = on USB

@@ -76,6 +76,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-04: Run A: B-051 sticky charging detection (two-sample steps, full voltage, falling trend), B-050 low-battery warning at ~10 %, deep sleep below 3.40 V with a 60 s timer check (power_boot_check first in app_main), RTC_NOINIT diagnostics for unexpected restarts shown in the menu, counter reset button. Not yet tried on the hardware.
 - 2026-12-04: B-049 closed (battery reading plausible: 95 % while charging; 3.21 V was a truly empty battery). B-050 (restart loop on empty battery) and B-051 (brownout restart on the charger) proposed; owner said wait.
 - 2026-12-03: Owner verified F-048 on the hardware (added a network via the QR code).
 - 2026-12-03: Run A: F-048 Wi-Fi setup without a cable: setup.c (APSTA access point Prylen-XXXX with random WPA2 password, captive DNS, esp_http_server page to add/remove networks), QR screen (LV_USE_QRCODE) and "Sparade wifi" screen in the menu; auto-opens when nothing is saved. The join loop pauses while the AP runs. Not yet tried on the hardware.
