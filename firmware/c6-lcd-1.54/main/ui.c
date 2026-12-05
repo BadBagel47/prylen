@@ -678,6 +678,20 @@ static void refresh_cb(lv_timer_t *t)
         char batt[120], quota[160];
         battery_text(batt, sizeof(batt));
         usage_text(quota, sizeof(quota));
+        // F-058: when the device last started. The clock is set from the network
+        // after start, so the time is worked out backwards from the uptime.
+        char restart_text[120];
+        time_t now_t = time(NULL);
+        int64_t up_s = esp_timer_get_time() / 1000000;
+        if (now_t > 1700000000) {
+            time_t boot = now_t - (time_t)up_s;
+            struct tm tm;
+            localtime_r(&boot, &tm);
+            snprintf(restart_text, sizeof(restart_text), "%s, %d/%d kl %02d:%02d", restart_reason(),
+                     tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+        } else {
+            snprintf(restart_text, sizeof(restart_text), "%s", restart_reason());
+        }
         static char info[900];
         snprintf(info, sizeof(info),
                  "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
@@ -689,7 +703,7 @@ static void refresh_cb(lv_timer_t *t)
                  batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
-                 restart_reason(), restart_unexpected_count(),
+                 restart_text, restart_unexpected_count(),
                  restart_unexpected_info()[0] ? "\nSenaste oväntade: " : "", restart_unexpected_info());
         lv_label_set_text(lbl_info, info);
     }

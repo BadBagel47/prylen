@@ -78,6 +78,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-05: F-058 restart date and time in the menu (boot time = now minus uptime, once SNTP has set the clock). Not yet tried on the hardware.
 - 2026-12-04: Run A+B: F-056 six sound faces (main/face_sound.c, culled per draw strip via layer->_clip_area) and F-057 oracle app (shake detection in orient.c, POST /say on the Worker, voice_say in voice.c). Not yet tried on the hardware.
 - 2026-12-04: Run C: F-054 Whisper comparison (Workers AI binding in wrangler.toml; header X-Compare-Stt; menu "Jämför tolkning"; both transcripts in Senaste svar). Not yet tried on the hardware.
 - 2026-12-04: INFRA approved a Workers AI binding for F-054 in worker/wrangler.toml (no key; free plan 10k Neurons/day, calls are refused above it). If the Workers Build fails on AI permissions, the owner asks INFRA to add Workers AI (Read) to the shared build token.

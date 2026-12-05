@@ -73,6 +73,10 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ## Klart
 
+### F-058 – Datum och tid för senaste omstart (Låg)
+Ägarens önskemål 2026-12-05: visa när den senaste omstarten skedde.
+- Klar 2026-12-05: menyn visar till exempel "Senaste omstart: uppdatering till 0.1.25, 5/12 kl 09:14". Tiden räknas baklänges från hur länge prylen varit igång, så den syns först när klockan hämtats från nätet (några sekunder efter start). Senaste oväntade omstart hade redan tid (B-050). Inte provad på hårdvaran än.
+
 ### F-056 – Ljudansikte utan ögon (Medel)
 Ägarens önskemål 2026-12-04: ett ansikte som bygger på visualisering av ljud, med känslan av en lugn maskin som lyssnar och sedan visar när den pratar. Inga ögon. Egen design (D-016), ingen röd lins.
 Tre animerade skisser: https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
@@ -398,5 +402,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-053
 - **C** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
