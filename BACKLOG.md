@@ -75,7 +75,7 @@ Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordni
 
 ### F-058 – Datum och tid för senaste omstart (Låg)
 Ägarens önskemål 2026-12-05: visa när den senaste omstarten skedde.
-- Klar 2026-12-05: menyn visar till exempel "Senaste omstart: uppdatering till 0.1.25, 5/12 kl 09:14". Tiden räknas baklänges från hur länge prylen varit igång, så den syns först när klockan hämtats från nätet (några sekunder efter start). Senaste oväntade omstart hade redan tid (B-050). Inte provad på hårdvaran än.
+- Klar 2026-12-05: menyn visar till exempel "Senaste omstart: uppdatering till 0.1.26, 2026-12-05 09:14" (ISO-datum och 24-timmarsklocka enligt ägaren; samma format på "Senaste oväntade"). Tiden räknas baklänges från hur länge prylen varit igång, så den syns först när klockan hämtats från nätet (några sekunder efter start). Senaste oväntade omstart hade redan tid (B-050). Inte provad på hårdvaran än.
 
 ### F-056 – Ljudansikte utan ögon (Medel)
 Ägarens önskemål 2026-12-04: ett ansikte som bygger på visualisering av ljud, med känslan av en lugn maskin som lyssnar och sedan visar när den pratar. Inga ögon. Egen design (D-016), ingen röd lins.

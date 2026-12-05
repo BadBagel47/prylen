@@ -687,8 +687,8 @@ static void refresh_cb(lv_timer_t *t)
             time_t boot = now_t - (time_t)up_s;
             struct tm tm;
             localtime_r(&boot, &tm);
-            snprintf(restart_text, sizeof(restart_text), "%s, %d/%d kl %02d:%02d", restart_reason(),
-                     tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+            snprintf(restart_text, sizeof(restart_text), "%s, %04d-%02d-%02d %02d:%02d", restart_reason(),
+                     tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
         } else {
             snprintf(restart_text, sizeof(restart_text), "%s", restart_reason());
         }

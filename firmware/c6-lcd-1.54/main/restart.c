@@ -46,7 +46,7 @@ void restart_init(void)
                     time_t t = (time_t)when;
                     struct tm tm;
                     localtime_r(&t, &tm);
-                    n += snprintf(info + n, sizeof(info) - n, " %d/%d kl %02d:%02d", tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+                    n += snprintf(info + n, sizeof(info) - n, " %04d-%02d-%02d %02d:%02d", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
                 }
                 int mv = (int)(v * 1000 + 0.5f);
                 n += snprintf(info + n, sizeof(info) - n, ", %d,%02d V, %s, efter ", mv / 1000, (mv % 1000) / 10,
