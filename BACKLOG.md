@@ -19,12 +19,6 @@ Kostnad: några få ElevenLabs-uppläsningar för proven.
 Beslut 2026-12-04 (Q23): gör några olika förslag; effekterna ovan verkar bra.
 Steg 1 klart 2026-12-04: åtta ljudprov (A original, B nuvarande filter, C vocoder, D vocoder med röst, E ringmodulator, F metallisk dator, G gammal dator, H robot med tydlighet) ligger som filer i sessionen (mappen rostlabb, ingår inte i repot). Appen kunde inte öppna filerna; ägaren valde 2026-12-04 att lägga lyssningssidan på installationssidans webbplats under en olänkad adress (rostlabb-k7q3), som tas bort efter valet. Sidan: https://badbagel47.github.io/prylen/rostlabb-k7q3/ Ägaren 2026-12-04: ingen brådska att ta bort sidan (inget hemligt); funderar på vilka effekter vi kör med. Väntar på ägarens val.
 
-### F-059 – Partikelklot: roterande boll av punkter (Medel) – Pågår 2026-12-06, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens idé 2026-12-06: ett ansikte i form av en rund boll av partiklar som roterar. Storleken reagerar när prylen eller ägaren pratar. Vid ilska ser bollen (utöver färgen) oregelbunden ut.
-Förslag: cirka 200 punkter jämnt fördelade på en klotyta, som roterar långsamt i 3D. Punkter på baksidan är mindre och svagare, så att den ser rund ut. Storleken andas med rösten och mikrofonen. Känslan syns i färg och form: arg ger taggiga utbuktningar och ryckig rotation, glad en mjuk gungning, ledsen en långsam och lite tillplattad boll, nyfiken en lutad axel, sömnig en dämpad och långsam boll. Ryms i prylen: beräkningen tar någon millisekund per bild, och punkterna ritas som de andra ljudansiktena (cirka 20 bilder i sekunden). Hur mjukt det går beror på hur de nya ljudansiktena (F-056) klarar sig på hårdvaran.
-Skiss 2026-12-06 (ägaren bad om skiss först): "Partikelklotet" först på https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
-Ägaren samma dag: snurra åt andra hållet, arg lite mer taggig. Ändrat i skissen.
-
 ## Parkerat
 
 ### F-036 – Timer-app (Låg) – idé, ingår nu i F-053
@@ -78,6 +72,13 @@ Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
+
+### F-059 – Partikelklot: roterande boll av punkter (Medel)
+Ägarens idé 2026-12-06: ett ansikte i form av en rund boll av partiklar som roterar. Storleken reagerar när prylen eller ägaren pratar. Vid ilska ser bollen (utöver färgen) oregelbunden ut.
+Förslag: cirka 200 punkter jämnt fördelade på en klotyta, som roterar långsamt i 3D. Punkter på baksidan är mindre och svagare, så att den ser rund ut. Storleken andas med rösten och mikrofonen. Känslan syns i färg och form: arg ger taggiga utbuktningar och ryckig rotation, glad en mjuk gungning, ledsen en långsam och lite tillplattad boll, nyfiken en lutad axel, sömnig en dämpad och långsam boll. Ryms i prylen: beräkningen tar någon millisekund per bild, och punkterna ritas som de andra ljudansiktena (cirka 20 bilder i sekunden). Hur mjukt det går beror på hur de nya ljudansiktena (F-056) klarar sig på hårdvaran.
+Skiss 2026-12-06 (ägaren bad om skiss först): "Partikelklotet" först på https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
+Ägaren samma dag: snurra åt andra hållet, arg lite mer taggig. Ändrat i skissen.
+- Klar 2026-12-06: ny stil "Partikelklot" under "Ansikte" i menyn, som skissen: 200 punkter, snurrar från höger till vänster, taggig och ryckig när den är arg. Provad i simulatorn med prylens grafikbibliotek. Inte provad på hårdvaran än.
 
 ### F-058 – Datum och tid för senaste omstart (Låg)
 Ägarens önskemål 2026-12-05: visa när den senaste omstarten skedde.
@@ -408,7 +409,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-053
 - **C** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
   - F-055
-- **D** – standardmodell, medel nivå – Partikelklot
-  - F-059
-- Väntar på provning på hårdvaran: F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)

@@ -34,6 +34,7 @@ static const style_t STYLES[] = {
     {"Upplösning", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_DISSOLVE},
     {"Linje", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_LINE},
     {"Svärm", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_SWARM},
+    {"Partikelklot", 0x35E0FF, 0, 0, 0, 0, false, false, false, SOUND_SPHERE}, // F-059
 };
 
 // Retro sprites, 7x8 cells of 10 px, for the LEFT eye (inner side = right).

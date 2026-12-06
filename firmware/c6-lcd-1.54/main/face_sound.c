@@ -41,6 +41,14 @@ static particle_t s_swarm[NDOT];
 static dot_t s_dots[NDOT];
 static bool s_init;
 
+// F-059: particle sphere, points spread evenly over a sphere (Fibonacci lattice)
+#define NSPH 200
+typedef struct { float x, y, z, th, ph; } sp_t;
+typedef struct { int16_t x, y; uint8_t r, a; } spd_t;
+static sp_t s_sph[NSPH];
+static spd_t s_sphd[NSPH];
+static float s_sph_r = 56, s_sph_bob;
+
 static uint32_t emo_color(emotion_t e)
 {
     switch (e) {
@@ -230,6 +238,14 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
             s_swarm[i] = (particle_t){frand() * TAU, 20 + frand() * 80, frand()};
             s_dots[i] = (dot_t){0, 0, frand() * TAU, frand() * TAU, 0.6f + frand() * 0.8f, 0};
         }
+        const float ga = 3.14159265f * (3 - sqrtf(5));
+        for (int i = 0; i < NSPH; i++) {
+            float y = 1 - 2 * (i + 0.5f) / NSPH, rr = sqrtf(1 - y * y), th = ga * i;
+            sp_t *p = &s_sph[i];
+            p->x = cosf(th) * rr; p->y = y; p->z = sinf(th) * rr;
+            p->th = atan2f(p->z, p->x);   // fixed angles for the angry spikes
+            p->ph = asinf(y);
+        }
         s_init = true;
     }
     s_mode = mode;
@@ -254,6 +270,47 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
             p->a += dt * (mode == SOUND_THINK ? 1.6f : 0.25f) * sp * (0.5f + p->s);
             if (p->r < 8) p->r = 86 + frand() * 10;
             if (p->r > 96) p->r = 8 + frand() * 8;
+        }
+    } else if (kind == SOUND_SPHERE) {
+        float target = mode == SOUND_SPEAK ? 58 + s_lvl * 34 : mode == SOUND_LISTEN ? 56 + s_lvl * 20 :
+                       mode == SOUND_THINK ? 58 : 56 + sinf(s_t * 1.3f) * 3;
+        if (emo == EMO_SURPRISED) target += 10;
+        if (emo == EMO_SLEEPY) target *= 0.85f;
+        float k = dt * (mode == SOUND_SPEAK ? 14 : 6);
+        s_sph_r += (target - s_sph_r) * (k > 1 ? 1 : k);
+        // turns right to left (owner's choice); angry turns in jerks
+        float yaw = -s_t * (mode == SOUND_THINK ? 1.6f : 0.45f);
+        if (emo == EMO_ANGRY) yaw += 0.18f * sinf(s_t * 11) * sinf(s_t * 3.7f);
+        float tilt = emo == EMO_CURIOUS ? 0.75f + 0.15f * sinf(s_t * 0.7f) : 0.35f;
+        s_sph_bob = emo == EMO_HAPPY ? sinf(s_t * 2.2f) * 6 : 0;
+        float cy = cosf(yaw), sy = sinf(yaw), ct = cosf(tilt), st = sinf(tilt);
+        float band = sinf(s_t * 2.2f);
+        for (int i = 0; i < NSPH; i++) {
+            const sp_t *p = &s_sph[i];
+            float x = p->x, y = p->y, z = p->z, rad = 1;
+            if (emo == EMO_ANGRY) {
+                float v = sinf(7 * p->th + s_t * 3) * sinf(6 * p->ph - s_t * 2);
+                if (v > 0) rad += 0.62f * v * v * v;
+                rad += (frand() - 0.5f) * 0.09f;
+            }
+            if (emo == EMO_SAD) y *= 0.82f;
+            if (mode == SOUND_LISTEN) rad += sinf(y * 9 - s_t * 8) * s_lvl * 0.05f;
+            float x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+            float y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+            float depth = (z2 + 1) / 2;   // 0 back .. 1 front
+            float a = 0.18f + 0.82f * depth, size = 0.8f + depth * 2.2f;
+            if (mode == SOUND_THINK) {
+                float q = (y - band) / 0.18f, kb = expf(-q * q);
+                a = a * 0.5f + kb;
+                size += kb * 1.2f;
+            }
+            if (emo == EMO_SLEEPY) a *= 0.6f;
+            if (a > 1) a = 1;
+            spd_t *d = &s_sphd[i];
+            d->x = (int16_t)(CX + x1 * s_sph_r * rad);
+            d->y = (int16_t)(CY + s_sph_bob + y2 * s_sph_r * rad);
+            d->r = (uint8_t)(size + 0.5f > 4 ? 4 : size + 0.5f); // radius 1..4 px, as in the sketch
+            d->a = (uint8_t)(255 * a);
         }
     } else if (kind == SOUND_DISSOLVE) {
         float base = mode == SOUND_SPEAK ? s_lvl : mode == SOUND_LISTEN ? s_lvl * 0.55f : 0;
@@ -338,6 +395,17 @@ void sound_draw(lv_layer_t *l, int kind)
             float a = 0.25f + d->e * 2.6f;
             if (a > 1) a = 1;
             dot(l, c, (lv_opa_t)(255 * a), (int)(20 + i * 200.0f / (NDOT - 1) + d->dx), (int)(CY + d->y), (int)(1 + d->e * 2.5f));
+        }
+        return;
+    }
+    if (kind == SOUND_SPHERE) {
+        int gr0 = (int)(s_sph_r * 0.55f), gy0 = CY + (int)s_sph_bob;
+        lv_opa_t go = s_mode == SOUND_SPEAK ? (lv_opa_t)(25 + s_lvl * 40) : 18;
+        dot(l, c, go, CX, gy0, gr0);
+        dot(l, c, go, CX, gy0, gr0 / 2);
+        for (int i = 0; i < NSPH; i++) {
+            const spd_t *d = &s_sphd[i];
+            dot(l, c, d->a, d->x, d->y, d->r ? d->r : 1);
         }
         return;
     }
