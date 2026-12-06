@@ -23,6 +23,7 @@ Steg 1 klart 2026-12-04: åtta ljudprov (A original, B nuvarande filter, C vocod
 Ägarens idé 2026-12-06: ett ansikte i form av en rund boll av partiklar som roterar. Storleken reagerar när prylen eller ägaren pratar. Vid ilska ser bollen (utöver färgen) oregelbunden ut.
 Förslag: cirka 200 punkter jämnt fördelade på en klotyta, som roterar långsamt i 3D. Punkter på baksidan är mindre och svagare, så att den ser rund ut. Storleken andas med rösten och mikrofonen. Känslan syns i färg och form: arg ger taggiga utbuktningar och ryckig rotation, glad en mjuk gungning, ledsen en långsam och lite tillplattad boll, nyfiken en lutad axel, sömnig en dämpad och långsam boll. Ryms i prylen: beräkningen tar någon millisekund per bild, och punkterna ritas som de andra ljudansiktena (cirka 20 bilder i sekunden). Hur mjukt det går beror på hur de nya ljudansiktena (F-056) klarar sig på hårdvaran.
 Skiss 2026-12-06 (ägaren bad om skiss först): "Partikelklotet" först på https://claude.ai/artifact/PhrHeb1D8KpU2s4F9pNgiF
+Ägaren samma dag: snurra åt andra hållet, arg lite mer taggig. Ändrat i skissen.
 
 ## Parkerat
 
