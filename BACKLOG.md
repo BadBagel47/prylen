@@ -433,7 +433,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 ## Proposed runs
 
-Ögonblicksbild 2026-12-04 – bygg alltid ett eget förslag från backloggen.
+Ögonblicksbild 2026-12-09 – bygg alltid ett eget förslag från backloggen.
 
 - **A** – standardmodell, medel nivå – Rätta fel från granskningen
   - B-060, B-061, B-062, B-063, B-064
