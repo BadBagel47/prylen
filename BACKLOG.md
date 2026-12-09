@@ -4,6 +4,38 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
+Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
+
+### B-061 – Ett tryck på släckt skärm kan trycka på en knapp i menyn (Medel)
+Designgranskningen 2026-12-09: bara ansiktet har skyddet att första trycket på en dämpad eller släckt skärm bara väcker den (B-037). I menyn kan samma tryck trigga knappen under fingret.
+
+### B-062 – Att hålla in BOOT medan Orakel läser upp startar inte lyssnandet (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): uppläsningen stoppas, men prylen börjar inte lyssna som efter vanliga svar (F-040).
+
+### B-063 – "Kalibrera vridning" byter app till Assistent (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): efter kalibreringen står prylen kvar i Assistent även om man var i klockan.
+
+### B-064 – Personlighetstexten säger "två lysande ögon" och svar klipps mitt i en mening (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): Claude får höra att prylen har två ögon även med ljudansikten utan ögon. Svar över 500 tecken klipps mitt i en mening i stället för vid meningsslut.
+
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – förslag
+Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
+1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
+2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
+3. Ny meny: indelad i Ljud, Ansikte, Skärm, Appar, Wifi och Om prylen (felsökningsrader sist), en snabbpanel med ett svep nedåt för volym, ljusstyrka och text, och en ansiktsväljare som visar ansiktet medan man bläddrar.
+4. Svarstexten som en riktig undertext: ljusare, två–tre rader under ansiktet (som flyttar upp), fel i en egen färg, tips dämpade.
+5. Förinspelade röstrader i prylen: Orakelns svar, fel och batterivarningar spelas direkt, utan nät och utan kostnad.
+6. Personligheten: Claude får veta hur prylen ser ut och fungerar (knappar, appar, meny) så att den kan svara på "hur höjer jag volymen?"; exempelrepliker så att ironin inte kommer i varje svar.
+7. En egen familj av ljudsignaler (två toner med mjuk avklingning) för lyssna, uppfattat, fel, wifi och volym, i stället för enkla pip.
+8. Mjukare rörelser: ögon med lite överslag och små ögonrörelser, dubbelblink ibland, och ljusstyrkan tonar i stället för att hoppa.
+9. En sammanhållen stil: accentfärgen följer valt ansikte i meny, klocka och Orakel, samma övergång överallt, och små prickar som visar vilken app man är i.
+10. Introduktion första gången: fyra korta steg om BOOT, svep, svep uppåt och PLUS; idag syns bara "Håll in BOOT och prata".
+11. Prestanda: ljudansiktena slutar rita när skärmen är släckt, enklare matte, och en rad i menyn som visar bildfrekvensen.
+12. Installationssidan som en guidad checklista med bild på prylen, bockar per steg, svenska texter i dialogerna, begripliga felmeddelanden och ett sista "prova prylen"-steg.
+13. Mobilsidan för wifi: visa lösenord, och sidan uppdateras själv med resultatet.
+14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
+
 ### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – förslag
 Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
@@ -403,11 +435,16 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-04 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, hög nivå – Strömmande samtal
-  - F-052
-- **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
+- **A** – standardmodell, medel nivå – Rätta fel från granskningen
+  - B-060, B-061, B-062, B-063, B-064
+- **B** – standardmodell, hög nivå – Levande väntan och tydligare lyssna/tänka (D-065 punkt 1, 2, 7)
+  - D-065
+  - F-052 (strömmande svar ingår)
+- **C** – standardmodell, hög nivå – Ny meny med snabbpanel och ansiktsväljare (D-065 punkt 3, 9)
+  - D-065
+- **D** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
-- **C** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
+- **E** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
   - F-055
 - Väntar på provning på hårdvaran: F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
