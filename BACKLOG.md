@@ -4,12 +4,13 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-072 – "Claude svarade inte (fel 400)" ofta (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### B-072 – "Claude svarade inte (fel 400)" ofta (Hög) – klar 2026-12-19, väntar på provning
 Ägaren 2026-12-19: "Sedan dess får jag väldigt många Claude svarade inte (fel 400)" (efter första påminnelsen, B-071).
 Orsak (läst i koden, stämmer med Anthropics dokumentation för Claude Opus 5.5): när ett svar behöver en andra omgång (Claude använder ett verktyg, till exempel påminnelser, eller pausar en webbsökning) bygger servern om systemtexten. Den innehåller klockslaget och påminnelselistan, som kan ha ändrats. Claude Opus 5.5 binder sitt tänkande till exakt den systemtext som gällde, och en ändrad systemtext mitt i ett svar ger fel 400 ("thinking-blocket hör till ett annat samtal"). Samma ombyggnad är orsaken till B-071.
 Förslag: systemtexten byggs en gång per fråga och används oförändrad i alla omgångar; verktygets svar säger tydligt att den nya påminnelsen nu finns; om ett sådant 400-fel ändå kommer försöker servern en gång till utan de gamla tankeblocken; felets text loggas så att det syns vad som hände. Test med påhittade Claude-svar.
+- Klar 2026-12-19 (gäller även B-071): systemtexten byggs en gång per fråga; verktygets svar säger att påminnelsen är ny och att listan i systemtexten visar läget före frågan; nummer vid borttagning gäller den listan; samma påminnelse läggs inte två gånger; kommer ändå ett 400-fel om tankeblock försöker servern en gång till utan dem; felets text loggas. Testat med påhittade Claude-svar (även ett påhittat 400-fel). Bara servern ändrades. Inte provat på riktigt än.
 
-### B-071 – Ny påminnelse tas bort som "dubblett" (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### B-071 – Ny påminnelse tas bort som "dubblett" (Hög) – klar 2026-12-19, väntar på provning
 Ägaren 2026-12-19: "Jag provade att lägga till en påminnelse för första gången. Då sa prylen att det redan fanns en påminnelse den tiden och att den tog bort dubbletten."
 Orsak (läst i koden): när Claude har satt påminnelsen frågar servern Claude igen med verktygets svar, men bygger då om systemtexten med listan där den nya påminnelsen redan finns. Claude tror då att den fanns sedan tidigare, kallar den en dubblett och tar bort den. Påminnelsen är alltså troligen borta på prylen.
 Förslag: systemtexten byggs en gång per samtal (listan som den var när frågan ställdes), och verktygets svar säger tydligt att den nya påminnelsen nu finns. Ett test med ett påhittat Claude-svar som visar att inget tas bort.
@@ -524,13 +525,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 ## Proposed runs
 
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
-Prioriterat för: trasiga samtal först, sedan batteritid.
+Prioriterat för: batteritid, säkra steg först.
 
-- **A** – stark modell, medel nivå – Samtal utan fel 400 och påminnelser som stannar kvar
-  - B-072, B-071
-- **B** – stark modell, medel nivå – Batteri steg 1: skärmpanel, ljudkretsar och sensor vilar när de inte behövs
+- **A** – stark modell, medel nivå – Batteri steg 1: skärmpanel, ljudkretsar och sensor vilar när de inte behövs
   - F-070 (steg 1)
-- **C** – stark modell, hög nivå – Batteri steg 2: processorn sover mellan uppgifterna
+- **B** – stark modell, hög nivå – Batteri steg 2: processorn sover mellan uppgifterna
   - F-070 (steg 2)
-- Väntar på provning på hårdvaran: F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
+- Väntar på provning på hårdvaran: B-072, B-071, F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

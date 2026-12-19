@@ -133,8 +133,21 @@ function remindersPrompt(list: Reminder[]): string {
     "Bekräfta kort med tiden när du har satt en. Prylens påminnelser just nu: " + (items.length ? items.join("; ") : "inga") + ".";
 }
 
+// B-072: a 400 because a thinking block no longer matches its conversation
+export function isThinkingBindingError(err: unknown): boolean {
+  return err instanceof Anthropic.BadRequestError && /thinking/i.test(err.message) && /signature|bound to a different conversation/i.test(err.message);
+}
+
+// Removes thinking blocks from the assistant turns of this reply (text and tool calls stay)
+export function stripThinking(messages: Anthropic.Beta.BetaMessageParam[]) {
+  for (const m of messages) {
+    if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
+    m.content = m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking");
+  }
+}
+
 // Runs a reminder tool; returns the frame for the device (or null) and the result for Claude
-function runReminderTool(name: string, input: Record<string, unknown>, list: Reminder[]): { frame: string | null; result: string } {
+export function runReminderTool(name: string, input: Record<string, unknown>, list: Reminder[], snapshot: Reminder[]): { frame: string | null; result: string } {
   if (name === "set_reminder") {
     const text = String(input.text ?? "").trim().slice(0, 60);
     let at: number | null = null;
@@ -143,15 +156,19 @@ function runReminderTool(name: string, input: Record<string, unknown>, list: Rem
     if (!text || at === null) return { frame: null, result: "Fel: ange text och en tid (minutes_from_now eller at_local)." };
     if (at < Date.now() / 1000) return { frame: null, result: "Fel: tiden har redan passerat." };
     if (list.length >= 8) return { frame: null, result: "Fel: prylen har redan åtta påminnelser; ta bort en först." };
+    if (list.some((r) => r[0] === at && r[1] === text)) return { frame: null, result: `Den påminnelsen finns redan: ${stockholmText(at)} – ${text}.` };
     list.push([at, text]);
-    return { frame: JSON.stringify({ op: "add", at, text }), result: `Klart: ${stockholmText(at)} – ${text}.` };
+    // B-071: say plainly that it is new, so the list in the system text (from before) is not read as a duplicate
+    return { frame: JSON.stringify({ op: "add", at, text }), result: `Klart, ny påminnelse lagd på prylen: ${stockholmText(at)} – ${text}. Listan i systemtexten visar läget före den här frågan och tar inte med den.` };
   }
   if (name === "remove_reminder") {
-    const sorted = [...list].sort((a, b) => a[0] - b[0]);
+    // numbers refer to the list in the system text, as it was when the question was asked
+    const sorted = [...snapshot].sort((a, b) => a[0] - b[0]);
     const n = Number(input.number);
     const r = sorted[n - 1];
-    if (!r) return { frame: null, result: "Fel: det finns ingen påminnelse med det numret." };
-    list.splice(list.indexOf(r), 1);
+    const i = r ? list.findIndex((x) => x[0] === r[0] && x[1] === r[1]) : -1;
+    if (!r || i < 0) return { frame: null, result: "Fel: det finns ingen påminnelse med det numret." };
+    list.splice(i, 1);
     return { frame: JSON.stringify({ op: "remove", at: r[0], text: r[1] }), result: `Borttagen: ${stockholmText(r[0])} – ${r[1]}.` };
   }
   return { frame: null, result: "Okänt verktyg." };
@@ -536,18 +553,36 @@ async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Ar
   let cost = 0;
   let buf = "";
   let emotionSent = false;
+  // B-072: the system text is built once per question. Claude Opus 5.5 binds its thinking to the
+  // exact system text, so rebuilding it between rounds (the clock, the reminder list) gave 400s,
+  // and the changed list made Claude remove a reminder it had just set (B-071).
+  const system = systemPrompt(webSearch, reminders);
+  const snapshot: Reminder[] | null = reminders ? [...reminders] : null; // the numbered list Claude sees
+  const openStream = () => client.beta.messages.stream({
+    model: env.CLAUDE_MODEL,
+    max_tokens: 4096,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: env.CLAUDE_EFFORT as "low" | "medium" | "high" },
+    system,
+    ...(tools.length ? { tools } : {}),
+    messages,
+  });
+  let retried = false;
   try {
     for (let k = 0; k <= MAX_CONTINUATIONS && !done; k++) {
-      const stream = client.beta.messages.stream({
-        model: env.CLAUDE_MODEL,
-        max_tokens: 4096,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: env.CLAUDE_EFFORT as "low" | "medium" | "high" },
-        system: systemPrompt(webSearch, reminders),
-        ...(tools.length ? { tools } : {}),
-        messages,
-      });
+      let stream = openStream();
+      try {
+        // the request is checked before any output, so a rejected one has sent nothing yet
+        await stream.withResponse();
+      } catch (err) {
+        if (retried || !isThinkingBindingError(err)) throw err;
+        // B-072: once, drop earlier thinking from this reply's rounds and try again
+        console.error(`talk: thinking binding rejected, retrying without thinking: ${(err as Error).message.slice(0, 200)}`);
+        retried = true;
+        stripThinking(messages);
+        stream = openStream();
+      }
       for await (const ev of stream) {
         if (ev.type !== "content_block_delta" || ev.delta.type !== "text_delta") continue;
         buf += ev.delta.text;
@@ -582,7 +617,7 @@ async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Ar
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
         for (const b of msg.content) {
           if (b.type !== "tool_use") continue;
-          const { frame: fr, result } = runReminderTool(b.name, (b.input ?? {}) as Record<string, unknown>, reminders);
+          const { frame: fr, result } = runReminderTool(b.name, (b.input ?? {}) as Record<string, unknown>, reminders, snapshot ?? []);
           if (fr) await write("M", fr);
           results.push({ type: "tool_result", tool_use_id: b.id, content: result });
         }
@@ -601,7 +636,7 @@ async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Ar
       console.error(`talk: ${err.step} failed with status ${err.status}`);
       await write("X", `${err.step === "tts" ? "Talsyntesen" : "Taligenkänningen"} svarade inte (fel ${err.status})`);
     } else if (err instanceof Anthropic.APIError) {
-      console.error(`talk: claude failed with status ${err.status}`);
+      console.error(`talk: claude failed with status ${err.status}: ${err.message.slice(0, 300)}`);
       await write("X", `Claude svarade inte (fel ${err.status}${err.status === 429 ? ", för många anrop eller utgiftstaket nått?" : ""})`);
     } else {
       console.error("talk: unexpected error", err instanceof Error ? err.name : typeof err);
