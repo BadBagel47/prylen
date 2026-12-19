@@ -4,6 +4,14 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### F-070 – Längre batteritid (Medel) – förslag
+Ägaren 2026-12-19: "Finns det fler saker vi kan optimera? Tänker för batteri."
+Nuläge (läst i koden): processorn går alltid på full takt (160 MHz) och sover aldrig mellan uppgifterna (strömsparläget är avstängt); wifi använder lätt strömsparläge; skärmen dämpas efter 1 minut och släcks efter 3, men skärmpanelen själv är påslagen och ritningen tickar vidare; mikrofon- och högtalarkretsarna är alltid påslagna (bara volymen sänks); rörelsesensorn läses 10 gånger i sekunden hela tiden. Om prylen visar redan förbrukning per timme, så vinsten kan mätas före och efter.
+Förslag, i två steg:
+1. Snabba och säkra: skärmpanelen sover när skärmen är släckt; ritning och 10-gångers-uppdateringen vilar när skärmen är släckt; mikrofonkretsen stängs av när ingen lyssnar och högtalarkretsen när inget spelas; rörelsesensorn läses glesare när ingen app behöver skakning; kortare tid till dämpning och släckning när prylen går på batteri (val i menyn). Mät före och efter i Om prylen.
+2. Strömsparläge för processorn: lägre takt när det är lugnt och lätt sömn mellan uppgifterna med wifi uppe. Störst vinst med släckt skärm, men mer att pröva: knappar, pekskärm och USB-kabeln måste fortfarande fungera direkt.
+Fråga (Q34): står prylen mest i laddaren eller går den mest på batteri?
+
 ### B-069 – Robotrösten (vocodern) är svår att förstå i prylen (Hög) – klar 2026-12-19, provad av ägaren
 Ägaren 2026-12-19, efter 0.1.37: "Det är väldigt svårt att förstå vad den säger. Provet på webbsidan var betydligt tydligare."
 Utredning 2026-12-19: mätt med ett standardmått för taltydlighet (STOI, 0–1) räknar prylens vocoder lika som provet C (0,70 mot 0,71), även med en simulerad liten högtalare. Skillnaden ligger troligen i prylen: (1) mycket av vocoderns energi ligger i djupa toner (110 Hz och övertoner) som den lilla högtalaren inte kan spela och som kan få den att förvränga; (2) ljudnivån in i effekten kan vara högre än i provet, så att toppar trycks ihop; (3) processorn kanske inte hinner (beräknat cirka en femtedel, inte mätt).
@@ -506,8 +514,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 ## Proposed runs
 
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
-Prioriterat för: synliga fel först.
+Prioriterat för: batteritid, säkra steg först.
 
-- Inga körningar föreslagna just nu; nya önskemål läggs in här.
+- **A** – stark modell, medel nivå – Batteri steg 1: skärmpanel, ljudkretsar och sensor vilar när de inte behövs
+  - F-070 (steg 1)
+- **B** – stark modell, hög nivå – Batteri steg 2: processorn sover mellan uppgifterna
+  - F-070 (steg 2)
 - Väntar på provning på hårdvaran: F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
