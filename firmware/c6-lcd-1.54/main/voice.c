@@ -53,6 +53,7 @@ static volatile uint32_t s_played, s_written, s_expect;
 static char s_emotion[24];
 static char *s_reply, *s_transcript;
 static char *s_whisper, *s_whisper_err;
+static volatile bool s_streamed; // F-052: the reply comes as frames (header X-Stream: 1)
 static int s_stt_ms = -1, s_whisper_ms = -1;
 
 static bool is_busy(void) { return s_state != V_IDLE; }
@@ -206,6 +207,7 @@ static esp_err_t http_event(esp_http_client_event_t *e)
         else if (!strcasecmp(e->header_key, "x-transcript")) { free(s_transcript); s_transcript = url_decode(e->header_value); }
         else if (!strcasecmp(e->header_key, "x-cost-usd-micro")) usage_add_claude(atoi(e->header_value));
         else if (!strcasecmp(e->header_key, "x-voice-usage")) usage_set_voice(e->header_value);
+        else if (!strcasecmp(e->header_key, "x-stream")) s_streamed = !strcmp(e->header_value, "1");
         else if (!strcasecmp(e->header_key, "x-stt-ms")) s_stt_ms = atoi(e->header_value);
         else if (!strcasecmp(e->header_key, "x-whisper-ms")) s_whisper_ms = atoi(e->header_value);
         else if (!strcasecmp(e->header_key, "x-whisper")) { free(s_whisper); s_whisper = url_decode(e->header_value); }
@@ -293,9 +295,131 @@ static void fail(const char *msg)
     ESP_LOGW(TAG, "%s", msg);
     face_set_emotion(EMO_SAD);
     ui_set_alert(msg);
-    audio_beep(330, 200);
+    audio_earcon(EARCON_ERROR);
     vTaskDelay(pdMS_TO_TICKS(3000));
     face_set_emotion(EMO_NEUTRAL);
+}
+
+// ---- F-052: the reply as frames: 1 byte type, 3 bytes length (big endian), payload ----
+// E emotion, R reply text (appended), A audio PCM, C cost, V voice usage, K compare JSON,
+// X error message, Z end. Audio starts playing while later sentences are still made.
+static bool s_spk_started;
+static char s_stream_err[160]; // an error before any audio, reported after the stream closes
+
+static void stream_start_speaking(void)
+{
+    if (s_spk_started) return;
+    s_play_sb = xStreamBufferCreate(PLAY_BUF_BYTES, 1);
+    if (!s_play_sb) return;
+    s_spk_started = true;
+    s_state = V_SPEAKING;
+    face_set_emotion(s_emotion[0] ? face_emotion_from_name(s_emotion) : EMO_HAPPY);
+    s_play_done_writing = false;
+    s_played = s_written = 0;
+    ulTaskNotifyTake(pdTRUE, 0);
+    xTaskNotifyGive(s_play_task);
+}
+
+static void stream_frame(int type, char *p, int n)
+{
+    p[n] = 0;
+    switch (type) {
+    case 'E':
+        strlcpy(s_emotion, p, sizeof(s_emotion));
+        face_set_emotion(face_emotion_from_name(s_emotion)); // the eyes change before the first word
+        break;
+    case 'R': {
+        size_t old = s_reply ? strlen(s_reply) : 0;
+        char *nr = realloc(s_reply, old + n + 1);
+        if (!nr) break;
+        memcpy(nr + old, p, n + 1);
+        s_reply = nr;
+        ui_set_status(s_reply);
+        s_expect = strlen(s_reply) * 32000 / SPEECH_CHARS_PER_S;
+        break;
+    }
+    case 'C': usage_add_claude(atoi(p)); break;
+    case 'V': usage_set_voice(p); break;
+    case 'K': {
+        cJSON *j = cJSON_Parse(p);
+        const cJSON *a = cJSON_GetObjectItem(j, "sttMs"), *b = cJSON_GetObjectItem(j, "whisperMs");
+        const cJSON *w = cJSON_GetObjectItem(j, "whisper"), *e = cJSON_GetObjectItem(j, "error");
+        if (cJSON_IsNumber(a)) s_stt_ms = a->valueint;
+        if (cJSON_IsNumber(b)) s_whisper_ms = b->valueint;
+        if (cJSON_IsString(w)) { free(s_whisper); s_whisper = strdup(w->valuestring); }
+        if (cJSON_IsString(e)) { free(s_whisper_err); s_whisper_err = strdup(e->valuestring); }
+        cJSON_Delete(j);
+        break;
+    }
+    case 'X':
+        if (s_spk_started) ui_set_alert(p);
+        else strlcpy(s_stream_err, p, sizeof(s_stream_err));
+        break;
+    default: break;
+    }
+}
+
+static void speak_stream(esp_http_client_handle_t c)
+{
+    static uint8_t buf[1280];
+    static char small[1100];
+    uint8_t hdr[4];
+    int hn = 0, type = 0, sn = 0;
+    uint32_t left = 0;
+    bool in_frame = false;
+    s_spk_started = false;
+    s_stream_err[0] = 0;
+    for (;;) {
+        if (s_stop) break;
+        int r = esp_http_client_read(c, (char *)buf, sizeof(buf));
+        if (r <= 0) break;
+        for (int i = 0; i < r;) {
+            if (!in_frame) {
+                hdr[hn++] = buf[i++];
+                if (hn < 4) continue;
+                hn = 0;
+                type = hdr[0];
+                left = ((uint32_t)hdr[1] << 16) | ((uint32_t)hdr[2] << 8) | hdr[3];
+                sn = 0;
+                in_frame = left > 0;
+                if (!in_frame) stream_frame(type, small, 0);
+                continue;
+            }
+            int take = (int)(left < (uint32_t)(r - i) ? left : (uint32_t)(r - i));
+            if (type == 'A') {
+                stream_start_speaking();
+                if (s_play_sb) {
+                    s_written += take;
+                    size_t off = 0;
+                    while (off < (size_t)take && !s_stop)
+                        off += xStreamBufferSend(s_play_sb, buf + i + off, take - off, pdMS_TO_TICKS(1000));
+                }
+            } else {
+                int room = (int)sizeof(small) - 1 - sn;
+                int cp = take < room ? take : room;
+                if (cp > 0) { memcpy(small + sn, buf + i, cp); sn += cp; }
+            }
+            i += take;
+            left -= take;
+            if (left == 0) {
+                in_frame = false;
+                if (type != 'A') stream_frame(type, small, sn);
+            }
+        }
+    }
+    esp_http_client_cleanup(c);
+    if (s_spk_started) {
+        s_play_done_writing = true;
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(60000)); // wait for the player
+        vStreamBufferDelete(s_play_sb);
+        s_play_sb = NULL;
+    }
+    if (s_reply) hist_add(s_transcript, s_reply, compare_text());
+    s_state = V_IDLE;
+    if (!s_spk_started && s_stream_err[0] && !s_stop) { fail(s_stream_err); return; }
+    if (s_stop) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); return; }
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    if (!is_busy()) { face_set_emotion(EMO_NEUTRAL); ui_set_status(NULL); }
 }
 
 static void run_once(void)
@@ -314,6 +438,8 @@ static void run_once(void)
     s_state = V_RECORDING;
     face_set_emotion(EMO_LISTENING);
     ui_set_status("Lyssnar…");
+    audio_earcon(EARCON_LISTEN); // D-065: I am listening
+    s_streamed = false;
     s_mic_sb = xStreamBufferCreate(MIC_BUF_BYTES, 1);
     if (!s_mic_sb) { s_state = V_IDLE; fail("För lite minne"); return; }
     s_mic_on = true;
@@ -341,6 +467,7 @@ static void run_once(void)
     esp_http_client_set_header(c, "Authorization", auth);
     esp_http_client_set_header(c, "Content-Type", "audio/L16;rate=16000;channels=1");
     esp_http_client_set_header(c, "X-Prylen-Version", app_version());
+    esp_http_client_set_header(c, "X-Stream", "1"); // F-052: speak sentence by sentence
     char vbuf[4];
     snprintf(vbuf, sizeof(vbuf), "%d", voice_get_choice());
     esp_http_client_set_header(c, "X-Voice", vbuf);
@@ -351,10 +478,22 @@ static void run_once(void)
     esp_err_t err = esp_http_client_open(c, -1);
     free(hist);
     bool ok = err == ESP_OK;
-    if (!ok) ESP_LOGW(TAG, "open failed: %s", esp_err_to_name(err));
+    static uint8_t chunk[1280];
+    if (!ok) {
+        // D-065: say so at once instead of recording until the button is released
+        ESP_LOGW(TAG, "open failed: %s", esp_err_to_name(err));
+        s_mic_on = false;
+        vTaskDelay(pdMS_TO_TICKS(60));
+        vStreamBufferDelete(s_mic_sb);
+        s_mic_sb = NULL;
+        face_set_talk_level(0);
+        esp_http_client_cleanup(c);
+        s_state = V_IDLE;
+        fail("Kommer inte åt servern");
+        return;
+    }
 
     // Stream microphone audio while the button is held
-    static uint8_t chunk[1280];
     size_t sent = 0;
     for (;;) {
         bool limit = esp_timer_get_time() - t0 > MAX_RECORD_MS * 1000LL;
@@ -385,6 +524,7 @@ static void run_once(void)
         return;
     }
     write_chunk(c, NULL, 0); // final zero-length chunk ends the body: "0\r\n\r\n"
+    audio_earcon(EARCON_GOT); // D-065: got it
 
     s_state = V_THINKING;
     face_set_emotion(EMO_THINKING);
@@ -392,6 +532,13 @@ static void run_once(void)
     int64_t cl = esp_http_client_fetch_headers(c);
     int status = esp_http_client_get_status_code(c);
     ESP_LOGI(TAG, "status %d, len %lld, heap %u", status, cl, (unsigned)esp_get_free_heap_size());
+    if (s_stop) { // D-065: BOOT pressed while thinking cancels the turn
+        esp_http_client_cleanup(c);
+        s_state = V_IDLE;
+        face_set_emotion(EMO_NEUTRAL);
+        ui_set_status(NULL);
+        return;
+    }
     if (status != 200) {
         char body[200] = {0};
         esp_http_client_read(c, body, sizeof(body) - 1);
@@ -409,7 +556,9 @@ static void run_once(void)
         return;
     }
 
-    // Speak: stream body into the player
+    if (s_streamed) { speak_stream(c); return; }
+
+    // Speak: stream body into the player (older servers)
     s_state = V_SPEAKING;
     face_set_emotion(s_emotion[0] ? face_emotion_from_name(s_emotion) : EMO_HAPPY);
     ui_set_status(s_reply ? s_reply : "");
@@ -545,6 +694,6 @@ void voice_button(bool pressed)
     s_btn_down = pressed;
     if (!pressed) return;
     s_press_us = esp_timer_get_time();
-    if (s_state == V_SPEAKING) s_stop = true;
+    if (s_state == V_SPEAKING || s_state == V_THINKING) s_stop = true; // D-065: also while thinking
     else if (!is_busy()) xTaskNotifyGive(s_task);
 }

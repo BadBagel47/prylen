@@ -236,7 +236,7 @@ static void oracle_update(uint32_t now)
             s_oracle_t0 = now;
             lv_obj_set_style_opa(oracle_lbl, LV_OPA_TRANSP, 0);
             lv_label_set_text(oracle_hint, "");
-            audio_beep(440, 60);
+            audio_earcon(EARCON_SHAKE);
         }
     }
     if (s_oracle_state == 1) {
@@ -570,13 +570,12 @@ static void wifi_feedback(uint32_t now)
     if ((int)ws != prev) {
         if (ws == WIFI_ST_CONNECTED) {
             if (!busy) { face_set_emotion(EMO_HAPPY); hold_until = now + 2500; }
-            if (!(first_connect && restart_quiet())) { audio_beep(660, 90); audio_beep(990, 160); }
+            if (!(first_connect && restart_quiet())) audio_earcon(EARCON_WIFI_OK);
             alerted = false;
             first_connect = false;
         } else if (prev == WIFI_ST_CONNECTED) {
             if (!busy) { face_set_emotion(EMO_SAD); hold_until = now + 3000; }
-            audio_beep(523, 120);
-            audio_beep(392, 220);
+            audio_earcon(EARCON_WIFI_LOST);
             ui_set_alert("Wifi tappades – letar…");
             alerted = true;
             since = now;
@@ -587,8 +586,7 @@ static void wifi_feedback(uint32_t now)
     }
     if (ws != WIFI_ST_CONNECTED && !alerted && now - since > 30000) {
         if (!busy) { face_set_emotion(EMO_SAD); hold_until = now + 3000; }
-        audio_beep(523, 120);
-        audio_beep(392, 220);
+        audio_earcon(EARCON_WIFI_LOST);
         ui_set_alert(ws == WIFI_ST_NO_CONFIG ? "Ingen wifi – välj Lägg till wifi i menyn"
                                              : "Hittar ingen sparad wifi – letar vidare");
         alerted = true;
@@ -841,7 +839,7 @@ static void on_vol(lv_event_t *e)
     int d = (int)(intptr_t)lv_event_get_user_data(e);
     audio_set_volume(audio_get_volume() + d);
     update_vol_style_labels();
-    audio_beep(880, 120);
+    audio_earcon(EARCON_TICK);
 }
 
 static void update_toggle_labels(void)

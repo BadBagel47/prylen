@@ -20,25 +20,47 @@ static int s_spk_users;
 static QueueHandle_t s_tone_q;
 static int16_t s_sine[256];
 
-typedef struct { int freq, ms; } tone_t;
+// A tone or a short motif of up to three notes (D-065: earcons). Soft notes get a
+// quick attack, an exponential decay and a quiet octave on top for a rounder sound.
+typedef struct { int16_t freq[3], ms[3]; uint8_t n, soft; } tone_t;
 
 static void tone_task(void *arg)
 {
     tone_t t;
     for (;;) {
         xQueueReceive(s_tone_q, &t, portMAX_DELAY);
-        if (t.ms > 500) t.ms = 500;
-        int n = 16 * t.ms, total = n + 320; // plus 20 ms silence
+        int n = 0;
+        for (int k = 0; k < t.n; k++) { if (t.ms[k] > 500) t.ms[k] = 500; n += 16 * t.ms[k]; }
+        int total = n + 320; // plus 20 ms silence
         int16_t *buf = calloc(total, sizeof(int16_t));
         if (!buf) continue;
-        // Whole tone is generated first and written in one go: no gaps
-        uint32_t phase = 0, step = (uint32_t)(((uint64_t)t.freq << 32) / 16000);
-        for (int i = 0; i < n; i++) {
-            int env = TONE_FADE;
-            if (i < TONE_FADE) env = i;
-            if (n - i < TONE_FADE) env = n - i;
-            buf[i] = (int16_t)((int32_t)s_sine[phase >> 24] * env / TONE_FADE);
-            phase += step;
+        // The whole motif is generated first and written in one go: no gaps
+        int pos = 0;
+        for (int k = 0; k < t.n; k++) {
+            int len = 16 * t.ms[k];
+            uint32_t phase = 0, phase2 = 0, step = (uint32_t)(((uint64_t)t.freq[k] << 32) / 16000);
+            int32_t env_q = 32767; // exponential decay in Q15
+            // decay to about -30 dB over the note: per-sample factor in Q15
+            int32_t decay = 32767 - (int32_t)(3.45f * 32768 / (len > 0 ? len : 1));
+            for (int i = 0; i < len; i++, pos++) {
+                int32_t v;
+                if (t.soft) {
+                    int att = i < 80 ? i * 32767 / 80 : 32767;   // 5 ms attack
+                    int rel = len - i < 160 ? (len - i) * 32767 / 160 : 32767; // 10 ms release
+                    int32_t e = (int32_t)(((int64_t)env_q * att >> 15) * rel >> 15);
+                    v = s_sine[phase >> 24] + s_sine[phase2 >> 24] / 4;
+                    v = (int32_t)((int64_t)v * e >> 15);
+                    env_q = (int32_t)((int64_t)env_q * decay >> 15);
+                    phase2 += step * 2;
+                } else {
+                    int env = TONE_FADE;
+                    if (i < TONE_FADE) env = i;
+                    if (len - i < TONE_FADE) env = len - i;
+                    v = (int32_t)s_sine[phase >> 24] * env / TONE_FADE;
+                }
+                buf[pos] = (int16_t)v;
+                phase += step;
+            }
         }
         audio_speaker_enable(true);
         audio_write(buf, total * sizeof(int16_t));
@@ -56,7 +78,7 @@ void audio_init(i2c_master_bus_handle_t bus)
     bsp_codec_set_in_volume(MIC_GAIN_DB);
     bsp_codec_set_out_volume(0);
     for (int i = 0; i < 256; i++) s_sine[i] = (int16_t)(sinf(2.0f * (float)M_PI * i / 256.0f) * TONE_AMPLITUDE);
-    s_tone_q = xQueueCreate(4, sizeof(tone_t));
+    s_tone_q = xQueueCreate(6, sizeof(tone_t));
     xTaskCreate(tone_task, "tone", 2560, NULL, 6, NULL);
 }
 
@@ -115,8 +137,25 @@ int audio_level(const int16_t *buf, size_t samples)
 // Non-blocking: the tone is played by the tone task
 void audio_beep(int freq, int ms)
 {
-    tone_t t = {freq, ms};
+    tone_t t = {{(int16_t)freq}, {(int16_t)ms}, 1, 0};
     if (s_tone_q) xQueueSend(s_tone_q, &t, 0);
+}
+
+// D-065: a small family of motifs instead of single beeps
+void audio_earcon(earcon_t e)
+{
+    static const tone_t E[] = {
+        [EARCON_LISTEN] = {{587, 880}, {55, 90}, 2, 1},       // rising: I am listening
+        [EARCON_GOT] = {{880, 659}, {45, 80}, 2, 1},          // falling: got it
+        [EARCON_ERROR] = {{440, 330}, {110, 220}, 2, 1},      // low and falling
+        [EARCON_WIFI_OK] = {{659, 988}, {80, 150}, 2, 1},     // bright rise
+        [EARCON_WIFI_LOST] = {{523, 392}, {110, 200}, 2, 1},  // falling
+        [EARCON_TICK] = {{1319}, {25}, 1, 1},                 // volume and small confirmations
+        [EARCON_SHAKE] = {{392, 523, 659}, {40, 40, 70}, 3, 1}, // the oracle stirs
+        [EARCON_WARN] = {{523, 523}, {110, 160}, 2, 1},       // low battery
+    };
+    if (e < 0 || e >= EARCON_COUNT || !s_tone_q) return;
+    xQueueSend(s_tone_q, &E[e], 0);
 }
 
 // Bring a recording up to about the loudness of synthesized speech.

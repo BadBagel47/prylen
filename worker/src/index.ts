@@ -269,12 +269,14 @@ async function voiceUsage(env: Env): Promise<string | null> {
   }
 }
 
-async function speak(env: Env, text: string, voiceId: string): Promise<Response> {
+async function speak(env: Env, text: string, voiceId: string, previousText = ""): Promise<Response> {
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_16000`;
+  const body: Record<string, string> = { text, model_id: env.TTS_MODEL, language_code: env.LANGUAGE };
+  if (previousText) body.previous_text = previousText.slice(-300); // keeps the intonation between sentences
   const res = await fetch(url, {
     method: "POST",
     headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ text, model_id: env.TTS_MODEL, language_code: env.LANGUAGE }),
+    body: JSON.stringify(body),
   });
   if (!res.ok || !res.body) throw new StepError("tts", res.status);
   return res;
@@ -317,7 +319,171 @@ async function handleSay(request: Request, env: Env): Promise<Response> {
   }
 }
 
-async function handleTalk(request: Request, env: Env): Promise<Response> {
+// ---- F-052: streamed reply. Frames: 1 byte type, 3 bytes length (big endian), payload.
+// E emotion, R reply text, A audio (16 kHz PCM), C cost, V voice usage, K compare, X error, Z end.
+const enc = new TextEncoder();
+function frame(type: string, payload: Uint8Array | string): Uint8Array {
+  const body = typeof payload === "string" ? enc.encode(payload) : payload;
+  const out = new Uint8Array(4 + body.length);
+  out[0] = type.charCodeAt(0);
+  out[1] = (body.length >> 16) & 255;
+  out[2] = (body.length >> 8) & 255;
+  out[3] = body.length & 255;
+  out.set(body, 4);
+  return out;
+}
+
+// Clean a sentence the same way parseReply cleans a whole reply
+function cleanSpoken(text: string): string {
+  return text.replace(/\[(?:neutral|happy|sad|angry|surprised|curious|thinking|sleepy)\]/gi, "")
+             .replace(/https?:\/\/\S+/g, "")
+             .replace(/[*_#`]+/g, "")
+             .replace(/\s+/g, " ")
+             .trim();
+}
+
+// Split finished sentences off the front of buf; long runs without an end are cut at a comma or space
+export function takeSentences(buf: string, final: boolean): { sentences: string[]; rest: string } {
+  const sentences: string[] = [];
+  let rest = buf;
+  for (;;) {
+    const m = rest.match(/^[\s\S]*?[.!?…](?=\s)/);
+    if (m && m[0].trim().length >= 2) { sentences.push(m[0]); rest = rest.slice(m[0].length); continue; }
+    if (rest.length > 220) {
+      const cut = Math.max(rest.lastIndexOf(", ", 200), rest.lastIndexOf(" ", 200));
+      if (cut > 40) { sentences.push(rest.slice(0, cut + 1)); rest = rest.slice(cut + 1); continue; }
+    }
+    break;
+  }
+  if (final && rest.trim()) { sentences.push(rest); rest = ""; }
+  return { sentences, rest };
+}
+
+async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Array>, history: Anthropic.Beta.BetaMessageParam[],
+                           question: string, webSearch: boolean, voiceId: string,
+                           extras: { usage: Promise<string | null>; whisper: Promise<WhisperResult> | null; sttMs: number }) {
+  const write = (type: string, payload: Uint8Array | string) => writer.write(frame(type, payload));
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: "user", content: question }];
+  const tools = webSearch
+    ? [{
+        type: "web_search_20260209" as const,
+        name: "web_search" as const,
+        max_uses: MAX_SEARCHES,
+        user_location: { type: "approximate" as const, country: "SE", timezone: "Europe/Stockholm" },
+      }]
+    : undefined;
+
+  // Audio: sentences are spoken in order; the next one is fetched while the current one plays
+  const sentences: string[] = [];
+  const tts: Promise<Response>[] = [];
+  let spoken = "";
+  let audio: Promise<void> = Promise.resolve();
+  let total = 0;
+  let done = false;
+  const startTts = (i: number) => {
+    if (!tts[i] && sentences[i] !== undefined) tts[i] = speak(env, sentences[i], voiceId, sentences.slice(0, i).join(" "));
+  };
+  const playSentence = async (i: number) => {
+    startTts(i);
+    const res = await tts[i];
+    startTts(i + 1); // prefetch the next sentence while this one streams
+    const reader = res.body!.getReader();
+    for (;;) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      for (let o = 0; o < value.length; o += 8192) await write("A", value.subarray(o, o + 8192));
+    }
+  };
+  const addSentence = async (raw: string) => {
+    if (done) return;
+    let text = cleanSpoken(raw);
+    if (!text) return;
+    if (total + text.length > MAX_REPLY_CHARS) { text = cutAtSentence(text, Math.max(20, MAX_REPLY_CHARS - total)); done = true; }
+    total += text.length + 1;
+    const i = sentences.push(text) - 1;
+    await write("R", (i ? " " : "") + text);
+    spoken += (i ? " " : "") + text;
+    audio = audio.then(() => playSentence(i));
+  };
+
+  let cost = 0;
+  let buf = "";
+  let emotionSent = false;
+  try {
+    for (let k = 0; k <= MAX_CONTINUATIONS && !done; k++) {
+      const stream = client.beta.messages.stream({
+        model: env.CLAUDE_MODEL,
+        max_tokens: 4096,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: env.CLAUDE_EFFORT as "low" | "medium" | "high" },
+        system: systemPrompt(webSearch),
+        ...(tools ? { tools } : {}),
+        messages,
+      });
+      for await (const ev of stream) {
+        if (ev.type !== "content_block_delta" || ev.delta.type !== "text_delta") continue;
+        buf += ev.delta.text;
+        if (!emotionSent) {
+          const t = buf.trimStart();
+          if (t.startsWith("[") && !t.includes("]") && t.length < 20) continue; // the tag is still arriving
+          const m = t.match(/^\[\s*([a-zA-Z]+)\s*\]\s*/);
+          let emotion = "neutral";
+          if (m) {
+            const e = m[1].toLowerCase();
+            if (EMOTIONS.includes(e as (typeof EMOTIONS)[number])) emotion = e;
+            buf = t.slice(m[0].length);
+          }
+          emotionSent = true;
+          await write("E", emotion);
+        }
+        const { sentences: ready, rest } = takeSentences(buf, false);
+        buf = rest;
+        for (const sn of ready) await addSentence(sn);
+      }
+      const msg = await stream.finalMessage();
+      cost += costMicroUsd(msg.model, msg.usage);
+      if (msg.stop_reason === "refusal") {
+        buf = "";
+        if (!emotionSent) { emotionSent = true; await write("E", "sad"); }
+        await addSentence("Det kan jag tyvärr inte hjälpa till med.");
+        break;
+      }
+      if (msg.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: msg.content }); continue; }
+      break;
+    }
+    if (!emotionSent) await write("E", "neutral");
+    for (const sn of takeSentences(buf, true).sentences) await addSentence(sn);
+    if (!sentences.length) await addSentence("Hmm, jag kom inte på något att säga.");
+    await audio;
+  } catch (err) {
+    if (err instanceof StepError) {
+      console.error(`talk: ${err.step} failed with status ${err.status}`);
+      await write("X", `${err.step === "tts" ? "Talsyntesen" : "Taligenkänningen"} svarade inte (fel ${err.status})`);
+    } else if (err instanceof Anthropic.APIError) {
+      console.error(`talk: claude failed with status ${err.status}`);
+      await write("X", `Claude svarade inte (fel ${err.status}${err.status === 429 ? ", för många anrop eller utgiftstaket nått?" : ""})`);
+    } else {
+      console.error("talk: unexpected error", err instanceof Error ? err.name : typeof err);
+      await write("X", "Något gick fel i servern");
+    }
+  }
+  try {
+    await write("C", String(cost));
+    const voice = await extras.usage;
+    if (voice) await write("V", voice);
+    if (extras.whisper) {
+      const w = await extras.whisper;
+      await write("K", JSON.stringify({ sttMs: extras.sttMs, whisperMs: w.ms, whisper: w.text?.slice(0, 400), error: w.error }));
+    }
+    await write("Z", "");
+  } finally {
+    await writer.close().catch(() => {});
+  }
+}
+
+async function handleTalk(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const denied = await checkDevice(request, env);
   if (denied) return denied;
 
@@ -334,6 +500,21 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
     if (!transcript) return jsonError(422, "no-speech", "Jag hörde inget – försök igen");
     const history = parseHistory(request.headers.get("X-History"));
     const webSearch = (env.WEB_SEARCH ?? "on") !== "off" && request.headers.get("X-Web-Search") !== "0";
+    if (request.headers.get("X-Stream") === "1") {
+      // F-052: answer at once and stream the reply sentence by sentence
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+      const work = streamReply(env, writable.getWriter(), history, transcript, webSearch,
+        pickVoice(env, request.headers.get("X-Voice")), { usage: voiceUsage(env), whisper: whisperRun, sttMs });
+      ctx?.waitUntil(work);
+      return new Response(readable, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Stream": "1",
+          "X-Transcript": encodeURIComponent(transcript.slice(0, 400)),
+          "Cache-Control": "no-store",
+        },
+      });
+    }
     const usage = voiceUsage(env); // runs while Claude thinks
     const { emotion, reply, cost } = await think(env, history, transcript, webSearch);
     const tts = await speak(env, reply, pickVoice(env, request.headers.get("X-Voice")));
@@ -379,7 +560,7 @@ async function handleTalk(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/" && request.method === "GET") {
       const ready = Boolean(env.DEVICE_KEY && env.ANTHROPIC_API_KEY && env.ELEVENLABS_API_KEY);
@@ -387,7 +568,7 @@ export default {
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       });
     }
-    if (url.pathname === "/talk" && request.method === "POST") return handleTalk(request, env);
+    if (url.pathname === "/talk" && request.method === "POST") return handleTalk(request, env, ctx);
     if (url.pathname === "/say" && request.method === "POST") return handleSay(request, env);
     return jsonError(404, "not-found", "Finns inte");
   },

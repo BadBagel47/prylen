@@ -37,7 +37,7 @@ INFRA svarade 2026-12-19:
 13. Mobilsidan för wifi: visa lösenord, och sidan uppdateras själv med resultatet.
 14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
 
-### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – förslag – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
 

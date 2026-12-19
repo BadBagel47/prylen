@@ -79,9 +79,9 @@ static void make_target(emotion_t em, face_t *f)
             if (i == 0) { e->lid_in = e->lid_out = 0.3f; e->h = 0.92f; }
             else { e->w = 1.08f; e->h = 1.12f; }
             e->dx = 6; e->dy = -4; break;
-        case EMO_THINKING: e->lid_in = e->lid_out = 0.22f; e->dx = -10; e->dy = -10; e->h = 0.95f; break;
+        case EMO_THINKING: e->lid_in = e->lid_out = 0.22f; e->dy = -4; e->h = 0.95f; break; // gaze circles (D-065)
         case EMO_SLEEPY: e->lid_in = e->lid_out = 0.62f; e->dy = 4; break;
-        case EMO_LISTENING: e->w = 1.05f; e->h = 1.06f; break;
+        case EMO_LISTENING: e->w = 1.1f; e->h = 1.12f; break; // wide open, with the level meter below (D-065)
         default: break;
         }
     }
@@ -229,6 +229,24 @@ static void draw_cb(lv_event_t *ev)
         draw_eye(layer, st, &s_cur.e[0], 0);
         draw_eye(layer, st, &s_cur.e[1], 1);
     }
+    lv_color_t col = lv_color_hex(st->color);
+    if (s_emotion == EMO_LISTENING) {
+        // D-065: a level meter under the eyes shows that the microphone is on
+        int lvl = (int)s_talk;
+        for (int i = 0; i < 9; i++) {
+            int d = i < 4 ? 4 - i : i - 4;                 // centre bars react most
+            int h = 4 + (lvl * (14 - d * 2)) / 60;
+            if (h > 18) h = 18;
+            int x = 120 - 4 * 14 + i * 14 - 3;
+            draw_rect(layer, col, d * 15 < lvl ? LV_OPA_COVER : LV_OPA_40, 3, x, CY + 74 - h, x + 6, CY + 74 + h);
+        }
+    } else if (s_emotion == EMO_THINKING) {
+        // D-065: three dots that light up in turn while the eyes circle
+        uint32_t ph = (lv_tick_get() / 260) % 3;
+        for (int i = 0; i < 3; i++)
+            draw_rect(layer, col, (uint32_t)i == ph ? LV_OPA_COVER : LV_OPA_30, LV_RADIUS_CIRCLE,
+                      120 - 22 + i * 22 - 5, CY + 61, 120 - 22 + i * 22 + 5, CY + 71);
+    }
     s_drawn = s_cur;
 }
 
@@ -284,6 +302,11 @@ static void tick_cb(lv_timer_t *t)
             tgy = -3;
             s_next_gaze = now + 1300;
         }
+    } else if (s_emotion == EMO_THINKING) {
+        // D-065: a slow circling gaze instead of a frozen stare while thinking
+        float a = now * 0.0025f;
+        tgx = cosf(a) * 9;
+        tgy = -4 + sinf(a) * 5;
     } else if (now >= s_next_gaze) {
         bool calm = s_emotion == EMO_NEUTRAL || s_emotion == EMO_LISTENING || s_emotion == EMO_HAPPY;
         tgx = calm ? (float)((int)(esp_random() % 21) - 10) : 0;
@@ -297,9 +320,10 @@ static void tick_cb(lv_timer_t *t)
     float old_talk = s_talk;
     s_talk = lerp(s_talk, (float)s_talk_target, 0.5f);
 
-    if (differs(&s_cur, &s_drawn) || fabsf(old_blink - s_blink) > 0.001f ||
+    bool animating = s_emotion == EMO_THINKING || s_emotion == EMO_LISTENING;
+    if (animating || differs(&s_cur, &s_drawn) || fabsf(old_blink - s_blink) > 0.001f ||
         fabsf(ogx - s_gx) > 0.05f || fabsf(ogy - s_gy) > 0.05f || fabsf(old_talk - s_talk) > 0.5f) {
-        lv_area_t a = {0, CY - 70, 239, CY + 70};
+        lv_area_t a = {0, CY - 70, 239, CY + 96}; // includes the meter and dots under the eyes
         lv_obj_invalidate_area(s_obj, &a);
     }
 }

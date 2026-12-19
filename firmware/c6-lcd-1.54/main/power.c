@@ -134,7 +134,7 @@ static void power_task(void *arg)
             if (!warned && sm < 3.69f) {
                 warned = true;
                 ui_set_alert("Batteriet är snart slut – ladda mig");
-                audio_beep(523, 150);
+                audio_earcon(EARCON_WARN);
             }
             empty_n = sm < EMPTY_V ? empty_n + 1 : 0;
             if (empty_n >= EMPTY_SAMPLES) power_sleep_empty(sm, true);
