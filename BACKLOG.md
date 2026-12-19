@@ -15,7 +15,7 @@ Förslag: systemtexten byggs en gång per fråga och används oförändrad i all
 Orsak (läst i koden): när Claude har satt påminnelsen frågar servern Claude igen med verktygets svar, men bygger då om systemtexten med listan där den nya påminnelsen redan finns. Claude tror då att den fanns sedan tidigare, kallar den en dubblett och tar bort den. Påminnelsen är alltså troligen borta på prylen.
 Förslag: systemtexten byggs en gång per samtal (listan som den var när frågan ställdes), och verktygets svar säger tydligt att den nya påminnelsen nu finns. Ett test med ett påhittat Claude-svar som visar att inget tas bort.
 
-### F-070 – Längre batteritid (Medel) – steg 1 godkänt 2026-12-19, pausat för B-072 (inget ändrat än); steg 2 förslag
+### F-070 – Längre batteritid (Medel) – steg 1 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; steg 2 förslag
 Ägaren 2026-12-19: "Finns det fler saker vi kan optimera? Tänker för batteri."
 Nuläge (läst i koden): processorn går alltid på full takt (160 MHz) och sover aldrig mellan uppgifterna (strömsparläget är avstängt); wifi använder lätt strömsparläge; skärmen dämpas efter 1 minut och släcks efter 3, men skärmpanelen själv är påslagen och ritningen tickar vidare; mikrofon- och högtalarkretsarna är alltid påslagna (bara volymen sänks); rörelsesensorn läses 10 gånger i sekunden hela tiden. Om prylen visar redan förbrukning per timme, så vinsten kan mätas före och efter.
 Förslag, i två steg:
