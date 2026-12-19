@@ -1,6 +1,6 @@
 # HANDOFF
 
-- Rules version: 1.14 (agent-rules), adapted 2026-12-02
+- Rules version: 1.18 (agent-rules), adapted 2026-12-19 (previously 1.14)
 - Inventory: 2026-12-02 (repo was empty: no branches, PRs or issues; nothing sensitive found)
 - Project language: English for code, comments, commits and README. Swedish for everything the user sees: the assistant's voice, on-screen text and the install page.
 - Backlog: [BACKLOG.md](BACKLOG.md) · Hardware: [docs/HARDWARE.md](docs/HARDWARE.md) · Voice setup: [docs/SETUP.md](docs/SETUP.md) · Privacy: [docs/PRIVACY.md](docs/PRIVACY.md)
@@ -70,15 +70,19 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen
 | Workflow files: can the agent push `.github/workflows/`? | Works (2026-12-02) | |
 | Web search allowed for the Anthropic workspace prylen (Console) | Pending (owner), only if prylen says it cannot search | F-031 |
 
+## Security settings (checked 2026-12-19, rules 1.15)
+- Dependabot security updates on, secret scanning with push protection on, CodeQL runs on pushes (Analyze checks present). Open Dependabot alerts: 0. Code-scanning and secret-scanning alerts cannot be read from this environment (403 through the integration/proxy).
+
 ## Environment limitations (2026-12-02, cloud session)
 - GitHub: repo contents read/write OK (admin), workflow files can be pushed. Actions API and Pages API are blocked through the session proxy; CI status can be read via `repos/BadBagel47/prylen/commits/<sha>/check-runs`.
 - No access to the hardware: everything on the device is verified by the user.
 - Docker (start `dockerd` first), Node 22 and Python 3 exist; the ESP-IDF Docker build works. Raw files from some other GitHub repos are blocked; `git clone` works.
 
 ## Pending adaptation
-None.
+- 1.1 Web basics (WEB.md points 3–9 added in rules 1.15–1.17) for the install page and the phone Wi-Fi page: shared look/theme choice (base design or own, point 9), symbols at the right height, numbers and words, mobile basics, tap targets and reduced motion, and the professional UI/UX bar. Changes the product, so it waits for the owner's approval (shown 2026-12-19).
 
 ## Latest entries
+- 2026-12-19: Regelkoll: adapted to agent rules 1.18 (from 1.14): CLAUDE.md pointer added, security settings checked, web basics put under Pending adaptation. The session's designated work branch ccr-bf9e0a06-m6wj7x has no claude/ prefix (set by the environment).
 - 2026-12-19: Run A: B-060..B-064 fixed (0.1.28). Built by CI only: Docker Hub returned 429 for espressif/idf:v5.5.1 after the container restart, so no local build. After a worker restart, start containerd first, then dockerd --containerd=/run/containerd/containerd.sock.
 - 2026-12-19: The Bricks session (session_019KYzrAhZhPUsFoNjgC2bJ8) reported Bricks' side of F-014 done (Bricks F-083, ADR 0013: generic external-screen feed, off until the owner sets SCREEN_FEED_URL). F-014 is back under Öppna with a receiver plan (Durable Object per token, hibernating WebSocket to the device). Replied to the Bricks session; waiting on the owner's go and an INFRA question about the Durable Object binding.
 - 2026-12-10: Sent INFRA a status line for the owner's project overview (Q30): 0.1.27 published; waiting on the owner for the next run choice, a hardware test of the sound faces and Orakel, and a voice-lab pick.
