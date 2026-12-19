@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-014 – Bricks på prylen (Medel) – förslag, INFRA har svarat, väntar på ägarens Kör
+### F-014 – Bricks på prylen (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
@@ -17,10 +17,10 @@ INFRA svarade 2026-12-19:
 - Bindningen och migreringen läggs i prylens wrangler.toml; den är prylens egen resurs (AR-040). INFRA noterar den i NYCKLAR.md.
 - Byggnyckeln (Workers Scripts Edit med flera) bör räcka men är inte provad; stoppar bygget med behörighetsfel säger ägaren till INFRA. Ingen egen nyckel.
 - Inga kvotlarm på gratisplanen (infra F-022, ägarens Q18). Tar kvoten slut får alla Workers i kontot fel resten av dygnet (UTC). Krav: i /feed högst ett meddelande per sekund och nyckel, och ett hårt tak per dygn och nyckel (t.ex. 20 000) som ger 429. Bricks bör skicka högst 1 per sekund och bara vid förändring.
-- INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd; ägarens beslut (förslag Q27).
+- INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd. Beslut 2026-12-19 (Q26, rekommendationen): ja, INFRA ombeds lägga den.
 - Ägaren behöver inget göra i Cloudflare; klassen skapas vid publiceringen. Ett GitHub-arbetsflöde som anropar /feed behöver TRYTHIS_COUNTRY_BYPASS (prylen har den inte). Därefter sätter ägaren SCREEN_FEED_URL i Bricks.
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -37,7 +37,7 @@ INFRA svarade 2026-12-19:
 13. Mobilsidan för wifi: visa lösenord, och sidan uppdateras själv med resultatet.
 14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
 
-### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – förslag
+### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – förslag – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
 
