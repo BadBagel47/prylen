@@ -4,6 +4,10 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-069 – Robotrösten (vocodern) är svår att förstå i prylen (Hög)
+Ägaren 2026-12-19, efter 0.1.37: "Det är väldigt svårt att förstå vad den säger. Provet på webbsidan var betydligt tydligare."
+Under utredning: skillnaden mellan provet (hörs i dator eller mobil) och prylens lilla högtalare, ljudnivån in i effekten, och om processorn hinner.
+
 ### F-068 – Bricks-skärmen: färger, luft och långa poäng (Medel) – klar 2026-12-19
 Bricks-sessionen 2026-12-19 (med ägarens ja, efter ägarens foto av 1 Player-skärmen):
 1. Färger: bitarna på prylen har en enda färg, medan spelet använder spelarens färgval (Retro, Tones eller Vivid; Retro och Tones byter med nivån). Bricks skickar nu (Bricks 6c09b91) ett valfritt fält "colors" med varje bits färger: {"T": {"fill": "#F4F1EA", "ring": "#3C7BF0"}, "J": {"fill": "#3C7BF0"}, …}; "ring" bara där spelet ritar en ljus bit med färgad kant (Retro: T, O och I). I match får spelarna ett valfritt "color" (#RRGGBB). Formatet är fortfarande v1 och under 1 kB; äldre lägen utan fälten ska se ut som i dag.
