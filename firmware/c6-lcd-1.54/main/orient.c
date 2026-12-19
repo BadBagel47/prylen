@@ -141,6 +141,7 @@ void orient_start(i2c_master_bus_handle_t bus)
 void orient_set_auto(bool on) { s_auto = on; settings_set_int("rot_auto", on); }
 bool orient_get_auto(void) { return s_auto; }
 void orient_calibrate(void) { if (!s_cal_step) s_cal_step = 1; }
+bool orient_calibrating(void) { return s_cal_step != 0; }
 
 void orient_set_shake(bool on)
 {

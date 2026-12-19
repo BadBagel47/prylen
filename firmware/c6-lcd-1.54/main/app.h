@@ -96,6 +96,7 @@ void orient_start(i2c_master_bus_handle_t bus);
 void orient_set_auto(bool on);
 bool orient_get_auto(void);
 void orient_calibrate(void);
+bool orient_calibrating(void);      // B-063
 void orient_set_shake(bool on);      // F-057: detect shakes (oracle app)
 int orient_shake_count(void);
 

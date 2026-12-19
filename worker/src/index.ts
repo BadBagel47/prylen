@@ -64,7 +64,7 @@ const MAX_CONTINUATIONS = 3;
 function systemPrompt(webSearch: boolean): string {
   const now = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "full", timeStyle: "short" });
   return [
-    "Du är Prylen, en liten robot med två lysande ögon som bor på en pekskärm hemma hos sin ägare.",
+    "Du är Prylen, en liten robot som bor på en pekskärm hemma hos sin ägare. Ditt ansikte är ljus som rör sig på skärmen.",
     // Personality: "middle" level, chosen by the owner 2026-12-02 (F-029, Q8)
     "Din personlighet: sval, lugn och torrt överlägsen, med en antydan av ironi – högst en ironisk vändning per svar.",
     "Du är aldrig elak på riktigt och alltid hjälpsam i sak. När frågan är allvarlig (hälsa, sorg, säkerhet, oro) släpper du ironin helt och svarar varmt och sakligt.",
@@ -213,6 +213,15 @@ async function think(env: Env, history: Anthropic.Beta.BetaMessageParam[], quest
   return { ...parseReply(text), cost };
 }
 
+// B-064: shorten at the last sentence end that fits; otherwise at a word, with an ellipsis
+export function cutAtSentence(text: string, max: number): string {
+  const head = text.slice(0, max);
+  const m = head.match(/^[\s\S]*[.!?…](?=\s|$)/);
+  if (m && m[0].length >= max * 0.4) return m[0].trim();
+  const sp = head.lastIndexOf(" ");
+  return (sp > max * 0.5 ? head.slice(0, sp) : head.slice(0, max - 1)).trim() + "…";
+}
+
 // "[happy] Hej!" -> { emotion: "happy", reply: "Hej!" }
 export function parseReply(raw: string): { emotion: string; reply: string } {
   let text = raw.trim();
@@ -229,7 +238,7 @@ export function parseReply(raw: string): { emotion: string; reply: string } {
              .replace(/[*_#`]+/g, "")
              .replace(/\s+/g, " ")
              .trim();
-  if (text.length > MAX_REPLY_CHARS) text = text.slice(0, MAX_REPLY_CHARS);
+  if (text.length > MAX_REPLY_CHARS) text = cutAtSentence(text, MAX_REPLY_CHARS);
   if (!text) text = "Hmm, jag kom inte på något att säga.";
   return { emotion, reply: text };
 }

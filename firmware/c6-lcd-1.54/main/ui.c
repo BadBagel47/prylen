@@ -648,7 +648,7 @@ static void refresh_cb(lv_timer_t *t)
     if (scr_clock && lv_screen_active() == scr_clock) clock_update();
 
     // Back to the app after a voice turn started from it (D-035)
-    if (s_temp_face && lv_screen_active() == scr_face && !voice_busy()) {
+    if (s_temp_face && lv_screen_active() == scr_face && !voice_busy() && !orient_calibrating()) {
         if (!s_temp_face_idle) s_temp_face_idle = now;
         else if (now - s_temp_face_idle > 3000) {
             s_temp_face = false;
@@ -759,6 +759,38 @@ static void set_text_on(bool on)
 }
 
 static bool s_wake_press; // B-037: this press woke a dimmed or dark screen
+
+// B-061: on any screen, a touch on a dimmed or dark screen only wakes it. The
+// touch driver's read callback is wrapped; the press is hidden from LVGL until
+// the finger lifts, so no button under the finger is clicked.
+static lv_indev_read_cb_t s_touch_read;
+static bool s_touch_swallow;
+static void touch_read_guard(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    s_touch_read(indev, data);
+    if (data->state == LV_INDEV_STATE_PRESSED) {
+        if (!s_touch_swallow && s_brightness >= 0 && s_brightness < s_bri_max) {
+            s_touch_swallow = true;
+            set_brightness(s_bri_max);
+            lv_display_trigger_activity(NULL);
+            if (!voice_busy()) face_set_emotion(EMO_NEUTRAL);
+        }
+        if (s_touch_swallow) data->state = LV_INDEV_STATE_RELEASED;
+    } else {
+        s_touch_swallow = false;
+    }
+}
+
+static void touch_guard_install(void)
+{
+    for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
+        if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER && lv_indev_get_read_cb(i) != touch_read_guard) {
+            s_touch_read = lv_indev_get_read_cb(i);
+            lv_indev_set_read_cb(i, touch_read_guard);
+            return;
+        }
+    }
+}
 
 static void face_touch_cb(lv_event_t *e)
 {
@@ -890,7 +922,11 @@ static void on_reset_restarts(lv_event_t *e)
 
 static void on_calibrate(lv_event_t *e)
 {
+    // B-063: calibrate on the face, then go back to the app the owner was in
+    int prev = s_app;
     load_app(APP_ASSIST, LV_SCREEN_LOAD_ANIM_NONE);
+    s_app = prev;
+    s_temp_face = prev != APP_ASSIST;
     orient_calibrate();
 }
 
@@ -1045,6 +1081,7 @@ void ui_init(void)
     lv_screen_load(scr_face);
     if (start != APP_ASSIST) load_app(start, LV_SCREEN_LOAD_ANIM_NONE);
     lv_timer_create(refresh_cb, 100, NULL);
+    touch_guard_install(); // B-061
     lvgl_port_unlock();
 }
 
@@ -1053,7 +1090,8 @@ void ui_next_screen(void)
     if (!lvgl_port_lock(200)) return;
     lv_display_trigger_activity(NULL);
     lv_obj_t *cur = lv_screen_active();
-    if (cur == scr_face || (scr_clock && cur == scr_clock) || (scr_hist && cur == scr_hist)) {
+    if (cur == scr_face || (scr_clock && cur == scr_clock) || (scr_hist && cur == scr_hist) ||
+        (scr_oracle && cur == scr_oracle)) { // B-060: PLUS from Orakel opens the menu too
         // Settings from any app (D-035); leaving the clock or "Senaste svar" frees its screen
         bool del = forget_temp_screen(cur);
         s_temp_face = false;

@@ -498,7 +498,6 @@ static void say_once(void)
     vStreamBufferDelete(s_play_sb);
     s_play_sb = NULL;
     s_state = V_IDLE;
-    s_stop = false;
 }
 
 bool voice_say(const char *text)
@@ -514,9 +513,13 @@ static void voice_task(void *arg)
 {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        if (s_say_pending) { s_say_pending = false; say_once(); continue; }
-        if (!s_btn_down) continue;
-        run_once();
+        if (s_say_pending) {
+            s_say_pending = false;
+            say_once(); // BOOT during the oracle's answer works like during a reply (B-062)
+        } else {
+            if (!s_btn_down) continue;
+            run_once();
+        }
         // Playback was stopped with BOOT: a quick press only stops it,
         // keeping the button held starts listening again.
         while (s_stop) {
