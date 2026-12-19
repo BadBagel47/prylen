@@ -27,6 +27,64 @@
 #define NDOT 60      // dissolving line and swarm
 #define TRAILS 2     // afterglow: earlier traces drawn fainter
 
+// D-065: the chip has no floating-point unit, so sinf/cosf/expf are slow. The
+// faces use a 256-step sine table with linear interpolation and a cheap
+// exponential instead; the error is far below one pixel.
+static const float SIN_TBL[257] = {
+    0.000000f, 0.024541f, 0.049068f, 0.073565f, 0.098017f, 0.122411f, 0.146730f, 0.170962f,
+    0.195090f, 0.219101f, 0.242980f, 0.266713f, 0.290285f, 0.313682f, 0.336890f, 0.359895f,
+    0.382683f, 0.405241f, 0.427555f, 0.449611f, 0.471397f, 0.492898f, 0.514103f, 0.534998f,
+    0.555570f, 0.575808f, 0.595699f, 0.615232f, 0.634393f, 0.653173f, 0.671559f, 0.689541f,
+    0.707107f, 0.724247f, 0.740951f, 0.757209f, 0.773010f, 0.788346f, 0.803208f, 0.817585f,
+    0.831470f, 0.844854f, 0.857729f, 0.870087f, 0.881921f, 0.893224f, 0.903989f, 0.914210f,
+    0.923880f, 0.932993f, 0.941544f, 0.949528f, 0.956940f, 0.963776f, 0.970031f, 0.975702f,
+    0.980785f, 0.985278f, 0.989177f, 0.992480f, 0.995185f, 0.997290f, 0.998795f, 0.999699f,
+    1.000000f, 0.999699f, 0.998795f, 0.997290f, 0.995185f, 0.992480f, 0.989177f, 0.985278f,
+    0.980785f, 0.975702f, 0.970031f, 0.963776f, 0.956940f, 0.949528f, 0.941544f, 0.932993f,
+    0.923880f, 0.914210f, 0.903989f, 0.893224f, 0.881921f, 0.870087f, 0.857729f, 0.844854f,
+    0.831470f, 0.817585f, 0.803208f, 0.788346f, 0.773010f, 0.757209f, 0.740951f, 0.724247f,
+    0.707107f, 0.689541f, 0.671559f, 0.653173f, 0.634393f, 0.615232f, 0.595699f, 0.575808f,
+    0.555570f, 0.534998f, 0.514103f, 0.492898f, 0.471397f, 0.449611f, 0.427555f, 0.405241f,
+    0.382683f, 0.359895f, 0.336890f, 0.313682f, 0.290285f, 0.266713f, 0.242980f, 0.219101f,
+    0.195090f, 0.170962f, 0.146730f, 0.122411f, 0.098017f, 0.073565f, 0.049068f, 0.024541f,
+    0.000000f, -0.024541f, -0.049068f, -0.073565f, -0.098017f, -0.122411f, -0.146730f, -0.170962f,
+    -0.195090f, -0.219101f, -0.242980f, -0.266713f, -0.290285f, -0.313682f, -0.336890f, -0.359895f,
+    -0.382683f, -0.405241f, -0.427555f, -0.449611f, -0.471397f, -0.492898f, -0.514103f, -0.534998f,
+    -0.555570f, -0.575808f, -0.595699f, -0.615232f, -0.634393f, -0.653173f, -0.671559f, -0.689541f,
+    -0.707107f, -0.724247f, -0.740951f, -0.757209f, -0.773010f, -0.788346f, -0.803208f, -0.817585f,
+    -0.831470f, -0.844854f, -0.857729f, -0.870087f, -0.881921f, -0.893224f, -0.903989f, -0.914210f,
+    -0.923880f, -0.932993f, -0.941544f, -0.949528f, -0.956940f, -0.963776f, -0.970031f, -0.975702f,
+    -0.980785f, -0.985278f, -0.989177f, -0.992480f, -0.995185f, -0.997290f, -0.998795f, -0.999699f,
+    -1.000000f, -0.999699f, -0.998795f, -0.997290f, -0.995185f, -0.992480f, -0.989177f, -0.985278f,
+    -0.980785f, -0.975702f, -0.970031f, -0.963776f, -0.956940f, -0.949528f, -0.941544f, -0.932993f,
+    -0.923880f, -0.914210f, -0.903989f, -0.893224f, -0.881921f, -0.870087f, -0.857729f, -0.844854f,
+    -0.831470f, -0.817585f, -0.803208f, -0.788346f, -0.773010f, -0.757209f, -0.740951f, -0.724247f,
+    -0.707107f, -0.689541f, -0.671559f, -0.653173f, -0.634393f, -0.615232f, -0.595699f, -0.575808f,
+    -0.555570f, -0.534998f, -0.514103f, -0.492898f, -0.471397f, -0.449611f, -0.427555f, -0.405241f,
+    -0.382683f, -0.359895f, -0.336890f, -0.313682f, -0.290285f, -0.266713f, -0.242980f, -0.219101f,
+    -0.195090f, -0.170962f, -0.146730f, -0.122411f, -0.098017f, -0.073565f, -0.049068f, -0.024541f,
+    -0.000000f
+};
+static inline float fsin(float x)
+{
+    float t = x * (256.0f / TAU);
+    if (t > 1e9f || t < -1e9f) t = fmodf(t, 256.0f);
+    int32_t i = (int32_t)t;
+    if (t < (float)i) i--; // floor for negative values
+    float f = t - (float)i;
+    int k = i & 255;
+    return SIN_TBL[k] + (SIN_TBL[k + 1] - SIN_TBL[k]) * f;
+}
+static inline float fcos(float x) { return fsin(x + TAU / 4); }
+// e^-x for x >= 0 as 1 / (1 + x/16)^16
+static inline float fexpn(float x)
+{
+    if (x > 40) return 0;
+    float y = 1 + x * (1.0f / 16);
+    y *= y; y *= y; y *= y; y *= y;
+    return 1 / y;
+}
+
 typedef struct { int16_t x, y; } pt_t;
 typedef struct { float a, r, s; } particle_t;
 typedef struct { float y, dx, s1, s2, r, e; } dot_t;
@@ -160,33 +218,33 @@ static float yt(float x)
 {
     float t = s_t;
     switch (s_mode) {
-    case SOUND_IDLE: return (frand() - 0.5f) * 1.2f + sinf(t + x * 0.02f) * 1.2f;
+    case SOUND_IDLE: return (frand() - 0.5f) * 1.2f + fsin(t + x * 0.02f) * 1.2f;
     case SOUND_THINK: {
         float c = GX0 + fmodf(t * 0.45f, 1.0f) * GCOLS * GDIV;
         float d = (x - c) / 7.0f, d2 = (x - c - 9.0f) / 5.0f;
-        return -expf(-d * d) * 26.0f + expf(-d2 * d2) * 10.0f;
+        return -fexpn(d * d) * 26.0f + fexpn(d2 * d2) * 10.0f;
     }
     case SOUND_LISTEN:
-        return sinf(x * 0.55f + t * 31.0f) * (3.0f + s_lvl * 22.0f) * (0.5f + 0.5f * sinf(x * 0.05f + t * 4.0f)) +
+        return fsin(x * 0.55f + t * 31.0f) * (3.0f + s_lvl * 22.0f) * (0.5f + 0.5f * fsin(x * 0.05f + t * 4.0f)) +
                (frand() - 0.5f) * s_lvl * 5.0f;
     default: break;
     }
     float A = 8.0f + s_lvl * 72.0f, y;
     switch (s_emo) {
     case EMO_ANGRY: {
-        float v = sinf(x * 0.11f + t * 13.0f) * 1.3f + sinf(x * 0.33f - t * 9.0f) * 0.4f;
+        float v = fsin(x * 0.11f + t * 13.0f) * 1.3f + fsin(x * 0.33f - t * 9.0f) * 0.4f;
         y = v > 0.55f ? 0.55f : v < -0.55f ? -0.55f : v;
         break;
     }
-    case EMO_SAD: y = sinf(x * 0.045f + t * 3.0f) * 0.7f; break;
-    case EMO_CURIOUS: y = sinf(x * (0.03f + x * 0.0006f) + t * 8.0f); break;
-    case EMO_SLEEPY: y = sinf(x * 0.04f + t * 1.5f) * 0.5f; break;
-    case EMO_SURPRISED: y = sinf(x * 0.08f + t * 10.0f) * 0.6f + (sinf(x * 0.5f) > 0.97f ? 1.2f : 0); break;
+    case EMO_SAD: y = fsin(x * 0.045f + t * 3.0f) * 0.7f; break;
+    case EMO_CURIOUS: y = fsin(x * (0.03f + x * 0.0006f) + t * 8.0f); break;
+    case EMO_SLEEPY: y = fsin(x * 0.04f + t * 1.5f) * 0.5f; break;
+    case EMO_SURPRISED: y = fsin(x * 0.08f + t * 10.0f) * 0.6f + (fsin(x * 0.5f) > 0.97f ? 1.2f : 0); break;
     default:
-        y = sinf(x * 0.07f + t * 9.0f) * 0.55f + sinf(x * 0.16f - t * 12.0f) * 0.3f +
-            (s_emo == EMO_HAPPY ? 0 : sinf(x * 0.29f + t * 5.0f) * 0.15f);
+        y = fsin(x * 0.07f + t * 9.0f) * 0.55f + fsin(x * 0.16f - t * 12.0f) * 0.3f +
+            (s_emo == EMO_HAPPY ? 0 : fsin(x * 0.29f + t * 5.0f) * 0.15f);
     }
-    return y * A * (0.75f + 0.25f * sinf(x * 0.02f + t * 3.0f));
+    return y * A * (0.75f + 0.25f * fsin(x * 0.02f + t * 3.0f));
 }
 
 static void make_yt(pt_t *p)
@@ -214,19 +272,19 @@ static void make_xy(pt_t *p)
         }
     }
     float A = s_mode == SOUND_SPEAK ? 24 + s_lvl * 62 : s_mode == SOUND_LISTEN ? 30 + s_lvl * 12 :
-              s_mode == SOUND_THINK ? 34 : 30 + sinf(s_t) * 2;
+              s_mode == SOUND_THINK ? 34 : 30 + fsin(s_t) * 2;
     float ph = s_t * (s_mode == SOUND_SPEAK ? 1.2f + s_lvl * 2.5f : s_mode == SOUND_THINK ? 2.4f : 0.5f);
     for (int i = 0; i < NXY; i++) {
         float s = i * TAU / (NXY - 1), rr = A;
-        if (s_mode == SOUND_LISTEN) rr += sinf(s * 18 + s_t * 20) * s_lvl * 7;
+        if (s_mode == SOUND_LISTEN) rr += fsin(s * 18 + s_t * 20) * s_lvl * 7;
         float yk = s_mode == SOUND_THINK ? 0.35f : 1.0f;
         if (s_mode == SOUND_IDLE || s_mode == SOUND_LISTEN) { // a calm ring
-            p[i].x = (int16_t)(CX + cosf(s) * rr);
-            p[i].y = (int16_t)(CY + sinf(s) * rr);
+            p[i].x = (int16_t)(CX + fcos(s) * rr);
+            p[i].y = (int16_t)(CY + fsin(s) * rr);
             continue;
         }
-        p[i].x = (int16_t)(CX + sinf(a * s + ph) * rr + jit(2));
-        p[i].y = (int16_t)(CY + sinf(b * s + (s_mode == SOUND_THINK ? ph * 0.5f : 0)) * rr * yk);
+        p[i].x = (int16_t)(CX + fsin(a * s + ph) * rr + jit(2));
+        p[i].y = (int16_t)(CY + fsin(b * s + (s_mode == SOUND_THINK ? ph * 0.5f : 0)) * rr * yk);
     }
 }
 
@@ -242,7 +300,7 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
         for (int i = 0; i < NSPH; i++) {
             float y = 1 - 2 * (i + 0.5f) / NSPH, rr = sqrtf(1 - y * y), th = ga * i;
             sp_t *p = &s_sph[i];
-            p->x = cosf(th) * rr; p->y = y; p->z = sinf(th) * rr;
+            p->x = fcos(th) * rr; p->y = y; p->z = fsin(th) * rr;
             p->th = atan2f(p->z, p->x);   // fixed angles for the angry spikes
             p->ph = asinf(y);
         }
@@ -265,7 +323,7 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
             particle_t *p = &s_swarm[i];
             float vr = mode == SOUND_LISTEN ? -(30 + s_lvl * 90) * (0.5f + p->s)
                      : mode == SOUND_SPEAK ? (20 + s_lvl * 160) * (0.5f + p->s)
-                     : mode == SOUND_THINK ? sinf(s_t * 2 + p->s * 6) * 10 : sinf(s_t * 0.8f + p->s * 9) * 4;
+                     : mode == SOUND_THINK ? fsin(s_t * 2 + p->s * 6) * 10 : fsin(s_t * 0.8f + p->s * 9) * 4;
             p->r += vr * dt * sp;
             p->a += dt * (mode == SOUND_THINK ? 1.6f : 0.25f) * sp * (0.5f + p->s);
             if (p->r < 8) p->r = 86 + frand() * 10;
@@ -273,34 +331,34 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
         }
     } else if (kind == SOUND_SPHERE) {
         float target = mode == SOUND_SPEAK ? 58 + s_lvl * 34 : mode == SOUND_LISTEN ? 56 + s_lvl * 20 :
-                       mode == SOUND_THINK ? 58 : 56 + sinf(s_t * 1.3f) * 3;
+                       mode == SOUND_THINK ? 58 : 56 + fsin(s_t * 1.3f) * 3;
         if (emo == EMO_SURPRISED) target += 10;
         if (emo == EMO_SLEEPY) target *= 0.85f;
         float k = dt * (mode == SOUND_SPEAK ? 14 : 6);
         s_sph_r += (target - s_sph_r) * (k > 1 ? 1 : k);
         // turns right to left (owner's choice); angry turns in jerks
         float yaw = -s_t * (mode == SOUND_THINK ? 1.6f : 0.45f);
-        if (emo == EMO_ANGRY) yaw += 0.18f * sinf(s_t * 11) * sinf(s_t * 3.7f);
-        float tilt = emo == EMO_CURIOUS ? 0.75f + 0.15f * sinf(s_t * 0.7f) : 0.35f;
-        s_sph_bob = emo == EMO_HAPPY ? sinf(s_t * 2.2f) * 6 : 0;
-        float cy = cosf(yaw), sy = sinf(yaw), ct = cosf(tilt), st = sinf(tilt);
-        float band = sinf(s_t * 2.2f);
+        if (emo == EMO_ANGRY) yaw += 0.18f * fsin(s_t * 11) * fsin(s_t * 3.7f);
+        float tilt = emo == EMO_CURIOUS ? 0.75f + 0.15f * fsin(s_t * 0.7f) : 0.35f;
+        s_sph_bob = emo == EMO_HAPPY ? fsin(s_t * 2.2f) * 6 : 0;
+        float cy = fcos(yaw), sy = fsin(yaw), ct = fcos(tilt), st = fsin(tilt);
+        float band = fsin(s_t * 2.2f);
         for (int i = 0; i < NSPH; i++) {
             const sp_t *p = &s_sph[i];
             float x = p->x, y = p->y, z = p->z, rad = 1;
             if (emo == EMO_ANGRY) {
-                float v = sinf(7 * p->th + s_t * 3) * sinf(6 * p->ph - s_t * 2);
+                float v = fsin(7 * p->th + s_t * 3) * fsin(6 * p->ph - s_t * 2);
                 if (v > 0) rad += 0.62f * v * v * v;
                 rad += (frand() - 0.5f) * 0.09f;
             }
             if (emo == EMO_SAD) y *= 0.82f;
-            if (mode == SOUND_LISTEN) rad += sinf(y * 9 - s_t * 8) * s_lvl * 0.05f;
+            if (mode == SOUND_LISTEN) rad += fsin(y * 9 - s_t * 8) * s_lvl * 0.05f;
             float x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
             float y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
             float depth = (z2 + 1) / 2;   // 0 back .. 1 front
             float a = 0.18f + 0.82f * depth, size = 0.8f + depth * 2.2f;
             if (mode == SOUND_THINK) {
-                float q = (y - band) / 0.18f, kb = expf(-q * q);
+                float q = (y - band) / 0.18f, kb = fexpn(q * q);
                 a = a * 0.5f + kb;
                 size += kb * 1.2f;
             }
@@ -318,14 +376,14 @@ void sound_tick(int kind, float dt, int mode, int level, emotion_t emo)
         for (int i = 0; i < NDOT; i++) {
             dot_t *d = &s_dots[i];
             float x = 20 + i * 200.0f / (NDOT - 1);
-            float e = base * (0.45f + 0.55f * fabsf(sinf(i * 0.21f + s_t * 2.2f)));
+            float e = base * (0.45f + 0.55f * fabsf(fsin(i * 0.21f + s_t * 2.2f)));
             if (mode == SOUND_THINK) {
                 float c = 20 + fmodf(s_t * 0.35f, 1.0f) * 200, q = (x - c) / 18;
-                e = 0.45f * expf(-q * q);
+                e = 0.45f * fexpn(q * q);
             }
             if (emo == EMO_ANGRY) e *= 1.3f;
-            float ty = sinf(d->s1 + s_t * 7 * d->r) * e * 64 + sinf(d->s2 + s_t * 13) * e * 20;
-            float tx = sinf(d->s2 + s_t * 5 * d->r) * e * 10;
+            float ty = fsin(d->s1 + s_t * 7 * d->r) * e * 64 + fsin(d->s2 + s_t * 13) * e * 20;
+            float tx = fsin(d->s2 + s_t * 5 * d->r) * e * 10;
             d->y += (ty - d->y) * k;
             d->dx += (tx - d->dx) * k;
             d->e = e;
@@ -355,23 +413,23 @@ void sound_draw(lv_layer_t *l, int kind)
         pt_t p[NPT];
         rect(l, c, LV_OPA_10, 0, 16, CY, 224, CY);
         float amp = s_mode == SOUND_SPEAK ? 8 + s_lvl * 62 : s_mode == SOUND_LISTEN ? 3 + s_lvl * 14 :
-                    s_mode == SOUND_THINK ? 2 : 1.5f + sinf(s_t);
+                    s_mode == SOUND_THINK ? 2 : 1.5f + fsin(s_t);
         for (int i = 0; i < NPT; i++) {
-            float x = 16 + i * 208.0f / (NPT - 1), u = (x - 16) / 208, win = sinf((float)M_PI * u), y;
+            float x = 16 + i * 208.0f / (NPT - 1), u = (x - 16) / 208, win = fsin((float)M_PI * u), y;
             if (s_emo == EMO_ANGRY && s_mode == SOUND_SPEAK) {
-                float sq = sinf(x * 0.09f + s_t * 7) > 0 ? 0.6f : -0.6f;
+                float sq = fsin(x * 0.09f + s_t * 7) > 0 ? 0.6f : -0.6f;
                 y = sq + (fmodf(x * 0.11f + s_t * 9, 2.0f) - 1) * 0.4f;
             } else {
-                y = sinf(x * 0.07f + s_t * 6) * 0.6f + sinf(x * 0.19f - s_t * 9) * 0.3f + sinf(x * 0.031f + s_t * 2) * 0.25f;
+                y = fsin(x * 0.07f + s_t * 6) * 0.6f + fsin(x * 0.19f - s_t * 9) * 0.3f + fsin(x * 0.031f + s_t * 2) * 0.25f;
             }
-            if (s_mode == SOUND_LISTEN) y = sinf(x * 0.35f + s_t * 14) * (0.3f + 0.7f * fabsf(sinf(u * 9 - s_t * 6)));
+            if (s_mode == SOUND_LISTEN) y = fsin(x * 0.35f + s_t * 14) * (0.3f + 0.7f * fabsf(fsin(u * 9 - s_t * 6)));
             p[i].x = (int16_t)x;
             p[i].y = (int16_t)(CY + y * amp * win + jit(3));
         }
         polyline(l, p, NPT, c, LV_OPA_20, 7);
         polyline(l, p, NPT, c, LV_OPA_COVER, 2);
         if (s_mode == SOUND_THINK) {
-            float u = (sinf(s_t * 1.8f) + 1) / 2;
+            float u = (fsin(s_t * 1.8f) + 1) / 2;
             dot(l, c, LV_OPA_COVER, (int)(16 + u * 208), CY, 4);
         }
         return;
@@ -412,7 +470,7 @@ void sound_draw(lv_layer_t *l, int kind)
     if (kind == SOUND_SWARM) {
         for (int i = 0; i < NDOT; i++) {
             const particle_t *p = &s_swarm[i];
-            int x = (int)(CX + cosf(p->a) * p->r + jit(3)), y = (int)(CY + sinf(p->a) * p->r + jit(3));
+            int x = (int)(CX + fcos(p->a) * p->r + jit(3)), y = (int)(CY + fsin(p->a) * p->r + jit(3));
             float a = s_mode == SOUND_IDLE ? 0.5f : 0.9f * (1 - p->r / 110);
             dot(l, c, (lv_opa_t)(255 * a), x, y, p->s > 0.6f ? 2 : 1);
         }

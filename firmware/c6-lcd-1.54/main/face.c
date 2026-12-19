@@ -89,6 +89,16 @@ static void make_target(emotion_t em, face_t *f)
 
 static float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
+// D-065: a damped spring, so movements end with a small overshoot instead of
+// creeping to a stop. Called once per 33 ms tick; k = stiffness, d = damping.
+static void spring(float *x, float *v, float target, float k, float d)
+{
+    *v = *v * d + (target - *x) * k;
+    *x += *v;
+}
+static face_t s_vel; // spring velocities for the eye shapes
+static float s_gvx, s_gvy;
+
 static void draw_rect(lv_layer_t *layer, lv_color_t c, lv_opa_t opa, int radius,
                       int x1, int y1, int x2, int y2)
 {
@@ -277,16 +287,18 @@ static void sound_face_tick(const style_t *st, uint32_t now)
 static void tick_cb(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
+    if (ui_screen_dark()) return; // D-065: nothing to draw while the screen is off
     if (STYLES[s_style].sound) { sound_face_tick(&STYLES[s_style], now); return; }
     make_target(s_emotion, &s_target);
-    float *c = (float *)&s_cur, *tg = (float *)&s_target;
-    for (size_t i = 0; i < sizeof(face_t) / sizeof(float); i++) c[i] = lerp(c[i], tg[i], 0.22f);
+    float *c = (float *)&s_cur, *tg = (float *)&s_target, *v = (float *)&s_vel;
+    for (size_t i = 0; i < sizeof(face_t) / sizeof(float); i++) spring(&c[i], &v[i], tg[i], 0.10f, 0.62f);
 
-    // Blink every 2.5–6 s (not when sleepy)
+    // Blink every 2.5–6 s (not when sleepy); now and then a double blink (D-065)
     float old_blink = s_blink;
     if (now >= s_next_blink && s_emotion != EMO_SLEEPY) {
+        bool second = now - s_blink_start < 600; // this is the second of a pair
         s_blink_start = now;
-        s_next_blink = now + 2500 + esp_random() % 3500;
+        s_next_blink = !second && esp_random() % 6 == 0 ? now + 280 : now + 2500 + esp_random() % 3500;
     }
     uint32_t bt = now - s_blink_start;
     if (bt < 180) s_blink = bt < 90 ? 1.0f - bt / 100.0f : 0.1f + (bt - 90) / 100.0f;
@@ -314,8 +326,20 @@ static void tick_cb(lv_timer_t *t)
         if (esp_random() % 3 == 0) tgx = tgy = 0;
         s_next_gaze = now + 1800 + esp_random() % 3500;
     }
-    s_gx = lerp(s_gx, tgx, 0.15f);
-    s_gy = lerp(s_gy, tgy, 0.15f);
+    // D-065: tiny eye movements while the gaze rests, like a living eye
+    static float mx, my;
+    static uint32_t next_micro;
+    bool resting = s_emotion == EMO_NEUTRAL || s_emotion == EMO_LISTENING || s_emotion == EMO_HAPPY ||
+                   s_emotion == EMO_CURIOUS;
+    if (now >= next_micro) {
+        mx = resting ? (float)((int)(esp_random() % 5) - 2) * 0.8f : 0;
+        my = resting ? (float)((int)(esp_random() % 3) - 1) * 0.8f : 0;
+        next_micro = now + 450 + esp_random() % 1100;
+    }
+    // A quick saccade with a slight overshoot; the thinking circle is followed smoothly
+    bool smooth = s_emotion == EMO_THINKING || s_searching;
+    spring(&s_gx, &s_gvx, tgx + mx, smooth ? 0.06f : 0.12f, smooth ? 0.70f : 0.60f);
+    spring(&s_gy, &s_gvy, tgy + my, smooth ? 0.06f : 0.12f, smooth ? 0.70f : 0.60f);
 
     float old_talk = s_talk;
     s_talk = lerp(s_talk, (float)s_talk_target, 0.5f);

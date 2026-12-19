@@ -93,6 +93,7 @@ void ui_next_screen(void);
 bool ui_audio_test_active(void);
 void ui_set_mic_level(int level);
 void ui_activity(void);
+bool ui_screen_dark(void);          // D-065: backlight off, nothing needs drawing
 void ui_show_face(void);
 
 // orient.c (F-023)

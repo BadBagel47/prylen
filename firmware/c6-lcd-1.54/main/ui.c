@@ -40,6 +40,7 @@ static void dots_show(void);
 static uint32_t s_dots_until, s_rem_armed_at;
 // F-014: Bricks screen and the pairing screen
 static lv_obj_t *scr_bricks, *scr_bpair, *bpair_qr, *bpair_lbl, *lbl_bricks_btn;
+static lv_obj_t *scr_intro, *intro_title, *intro_body, *intro_foot, *intro_art, *intro_dots[4];
 static uint32_t s_bricks_seen, s_bricks_end_at;
 static bool s_bpair_shown;
 // F-048: Wi-Fi setup from a phone, and the saved networks
@@ -72,10 +73,38 @@ static const int BRI_DIM_STEPS[] = {5, 10, 15, 25}; // never 0: dimming must not
 #define COL_BTN lv_color_hex(0x1E2A32)
 #define COL_ACCENT lv_color_hex(face_style_color(face_get_style())) // D-065: accent follows the face
 
+// D-065: the backlight fades to its target instead of jumping: quickly up, slowly down.
+// s_brightness is the target that the rest of the code reasons about.
+static float s_bri_shown = -1;
+static lv_timer_t *s_fade_timer;
+
+static void fade_cb(lv_timer_t *t)
+{
+    float target = s_brightness, d = target - s_bri_shown;
+    if (fabsf(d) < 0.6f) {
+        s_bri_shown = target;
+        lv_timer_pause(t);
+    } else {
+        s_bri_shown += d > 0 ? (d * 0.45f > 2 ? d * 0.45f : 2) : (d * 0.1f < -0.6f ? d * 0.1f : -0.6f);
+        if ((d > 0 && s_bri_shown > target) || (d < 0 && s_bri_shown < target)) s_bri_shown = target;
+    }
+    bsp_display_set_brightness((int)(s_bri_shown + 0.5f));
+}
+
 static void set_brightness(int b)
 {
-    if (b != s_brightness) { s_brightness = b; bsp_display_set_brightness(b); }
+    if (b == s_brightness) return;
+    s_brightness = b;
+    if (s_bri_shown < 0) { // first call at start: no fade
+        s_bri_shown = b;
+        bsp_display_set_brightness(b);
+        return;
+    }
+    if (!s_fade_timer) s_fade_timer = lv_timer_create(fade_cb, 20, NULL);
+    lv_timer_resume(s_fade_timer);
 }
+
+bool ui_screen_dark(void) { return s_brightness == 0 && s_bri_shown <= 0; }
 
 void ui_activity(void)
 {
@@ -315,6 +344,7 @@ static bool forget_temp_screen(lv_obj_t *cur)
     if (scr_bpair && cur == scr_bpair) { scr_bpair = bpair_qr = bpair_lbl = NULL; return true; }
     if (scr_setup && cur == scr_setup) { scr_setup = NULL; setup_qr = lbl_setup_text = NULL; setup_stop(); return true; }
     if (scr_nets && cur == scr_nets) { scr_nets = NULL; nets_col = NULL; return true; }
+    if (scr_intro && cur == scr_intro) { scr_intro = intro_title = intro_body = intro_foot = intro_art = NULL; return true; }
     return false;
 }
 
@@ -634,6 +664,167 @@ static void bpair_open_async(void *arg)
 
 static void on_bpair_open(lv_event_t *e) { lv_async_call(bpair_open_async, NULL); }
 
+// ---- D-065: a short introduction the first time (and from "Om prylen") ----
+static int s_intro_step;
+
+static const char *const INTRO_TITLE[4] = {"Prata med mig", "Byt app", "Svep upp och ned", "Meny"};
+static const char *const INTRO_BODY[4] = {
+    "Håll in BOOT medan du pratar. Släpp när du är klar.",
+    "Svep åt sidan för Klocka och Orakel.",
+    "Uppåt: senaste svaren.\nNedåt: volym och ljus.",
+    "Tryck på PLUS-knappen för alla inställningar.",
+};
+
+static void intro_anim_x(void *o, int32_t v) { lv_obj_set_x((lv_obj_t *)o, v); }
+static void intro_anim_y(void *o, int32_t v) { lv_obj_set_y((lv_obj_t *)o, v); }
+static void intro_anim_ring(void *o, int32_t v)
+{
+    lv_obj_set_style_outline_pad((lv_obj_t *)o, v / 4, 0);
+    lv_obj_set_style_outline_opa((lv_obj_t *)o, (lv_opa_t)(255 - v * 255 / 64), 0);
+}
+
+// The picture for each step: a pulsing button, or a fingertip that swipes
+static void intro_art_build(int step)
+{
+    if (intro_art) lv_obj_delete(intro_art);
+    intro_art = lv_obj_create(scr_intro);
+    lv_obj_remove_style_all(intro_art);
+    lv_obj_remove_flag(intro_art, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(intro_art, 240, 84);
+    lv_obj_set_pos(intro_art, 0, 22);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    if (step == 0 || step == 3) {
+        lv_obj_t *b = lv_obj_create(intro_art);
+        lv_obj_remove_style_all(b);
+        lv_obj_set_size(b, 96, 40);
+        lv_obj_set_style_radius(b, 20, 0);
+        lv_obj_set_style_bg_color(b, COL_BTN, 0);
+        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(b, COL_ACCENT, 0);
+        lv_obj_set_style_border_width(b, 2, 0);
+        lv_obj_set_style_outline_color(b, COL_ACCENT, 0);
+        lv_obj_set_style_outline_width(b, 3, 0);
+        lv_obj_center(b);
+        lv_obj_t *l = lv_label_create(b);
+        lv_label_set_text(l, step == 0 ? "BOOT" : "PLUS");
+        lv_obj_center(l);
+        lv_anim_set_var(&a, b);
+        lv_anim_set_exec_cb(&a, intro_anim_ring);
+        lv_anim_set_values(&a, 0, 64);
+        lv_anim_set_duration(&a, 1100);
+        lv_anim_set_repeat_delay(&a, 300);
+    } else {
+        bool horiz = step == 1;
+        lv_obj_t *track = lv_obj_create(intro_art);
+        lv_obj_remove_style_all(track);
+        lv_obj_set_style_bg_color(track, COL_ACCENT, 0);
+        lv_obj_set_style_bg_opa(track, LV_OPA_20, 0);
+        lv_obj_set_style_radius(track, 3, 0);
+        lv_obj_set_size(track, horiz ? 120 : 6, horiz ? 6 : 64);
+        lv_obj_center(track);
+        lv_obj_t *f = lv_obj_create(intro_art);
+        lv_obj_remove_style_all(f);
+        lv_obj_set_size(f, 26, 26);
+        lv_obj_set_style_radius(f, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(f, COL_ACCENT, 0);
+        lv_obj_set_style_bg_opa(f, LV_OPA_80, 0);
+        lv_obj_set_style_shadow_color(f, COL_ACCENT, 0);
+        lv_obj_set_style_shadow_width(f, 18, 0);
+        lv_obj_set_style_shadow_opa(f, LV_OPA_50, 0);
+        lv_obj_set_pos(f, horiz ? 167 : 107, horiz ? 29 : 59);
+        lv_anim_set_var(&a, f);
+        lv_anim_set_exec_cb(&a, horiz ? intro_anim_x : intro_anim_y);
+        lv_anim_set_values(&a, horiz ? 167 : 59, horiz ? 47 : -1);
+        lv_anim_set_duration(&a, 900);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+        lv_anim_set_playback_duration(&a, 900); // there and back: left and right, up and down
+        lv_anim_set_repeat_delay(&a, 400);
+    }
+    lv_anim_start(&a);
+}
+
+static void intro_show(int step)
+{
+    s_intro_step = step;
+    lv_label_set_text(intro_title, INTRO_TITLE[step]);
+    lv_label_set_text(intro_body, INTRO_BODY[step]);
+    lv_label_set_text(intro_foot, step == 3 ? "Tryck för att börja" : "Tryck för att fortsätta");
+    for (int i = 0; i < 4; i++) {
+        lv_obj_set_style_bg_opa(intro_dots[i], i == step ? LV_OPA_COVER : LV_OPA_30, 0);
+        lv_obj_set_width(intro_dots[i], i == step ? 18 : 8);
+    }
+    intro_art_build(step);
+}
+
+static void intro_next(lv_event_t *e)
+{
+    if (s_intro_step < 3) { intro_show(s_intro_step + 1); return; }
+    load_app(s_app, LV_SCREEN_LOAD_ANIM_FADE_IN); // leaving deletes the intro screen
+}
+
+static void intro_open_async(void *arg)
+{
+    if (scr_intro) return;
+    settings_set_int("intro", 1); // shown once by itself; "Visa introduktion" shows it again
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    scr_intro = make_screen();
+    lv_obj_add_flag(scr_intro, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(scr_intro, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_event_cb(scr_intro, intro_next, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *row = lv_obj_create(scr_intro);
+    lv_obj_remove_style_all(row);
+    lv_obj_remove_flag(row, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(row, 80, 8);
+    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 12);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(row, 6, 0);
+    for (int i = 0; i < 4; i++) {
+        intro_dots[i] = lv_obj_create(row);
+        lv_obj_remove_style_all(intro_dots[i]);
+        lv_obj_set_size(intro_dots[i], 8, 8);
+        lv_obj_set_style_radius(intro_dots[i], 4, 0);
+        lv_obj_set_style_bg_color(intro_dots[i], COL_ACCENT, 0);
+    }
+    intro_title = lv_label_create(scr_intro);
+    lv_obj_set_style_text_font(intro_title, &font_sv_22, 0);
+    lv_obj_set_style_text_color(intro_title, COL_ACCENT, 0);
+    lv_obj_align(intro_title, LV_ALIGN_TOP_MID, 0, 112);
+    intro_body = lv_label_create(scr_intro);
+    lv_obj_set_width(intro_body, 212);
+    lv_obj_set_style_text_align(intro_body, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(intro_body, LV_LABEL_LONG_WRAP);
+    lv_obj_align(intro_body, LV_ALIGN_TOP_MID, 0, 142);
+    intro_foot = lv_label_create(scr_intro);
+    lv_obj_set_style_text_color(intro_foot, COL_DIM, 0);
+    lv_obj_align(intro_foot, LV_ALIGN_BOTTOM_MID, 0, -8);
+    intro_art = NULL;
+    intro_show(0);
+    lv_screen_load_anim(scr_intro, LV_SCREEN_LOAD_ANIM_FADE_IN, 250, 0, del);
+}
+static void on_intro_open(lv_event_t *e) { lv_async_call(intro_open_async, NULL); }
+
+// ---- D-065: frame rate of the face, for "Om prylen" ----
+static uint32_t s_frames, s_render_us, s_fps = 0, s_frame_ms = 0;
+static int64_t s_render_t0;
+static void render_evt(lv_event_t *e)
+{
+    if (lv_screen_active() != scr_face) return;
+    if (lv_event_get_code(e) == LV_EVENT_RENDER_START) s_render_t0 = esp_timer_get_time();
+    else if (s_render_t0) { s_frames++; s_render_us += (uint32_t)(esp_timer_get_time() - s_render_t0); s_render_t0 = 0; }
+}
+static void fps_update(uint32_t elapsed_ms)
+{
+    if (lv_screen_active() == scr_face && elapsed_ms > 0) {
+        s_fps = (s_frames * 1000 + elapsed_ms / 2) / elapsed_ms;
+        s_frame_ms = s_frames ? s_render_us / s_frames / 1000 : 0;
+    }
+    s_frames = s_render_us = 0;
+}
+
 static void update_toggle_labels(void);
 static void on_bricks_toggle(lv_event_t *e)
 {
@@ -853,6 +1044,7 @@ static void sec_open_async(void *arg)
         lbl_info = sec_label(col, "", COL_TEXT);
         make_button(col, "Sök uppdatering", on_update, NULL);
         make_button(col, "Nollställ omstarter", on_reset_restarts, NULL);
+        make_button(col, "Visa introduktion", on_intro_open, NULL);
         break;
     }
     make_button(col, "Tillbaka", on_hub, NULL);
@@ -1092,9 +1284,18 @@ static void refresh_cb(lv_timer_t *t)
     }
     if (scr_test && lv_screen_active() == scr_test) lv_bar_set_value(bar_level, s_mic_level, LV_ANIM_OFF);
     if (now - last_slow < 1000) return;
+    fps_update(now - last_slow); // D-065
     last_slow = now;
 
     wifi_feedback(now);
+
+    // D-065: the introduction shows once by itself, when the face is up and Wi-Fi works
+    static bool intro_checked;
+    if (!intro_checked && now > 4000 && lv_screen_active() == scr_face && wifi_get_state() == WIFI_ST_CONNECTED &&
+        !voice_busy() && !setup_active()) {
+        intro_checked = true;
+        if (!settings_get_int("intro", 0)) lv_async_call(intro_open_async, NULL);
+    }
 
     // F-048: Wi-Fi setup screen, saved networks, and setup by itself when nothing is saved
     setup_update();
@@ -1155,10 +1356,13 @@ static void refresh_cb(lv_timer_t *t)
         } else {
             snprintf(restart_text, sizeof(restart_text), "%s", restart_reason());
         }
-        static char info[900];
+        char fps_text[80]; // D-065: measured while the face was last shown
+        if (s_fps) snprintf(fps_text, sizeof(fps_text), "Ansiktet: %u bilder/s, %u ms per bild", (unsigned)s_fps, (unsigned)s_frame_ms);
+        else snprintf(fps_text, sizeof(fps_text), "Ansiktet: bildfrekvensen mäts när ansiktet visas");
+        static char info[1000];
         snprintf(info, sizeof(info),
                  "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
-                 "Minne: %u kB ledigt, största bit %u kB\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
+                 "Minne: %u kB ledigt, största bit %u kB\n%s\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
@@ -1166,7 +1370,7 @@ static void refresh_cb(lv_timer_t *t)
                  batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
-                 restart_text, restart_unexpected_count(),
+                 fps_text, restart_text, restart_unexpected_count(),
                  restart_unexpected_info()[0] ? "\nSenaste oväntade: " : "", restart_unexpected_info());
         lv_label_set_text(lbl_info, info);
     }
@@ -1522,6 +1726,8 @@ void ui_init(void)
     if (start != APP_ASSIST) load_app(start, LV_SCREEN_LOAD_ANIM_NONE);
     lv_timer_create(refresh_cb, 100, NULL);
     touch_guard_install(); // B-061
+    lv_display_add_event_cb(lv_display_get_default(), render_evt, LV_EVENT_RENDER_START, NULL); // D-065
+    lv_display_add_event_cb(lv_display_get_default(), render_evt, LV_EVENT_RENDER_READY, NULL);
     lvgl_port_unlock();
 }
 
