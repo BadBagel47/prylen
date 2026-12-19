@@ -11,6 +11,10 @@
 //   F-054: with request header X-Compare-Stt: 1 the recording also goes to Whisper on
 //            Workers AI; reply headers X-Stt-Ms, X-Whisper (URI-encoded), X-Whisper-Ms
 //            or X-Whisper-Error. The answer is still built on the ElevenLabs transcript.
+// F-014 Bricks on Prylen:
+//   POST /screen/register  (device key)  body JSON { token } -> the token may receive game summaries
+//   GET  /screen?token=…   (device key)  WebSocket; the device gets each new summary as text
+//   POST /feed/:token      from https://bricks.trythis.one (CORS), JSON summary, at most 1 kB
 // POST /say  (F-057)  body JSON { text, voice } -> the text read aloud as PCM, for
 //   short fixed texts such as the oracle's answers (at most 200 characters).
 // Errors are JSON { error, message } with a Swedish message for the screen.
@@ -18,6 +22,7 @@
 // Privacy (D-015): audio and text are never logged or stored here.
 
 import Anthropic from "@anthropic-ai/sdk";
+import { DurableObject } from "cloudflare:workers";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -32,6 +37,7 @@ export interface Env {
   WEB_SEARCH?: string;  // "off" turns web search off for every device
   LANGUAGE: string;
   AI?: Ai;              // Workers AI (F-054), approved by INFRA 2026-12-04
+  SCREENS?: DurableObjectNamespace<ScreenFeed>; // Bricks on Prylen (F-014)
 }
 
 const MAX_AUDIO_BYTES = 32000 * 30; // 30 s
@@ -559,6 +565,135 @@ async function handleTalk(request: Request, env: Env, ctx?: ExecutionContext): P
   }
 }
 
+// ---- F-014: Bricks on Prylen ----
+const FEED_ORIGIN = "https://bricks.trythis.one";
+const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
+const FEED_MAX_BYTES = 1024;
+const FEED_MIN_INTERVAL_MS = 1000; // INFRA: at most one message a second per token
+const FEED_DAILY_CAP = 20000;      // INFRA: hard daily cap per token, then 429
+const FEED_STATUSES = ["countdown", "playing", "paused", "over", "left"];
+
+function corsHeaders(): Record<string, string> {
+  return {
+    "Access-Control-Allow-Origin": FEED_ORIGIN,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Max-Age": "7200",
+    "Vary": "Origin",
+  };
+}
+
+export class ScreenFeed extends DurableObject<Env> {
+  private latest: string | null = null;
+  private pending: string | null = null;
+  private lastAt = 0;
+  private day = "";
+  private count = 0;
+
+  async fetch(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    if (path === "/register") {
+      await this.ctx.storage.put("registered", true);
+      return new Response("ok");
+    }
+    if (!(await this.ctx.storage.get<boolean>("registered"))) return new Response("unknown", { status: 404 });
+    if (path === "/connect") {
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      for (const ws of this.ctx.getWebSockets()) ws.close(1000, "replaced"); // one device per token
+      this.ctx.acceptWebSocket(server);
+      const latest = this.latest ?? (await this.ctx.storage.get<string>("latest")) ?? null;
+      if (latest) server.send(latest);
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (path === "/feed") return this.feed(await request.text());
+    return new Response("not found", { status: 404 });
+  }
+
+  private async feed(body: string): Promise<Response> {
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== this.day) {
+      this.day = today;
+      this.count = (await this.ctx.storage.get<number>(`count:${today}`)) ?? 0;
+    }
+    if (this.count >= FEED_DAILY_CAP) return new Response("daily limit", { status: 429 });
+    this.count++;
+    if (this.count % 100 === 0) await this.ctx.storage.put(`count:${today}`, this.count);
+    let status = "";
+    try {
+      const j = JSON.parse(body) as { v?: unknown; status?: unknown };
+      if (j.v !== 1 || typeof j.status !== "string" || !FEED_STATUSES.includes(j.status)) throw new Error("format");
+      status = j.status;
+    } catch {
+      return new Response("bad summary", { status: 400 });
+    }
+    const now = Date.now();
+    if (status === "playing" && now - this.lastAt < FEED_MIN_INTERVAL_MS) {
+      // too soon: keep the newest and send it when the second has passed
+      this.pending = body;
+      if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(this.lastAt + FEED_MIN_INTERVAL_MS);
+      return new Response(null, { status: 202 });
+    }
+    this.pending = null;
+    await this.broadcast(body, status !== "playing");
+    return new Response(null, { status: 204 });
+  }
+
+  private async broadcast(body: string, persist: boolean) {
+    this.latest = body;
+    this.lastAt = Date.now();
+    for (const ws of this.ctx.getWebSockets()) {
+      try { ws.send(body); } catch { /* the device reconnects */ }
+    }
+    if (persist) await this.ctx.storage.put("latest", body); // only state changes are written
+  }
+
+  async alarm() {
+    if (this.pending) { const p = this.pending; this.pending = null; await this.broadcast(p, false); }
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
+    if (message === "ping") ws.send("pong");
+  }
+
+  async webSocketClose(ws: WebSocket, code: number) {
+    try { ws.close(code, "bye"); } catch { /* already closed */ }
+  }
+}
+
+async function handleScreen(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.SCREENS) return jsonError(500, "not-configured", "Servern saknar Bricks-kopplingen");
+  if (url.pathname.startsWith("/feed/")) {
+    // From Bricks in a browser: no device key, only a registered token
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+    if (request.method !== "POST") return new Response(null, { status: 405, headers: corsHeaders() });
+    const token = decodeURIComponent(url.pathname.slice(6));
+    if (!TOKEN_RE.test(token)) return new Response(null, { status: 404, headers: corsHeaders() });
+    const len = Number(request.headers.get("Content-Length") ?? "0");
+    if (len > FEED_MAX_BYTES) return new Response(null, { status: 413, headers: corsHeaders() });
+    const body = await request.text();
+    if (body.length > FEED_MAX_BYTES) return new Response(null, { status: 413, headers: corsHeaders() });
+    const stub = env.SCREENS.get(env.SCREENS.idFromName(token));
+    const res = await stub.fetch("https://screen/feed", { method: "POST", body });
+    return new Response(null, { status: res.status, headers: corsHeaders() });
+  }
+  const denied = await checkDevice(request, env);
+  if (denied) return denied;
+  if (url.pathname === "/screen/register" && request.method === "POST") {
+    let token = "";
+    try { token = String(((await request.json()) as { token?: unknown }).token ?? ""); } catch { /* checked below */ }
+    if (!TOKEN_RE.test(token)) return jsonError(400, "bad-token", "Ogiltig kopplingsnyckel");
+    await env.SCREENS.get(env.SCREENS.idFromName(token)).fetch("https://screen/register", { method: "POST" });
+    return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
+  }
+  if (url.pathname === "/screen" && request.headers.get("Upgrade") === "websocket") {
+    const token = url.searchParams.get("token") ?? "";
+    if (!TOKEN_RE.test(token)) return jsonError(400, "bad-token", "Ogiltig kopplingsnyckel");
+    return env.SCREENS.get(env.SCREENS.idFromName(token)).fetch("https://screen/connect", request);
+  }
+  return jsonError(404, "not-found", "Finns inte");
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -570,6 +705,7 @@ export default {
     }
     if (url.pathname === "/talk" && request.method === "POST") return handleTalk(request, env, ctx);
     if (url.pathname === "/say" && request.method === "POST") return handleSay(request, env);
+    if (url.pathname.startsWith("/feed/") || url.pathname.startsWith("/screen")) return handleScreen(request, env, url);
     return jsonError(404, "not-found", "Finns inte");
   },
 } satisfies ExportedHandler<Env>;

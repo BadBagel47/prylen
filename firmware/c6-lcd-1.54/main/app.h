@@ -144,3 +144,31 @@ bool power_last_diag(float *volt, bool *usb, uint32_t *uptime_s, int64_t *when);
 float power_voltage(void);           // smoothed battery voltage, 0 = unknown
 float power_drain_per_hour(void);    // percent per hour on battery, 0 = not known yet
 int power_estimate_wait_min(void);   // minutes until an estimate, 0 = ready, -1 = on USB
+
+// bricks.c (F-014): game summaries from Bricks, forwarded by the Worker
+#define BRICKS_MAX_PLAYERS 4
+typedef enum { BRICKS_COUNTDOWN, BRICKS_PLAYING, BRICKS_PAUSED, BRICKS_OVER, BRICKS_LEFT } bricks_status_t;
+typedef struct { char name[16]; int score, height; bool out, me; } bricks_player_t;
+typedef struct {
+    bool match, duel;
+    bricks_status_t status;
+    int score, level, lines;           // solo
+    char hold, next[3];                // solo: piece letters I O T S Z J L, 0 for none
+    int nplayers, winner;              // match: winner index, -1 draw, -2 not decided
+    long long at_ms;                   // when Bricks sent it (ms since epoch), 0 if unknown
+    bricks_player_t players[BRICKS_MAX_PLAYERS];
+} bricks_state_t;
+void bricks_start(void);
+void bricks_suspend(void);           // close the connection before a voice turn
+bool bricks_enabled(void);
+void bricks_set_enabled(bool on);
+bool bricks_token(char *out, size_t n);
+void bricks_link(char *out, size_t n);
+void bricks_pair(void);
+bool bricks_pairing(void);
+const char *bricks_pair_message(void);
+bool bricks_get(bricks_state_t *out, uint32_t *seq, int64_t *age_ms);
+// bricks_ui.c (F-014)
+void *bricks_view_create(void *scr);  // lv_obj_t *
+void bricks_view_update(const bricks_state_t *v);
+void bricks_view_forget(void);

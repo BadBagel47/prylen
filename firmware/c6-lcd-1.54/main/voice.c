@@ -435,6 +435,7 @@ static void run_once(void)
     memset(key, 0, sizeof(key));
 
     // Start listening at once; the TLS handshake happens meanwhile
+    bricks_suspend(); // F-014: free the Bricks connection's memory first
     s_state = V_RECORDING;
     face_set_emotion(EMO_LISTENING);
     ui_set_status("Lyssnar…");
@@ -597,6 +598,7 @@ static void say_once(void)
     char url[160], server[128], key[130], auth[150];
     if (wifi_get_state() != WIFI_ST_CONNECTED) return;
     if (!settings_get_str("server_url", server, sizeof(server)) || !settings_get_str("device_key", key, sizeof(key))) return;
+    bricks_suspend(); // F-014: one TLS connection at a time
     snprintf(url, sizeof(url), "%s/say", server);
     snprintf(auth, sizeof(auth), "Bearer %s", key);
     memset(key, 0, sizeof(key));

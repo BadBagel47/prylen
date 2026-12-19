@@ -34,3 +34,5 @@ Förbrukningen (F-044): Workern frågar ElevenLabs hur många tecken abonnemange
 Wifi utan kabel (F-048): prylens tillfälliga nät är skyddat med ett slumpat lösenord som bara visas på prylens skärm. Lösenordet du skriver på mobilsidan går bara till prylen och sparas där, som när wifi ställs in över USB. Nätet stängs när det är klart eller efter fem minuter.
 
 Orakelkulan (F-057): när ett svar läses upp skickas bara svarets fasta text (till exempel "Inte en chans.") via Workern till ElevenLabs. Ingen inspelning och ingen fråga lämnar prylen.
+
+Bricks på prylen (F-014): när Bricks är kopplat skickar Bricks i webbläsaren spelläget (poäng, bitar och spelarnas namn) via Workern till prylen. Workern sparar bara det senaste läget när statusen ändras (till exempel när ett spel är slut), hos Cloudflare, tills nästa spel skriver över det. Inget annat sparas.

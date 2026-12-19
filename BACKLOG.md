@@ -4,23 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-014 – Bricks på prylen (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
-Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
-Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
-Förslag för prylens del:
-- Server: en Durable Object per nyckel som sparar senaste läget och skickar det vidare till prylen över en WebSocket som prylen håller öppen och som "sover" mellan meddelanden (Hibernation API). POST /feed/<token> med CORS bara för https://bricks.trythis.one, storleksgräns (cirka 1 kB), hastighetsgräns (cirka 4/s), okända nycklar nekas. POST /screen/register (prylnyckeln) registrerar en ny nyckel. Ingen polling från prylen.
-- Gratisplanens gränser (Cloudflares prissida 2026-12-19): Durable Objects med SQLite finns på gratisplanen, 100 000 anrop och 13 000 GB-s per dag; sovande objekt kostar ingen tid, inkommande WebSocket-meddelanden räknas 20:1, utgående och ping kostar inget. Varje Bricks-meddelande blir ett Worker-anrop plus ett Durable Object-anrop; en timmes spel med ändringar ungefär varje sekund blir cirka 3 600 + 3 600, väl inom ramen. Worker-anropen delas med kontots andra tjänster.
-- Prylen: ny app "Bricks" med de två layouterna och resultatskärm, menyval "Koppla Bricks" som visar QR-koden och "Bricks: på/av". Anslutningen (krypterad WebSocket) tar arbetsminne; den stängs medan prylen pratar och öppnas igen efteråt. Fungerar bara när Bricks spelas i Sverige (adressen har Sverige-spärren).
-- INFRA: en Durable Object-koppling och en migrering i wrangler.toml (ingen nyckel); fråga INFRA innan bygget, som med AI-kopplingen. Ägaren sätter SCREEN_FEED_URL i Bricks när mottagaren är klar, sedan provas båda sidor tillsammans.
-INFRA svarade 2026-12-19:
-- Bindningen och migreringen läggs i prylens wrangler.toml; den är prylens egen resurs (AR-040). INFRA noterar den i NYCKLAR.md.
-- Byggnyckeln (Workers Scripts Edit med flera) bör räcka men är inte provad; stoppar bygget med behörighetsfel säger ägaren till INFRA. Ingen egen nyckel.
-- Inga kvotlarm på gratisplanen (infra F-022, ägarens Q18). Tar kvoten slut får alla Workers i kontot fel resten av dygnet (UTC). Krav: i /feed högst ett meddelande per sekund och nyckel, och ett hårt tak per dygn och nyckel (t.ex. 20 000) som ger 429. Bricks bör skicka högst 1 per sekund och bara vid förändring.
-- INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd. Beslut 2026-12-19 (Q26, rekommendationen): ja, INFRA ombeds lägga den.
-- Ägaren behöver inget göra i Cloudflare; klassen skapas vid publiceringen. Ett GitHub-arbetsflöde som anropar /feed behöver TRYTHIS_COUNTRY_BYPASS (prylen har den inte). Därefter sätter ägaren SCREEN_FEED_URL i Bricks.
-
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 klara 2026-12-19, resten förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -37,10 +21,7 @@ INFRA svarade 2026-12-19:
 13. Mobilsidan för wifi: visa lösenord, och sidan uppdateras själv med resultatet.
 14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
 
-### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
-Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
-
+- Klart 2026-12-19 (punkt 1, 2, 7): mjuka ljudsignaler (lyssnar, uppfattat, fel, wifi, volym, Orakel, batteri), BOOT avbryter även medan prylen tänker, felet visas direkt om servern inte nås, nivåmätare under ögonen när prylen lyssnar, cirklande blick och tre pulserande prickar när den tänker, strömmande svar (F-052). Återanvänd uppkoppling (snabbare start) gjordes inte. Inte provat på hårdvaran än.
 ### F-053 – Påminnelser och timer via rösten (Medel) – förslag, ersätter F-036
 Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
 Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
@@ -102,6 +83,30 @@ Tillägg 2026-12-03: ägaren har beställt batterimodulen. Enligt Espressifs but
 Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
 
 ## Klart
+
+### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel)
+Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
+Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
+- Klar 2026-12-19: servern tar emot Claudes svar bit för bit och skickar varje färdig mening till uppläsning direkt; nästa mening hämtas medan den förra spelas. Prylen får känslan först, sedan text och ljud mening för mening. Äldre prylar får det gamla formatet. Provat med låtsade svar från Claude och ElevenLabs. Inte provad på hårdvaran än.
+
+### F-014 – Bricks på prylen (Medel)
+Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
+Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
+Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
+Förslag för prylens del:
+- Server: en Durable Object per nyckel som sparar senaste läget och skickar det vidare till prylen över en WebSocket som prylen håller öppen och som "sover" mellan meddelanden (Hibernation API). POST /feed/<token> med CORS bara för https://bricks.trythis.one, storleksgräns (cirka 1 kB), hastighetsgräns (cirka 4/s), okända nycklar nekas. POST /screen/register (prylnyckeln) registrerar en ny nyckel. Ingen polling från prylen.
+- Gratisplanens gränser (Cloudflares prissida 2026-12-19): Durable Objects med SQLite finns på gratisplanen, 100 000 anrop och 13 000 GB-s per dag; sovande objekt kostar ingen tid, inkommande WebSocket-meddelanden räknas 20:1, utgående och ping kostar inget. Varje Bricks-meddelande blir ett Worker-anrop plus ett Durable Object-anrop; en timmes spel med ändringar ungefär varje sekund blir cirka 3 600 + 3 600, väl inom ramen. Worker-anropen delas med kontots andra tjänster.
+- Prylen: ny app "Bricks" med de två layouterna och resultatskärm, menyval "Koppla Bricks" som visar QR-koden och "Bricks: på/av". Anslutningen (krypterad WebSocket) tar arbetsminne; den stängs medan prylen pratar och öppnas igen efteråt. Fungerar bara när Bricks spelas i Sverige (adressen har Sverige-spärren).
+- INFRA: en Durable Object-koppling och en migrering i wrangler.toml (ingen nyckel); fråga INFRA innan bygget, som med AI-kopplingen. Ägaren sätter SCREEN_FEED_URL i Bricks när mottagaren är klar, sedan provas båda sidor tillsammans.
+INFRA svarade 2026-12-19:
+- Bindningen och migreringen läggs i prylens wrangler.toml; den är prylens egen resurs (AR-040). INFRA noterar den i NYCKLAR.md.
+- Byggnyckeln (Workers Scripts Edit med flera) bör räcka men är inte provad; stoppar bygget med behörighetsfel säger ägaren till INFRA. Ingen egen nyckel.
+- Inga kvotlarm på gratisplanen (infra F-022, ägarens Q18). Tar kvoten slut får alla Workers i kontot fel resten av dygnet (UTC). Krav: i /feed högst ett meddelande per sekund och nyckel, och ett hårt tak per dygn och nyckel (t.ex. 20 000) som ger 429. Bricks bör skicka högst 1 per sekund och bara vid förändring.
+- INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd. Beslut 2026-12-19 (Q26, rekommendationen): ja, INFRA ombeds lägga den.
+- Ägaren behöver inget göra i Cloudflare; klassen skapas vid publiceringen. Ett GitHub-arbetsflöde som anropar /feed behöver TRYTHIS_COUNTRY_BYPASS (prylen har den inte). Därefter sätter ägaren SCREEN_FEED_URL i Bricks.
+- Klar 2026-12-19 (prylens del): mottagaren på servern (Durable Object per nyckel, vilande WebSocket, högst ett meddelande per sekund och nyckel där senaste läget skickas efter sekunden, tak 20 000 per dygn, CORS bara för bricks.trythis.one, max 1 kB, okända nycklar nekas). På prylen: "Koppla Bricks" i menyn (gör och registrerar nyckeln, visar QR-koden), "Bricks: på/av", skärmar för 1 Player (Håll, tre nästa, poäng, nivå, rader) och 2 Players (läge, rad per spelare med poäng och höjdstapel, resultatskärm). Prylen byter själv till Bricks när ett spel pågår och tillbaka 20 s efter slut, 5 s efter att spelaren lämnat eller när meddelandena slutat i en minut. Anslutningen stängs medan prylen pratar. Provad i Cloudflares lokala testmiljö och i simulatorn. Inte provad på hårdvaran än.
+- Säkerhetsgranskning 2026-12-19: /feed kräver en registrerad nyckel (32 slumpade tecken) men ingen inloggning; den som känner nyckeln kan visa påhittat spelläge på prylen, inget mer. Registrering och anslutning kräver prylnyckeln. Storleks- och hastighetsgränser enligt INFRA; anrop med okända nycklar kostar ändå anrop, därför zonregeln (Q26). Spelarnamn passerar servern; senaste läget sparas bara vid ändrad status (t.ex. slut) och skrivs över av nästa spel.
+- Kvar för ägaren: sätta repovariabeln SCREEN_FEED_URL i Bricks och koppla mobilen med QR-koden.
 
 ### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
 Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
@@ -454,17 +459,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: det som märks mest i varje samtal först.
 
-- **A** – stark modell, hög nivå – Levande väntan och tydligare lyssna/tänka
-  - D-065 (punkt 1, 2, 7) – ljud när knappen släpps, avbryt medan prylen tänker, fel visas direkt, tydligare lyssna- och tänkläge i ögonansiktena, egna ljudsignaler
-  - F-052 – prylen börjar prata innan hela svaret är klart
-- **B** – stark modell, hög nivå – Bricks på prylen
-  - F-014 – mottagare på servern, Bricks-app och QR-koppling på prylen
-  - Fråga: ska INFRA lägga zonens hastighetsregel framför /feed som extra skydd? Rekommendation: ja.
-- **C** – stark modell, hög nivå – Ny meny med snabbpanel och ansiktsväljare
+- **A** – stark modell, hög nivå – Ny meny med snabbpanel och ansiktsväljare
   - D-065 (punkt 3, 9)
-- **D** – standardmodell, medel nivå – Påminnelser och timer via rösten
+- **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
-- **E** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
+- **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

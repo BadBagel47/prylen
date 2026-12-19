@@ -33,6 +33,10 @@ static uint32_t s_oracle_t0;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *status_box, *scr_hist;
+// F-014: Bricks screen and the pairing screen
+static lv_obj_t *scr_bricks, *scr_bpair, *bpair_qr, *bpair_lbl, *lbl_bricks_btn;
+static uint32_t s_bricks_seen, s_bricks_end_at;
+static bool s_bpair_shown;
 // F-048: Wi-Fi setup from a phone, and the saved networks
 static lv_obj_t *scr_setup, *scr_nets, *setup_qr, *lbl_setup_text, *nets_col;
 static int s_setup_stage = -1;
@@ -300,6 +304,8 @@ static bool forget_temp_screen(lv_obj_t *cur)
     if (scr_clock && cur == scr_clock) { scr_clock = NULL; return true; }
     if (scr_hist && cur == scr_hist) { scr_hist = NULL; return true; }
     if (scr_oracle && cur == scr_oracle) { scr_oracle = oracle_orb = oracle_inner = oracle_lbl = oracle_hint = NULL; orient_set_shake(false); return true; }
+    if (scr_bricks && cur == scr_bricks) { scr_bricks = NULL; bricks_view_forget(); return true; }
+    if (scr_bpair && cur == scr_bpair) { scr_bpair = bpair_qr = bpair_lbl = NULL; return true; }
     if (scr_setup && cur == scr_setup) { scr_setup = NULL; setup_qr = lbl_setup_text = NULL; setup_stop(); return true; }
     if (scr_nets && cur == scr_nets) { scr_nets = NULL; nets_col = NULL; return true; }
     return false;
@@ -547,6 +553,105 @@ static void nets_open(void)
 
 static void on_nets_open(lv_event_t *e) { nets_open(); }
 
+// ---- F-014: Bricks on Prylen ----
+// Pairing: a QR code with the Bricks link; the token is made and registered first.
+static void bpair_update(void)
+{
+    if (!scr_bpair || lv_screen_active() != scr_bpair) return;
+    char link[100];
+    bricks_link(link, sizeof(link));
+    const char *msg = bricks_pair_message();
+    if (link[0] && !bricks_pairing() && !msg) {
+        if (!s_bpair_shown) { lv_qrcode_update(bpair_qr, link, strlen(link)); s_bpair_shown = true; }
+        lv_obj_remove_flag(bpair_qr, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(bpair_lbl, "Skanna med mobilen där du spelar Bricks");
+    } else {
+        lv_obj_add_flag(bpair_qr, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(bpair_lbl, msg ? msg : "Kopplar…");
+    }
+}
+
+static void bpair_open_async(void *arg)
+{
+    if (scr_bpair) return;
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    char tok[40];
+    if (!bricks_token(tok, sizeof(tok))) bricks_pair(); // makes and registers a new token
+    scr_bpair = make_screen();
+    lv_obj_t *t = lv_label_create(scr_bpair);
+    lv_obj_set_style_text_font(t, &font_sv_22, 0);
+    lv_obj_set_style_text_color(t, COL_ACCENT, 0);
+    lv_label_set_text(t, "Koppla Bricks");
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 2);
+    bpair_qr = lv_qrcode_create(scr_bpair);
+    lv_qrcode_set_size(bpair_qr, 110);
+    lv_qrcode_set_dark_color(bpair_qr, lv_color_black());
+    lv_qrcode_set_light_color(bpair_qr, lv_color_white());
+    lv_obj_set_style_border_color(bpair_qr, lv_color_white(), 0);
+    lv_obj_set_style_border_width(bpair_qr, 5, 0);
+    lv_obj_align(bpair_qr, LV_ALIGN_TOP_MID, 0, 32);
+    bpair_lbl = lv_label_create(scr_bpair);
+    lv_obj_set_width(bpair_lbl, 228);
+    lv_obj_set_style_text_align(bpair_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(bpair_lbl, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(bpair_lbl, "");
+    lv_obj_align(bpair_lbl, LV_ALIGN_TOP_MID, 0, 154);
+    lv_obj_t *b = make_button(scr_bpair, "Klar", on_nets_back, NULL);
+    lv_obj_set_size(b, 120, 34);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -4);
+    s_bpair_shown = false;
+    bpair_update();
+    lv_screen_load_anim(scr_bpair, LV_SCREEN_LOAD_ANIM_NONE, 0, 0, del);
+}
+
+static void on_bpair_open(lv_event_t *e) { lv_async_call(bpair_open_async, NULL); }
+
+static void update_toggle_labels(void);
+static void on_bricks_toggle(lv_event_t *e)
+{
+    bricks_set_enabled(!bricks_enabled());
+    update_toggle_labels();
+}
+
+// The Bricks screen opens by itself when a game is running (owner's Q2) and closes a while
+// after the game ends, when the player leaves, or when summaries stop coming.
+static bool bricks_can_take_over(void)
+{
+    lv_obj_t *cur = lv_screen_active();
+    if (voice_busy() || s_temp_face) return false;
+    return cur == scr_face || (scr_clock && cur == scr_clock) || (scr_oracle && cur == scr_oracle);
+}
+
+static void bricks_ui_tick(uint32_t now)
+{
+    bricks_state_t st;
+    uint32_t seq;
+    int64_t age;
+    if (!bricks_get(&st, &seq, &age)) return;
+    bool active = st.status == BRICKS_COUNTDOWN || st.status == BRICKS_PLAYING || st.status == BRICKS_PAUSED;
+    if (seq != s_bricks_seen) {
+        s_bricks_seen = seq;
+        // a summary saved on the server long ago (sent again on reconnect) does not take over the screen
+        time_t t = time(NULL);
+        bool fresh = st.at_ms == 0 || t < 1700000000 || (long long)t * 1000 - st.at_ms < 120000;
+        if (active && fresh && !scr_bricks && bricks_enabled() && bricks_can_take_over()) {
+            lv_obj_t *old = lv_screen_active();
+            bool del = forget_temp_screen(old);
+            scr_bricks = make_screen();
+            bricks_view_create(scr_bricks);
+            lv_obj_add_event_cb(scr_bricks, gesture_cb, LV_EVENT_GESTURE, NULL);
+            lv_screen_load_anim(scr_bricks, LV_SCREEN_LOAD_ANIM_FADE_IN, 250, 0, del);
+        }
+        if (scr_bricks) bricks_view_update(&st);
+        if (!active) s_bricks_end_at = now;
+    }
+    if (scr_bricks && lv_screen_active() == scr_bricks && !voice_busy()) {
+        uint32_t wait = st.status == BRICKS_LEFT ? 5000 : 20000;
+        if ((!active && now - s_bricks_end_at > wait) || (active && age > 60000)) load_app(s_app, LV_SCREEN_LOAD_ANIM_FADE_IN);
+    }
+}
+
 static void gesture_cb(lv_event_t *e)
 {
     lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
@@ -616,6 +721,8 @@ static void refresh_cb(lv_timer_t *t)
         if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
     }
     oracle_update(now); // F-057
+    bricks_ui_tick(now); // F-014
+    bpair_update();
     // F-046: a long reply scrolls up while it is spoken, keeping the spoken part mid-box
     int over = s_status_h - STATUS_MAX_H;
     float prog = voice_speak_progress();
@@ -856,6 +963,7 @@ static void update_toggle_labels(void)
     if (lbl_dim_btn) lv_label_set_text_fmt(lbl_dim_btn, "Dämpad: %d %%", s_bri_dim);
     if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
     if (lbl_oracle_btn) lv_label_set_text(lbl_oracle_btn, app_visible(APP_ORACLE) ? "Orakel: visas" : "Orakel: dold");
+    if (lbl_bricks_btn) lv_label_set_text(lbl_bricks_btn, bricks_enabled() ? "Bricks: på" : "Bricks: av");
     if (lbl_start_btn) lv_label_set_text_fmt(lbl_start_btn, "Startapp: %s", APP_NAMES[settings_get_int("app_start", APP_ASSIST) % APP_COUNT]);
 }
 
@@ -1044,6 +1152,8 @@ void ui_init(void)
     lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
     make_button(col, "Lägg till wifi", on_setup_open, NULL);
     make_button(col, "Sparade wifi", on_nets_open, NULL);
+    make_button(col, "Koppla Bricks", on_bpair_open, NULL);
+    lbl_bricks_btn = lv_obj_get_child(make_button(col, "", on_bricks_toggle, NULL), 0);
     make_button(col, "Kalibrera vridning", on_calibrate, NULL);
     make_button(col, "Nollställ omstarter", on_reset_restarts, NULL);
     make_button(col, "Sök uppdatering", on_update, NULL);

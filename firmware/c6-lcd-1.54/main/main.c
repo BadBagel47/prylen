@@ -60,6 +60,7 @@ void app_main(void)
     wifi_start();
     serial_start();
     voice_init();
+    bricks_start(); // F-014
     buttons_init();
     ota_start();
     if (!restart_quiet()) audio_beep(880, 80); // F-038: beep only when switched on

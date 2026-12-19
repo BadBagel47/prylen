@@ -71,12 +71,22 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 2.6.3
+  espressif/esp_websocket_client:
+    component_hash: 5a1afd42ebf82269a50245fcc163c69e1b71b3c9d920836d8ddcc47cbadac398
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.9.0
   idf:
     source:
       type: idf
     version: 5.5.1
   lvgl/lvgl:
-    component_hash: 7d82410747bbfb319531449749e940f440f8414f041f9eaba13f0d1dd7f58cdd
+    component_hash: 86513f796e0ea4ffdff9f59463996e174aa76ffcd45ff2456f425db0ef6c722b
     dependencies:
     - name: espressif/freetype
       registry_url: https://components.espressif.com
@@ -106,15 +116,16 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 9.6.0~1
+    version: 9.6.1
 direct_dependencies:
 - espressif/button
 - espressif/esp_codec_dev
 - espressif/esp_lcd_touch
 - espressif/esp_lcd_touch_cst816s
 - espressif/esp_lvgl_port
+- espressif/esp_websocket_client
 - idf
 - lvgl/lvgl
-manifest_hash: 09533661aca44b5a19df958724d058102c8491ffe1e6dcda9a4fcece76e0ad48
+manifest_hash: 0abc99eebc19ef7b000d4a1ae308d0f135b95d5a58832e04cb5d8de5362f5a33
 target: esp32c6
 version: 2.0.0

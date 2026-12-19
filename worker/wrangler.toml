@@ -16,6 +16,17 @@ preview_urls = false
 [ai]
 binding = "AI"
 
+# Bricks on Prylen (F-014): one Durable Object per pairing token keeps the newest game
+# summary and forwards it to the device over a hibernating WebSocket. No key; approved
+# by INFRA 2026-12-19 (Prylen's own resource, noted in trythis-infra/NYCKLAR.md).
+[[durable_objects.bindings]]
+name = "SCREENS"
+class_name = "ScreenFeed"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ScreenFeed"]
+
 [vars]
 CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_EFFORT = "low"
