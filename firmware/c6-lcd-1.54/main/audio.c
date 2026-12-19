@@ -8,6 +8,10 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "bsp_codec.h"
+#include "driver/gpio.h"
+#include "esp_timer.h"
+
+#define PIN_PA GPIO_NUM_15 // speaker amplifier enable (as in power.c)
 #include "app.h"
 #include "vocoder.h"
 
@@ -70,6 +74,16 @@ static void tone_task(void *arg)
     }
 }
 
+// F-070: speaker amplifier control (see audio_speaker_enable)
+static esp_timer_handle_t s_pa_off_timer;
+static volatile bool s_pa_on = true; // the codec driver switches it on when it opens
+static void pa_off_cb(void *arg)
+{
+    if (xSemaphoreTake(s_spk_lock, 0) != pdTRUE) { esp_timer_start_once(s_pa_off_timer, 50000); return; }
+    if (!s_spk_users) { gpio_set_level(PIN_PA, 0); s_pa_on = false; }
+    xSemaphoreGive(s_spk_lock);
+}
+
 void audio_init(i2c_master_bus_handle_t bus)
 {
     s_out_lock = xSemaphoreCreateMutex();
@@ -78,6 +92,11 @@ void audio_init(i2c_master_bus_handle_t bus)
     s_volume = settings_get_int("volume", 70);
     bsp_codec_set_in_volume(MIC_GAIN_DB);
     bsp_codec_set_out_volume(0);
+    gpio_set_level(PIN_PA, 0);      // F-070: amplifier off until something plays
+    s_pa_on = false;
+    const esp_timer_create_args_t pa_args = {.callback = pa_off_cb, .name = "pa_off"};
+    esp_timer_create(&pa_args, &s_pa_off_timer);
+    bsp_codec_mic_power(false);     // F-070: microphone chip asleep until someone listens
     for (int i = 0; i < 256; i++) s_sine[i] = (int16_t)(sinf(2.0f * (float)M_PI * i / 256.0f) * TONE_AMPLITUDE);
     s_tone_q = xQueueCreate(6, sizeof(tone_t));
     xTaskCreate(tone_task, "tone", 2560, NULL, 6, NULL);
@@ -102,13 +121,34 @@ void audio_mic_enable(bool on)
     bsp_codec_set_in_volume(on ? MIC_GAIN_DB : 0.0f);
 }
 
-// Reference counted so a beep never mutes speech that is playing
+// Reference counted so a beep never mutes speech that is playing.
+// F-070: the speaker amplifier is switched off while nothing plays.
 void audio_speaker_enable(bool on)
 {
     xSemaphoreTake(s_spk_lock, portMAX_DELAY);
+    int before = s_spk_users;
     s_spk_users += on ? 1 : -1;
     if (s_spk_users < 0) s_spk_users = 0;
+    if (!before && s_spk_users) {
+        if (s_pa_off_timer) esp_timer_stop(s_pa_off_timer);
+        if (!s_pa_on) { gpio_set_level(PIN_PA, 1); s_pa_on = true; vTaskDelay(pdMS_TO_TICKS(8)); } // amplifier start-up
+    }
     bsp_codec_set_out_volume(s_spk_users > 0 ? s_volume : 0);
+    // the amplifier goes off a moment later, so sound still in the DMA buffers is not cut
+    if (before && !s_spk_users && s_pa_off_timer) esp_timer_start_once(s_pa_off_timer, 300000);
+    xSemaphoreGive(s_spk_lock);
+}
+
+// F-070: the microphone chip sleeps unless someone listens (voice turn or sound test)
+static int s_mic_users;
+void audio_mic_power(bool on)
+{
+    xSemaphoreTake(s_spk_lock, portMAX_DELAY);
+    int before = s_mic_users;
+    s_mic_users += on ? 1 : -1;
+    if (s_mic_users < 0) s_mic_users = 0;
+    if (!before && s_mic_users) bsp_codec_mic_power(true);
+    if (before && !s_mic_users) bsp_codec_mic_power(false);
     xSemaphoreGive(s_spk_lock);
 }
 

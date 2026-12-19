@@ -15,13 +15,15 @@ Förslag: systemtexten byggs en gång per fråga och används oförändrad i all
 Orsak (läst i koden): när Claude har satt påminnelsen frågar servern Claude igen med verktygets svar, men bygger då om systemtexten med listan där den nya påminnelsen redan finns. Claude tror då att den fanns sedan tidigare, kallar den en dubblett och tar bort den. Påminnelsen är alltså troligen borta på prylen.
 Förslag: systemtexten byggs en gång per samtal (listan som den var när frågan ställdes), och verktygets svar säger tydligt att den nya påminnelsen nu finns. Ett test med ett påhittat Claude-svar som visar att inget tas bort.
 
-### F-070 – Längre batteritid (Medel) – steg 1 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; steg 2 förslag
+### F-070 – Längre batteritid (Medel) – steg 1 klar 2026-12-19, väntar på mätning; steg 2 förslag
 Ägaren 2026-12-19: "Finns det fler saker vi kan optimera? Tänker för batteri."
 Nuläge (läst i koden): processorn går alltid på full takt (160 MHz) och sover aldrig mellan uppgifterna (strömsparläget är avstängt); wifi använder lätt strömsparläge; skärmen dämpas efter 1 minut och släcks efter 3, men skärmpanelen själv är påslagen och ritningen tickar vidare; mikrofon- och högtalarkretsarna är alltid påslagna (bara volymen sänks); rörelsesensorn läses 10 gånger i sekunden hela tiden. Om prylen visar redan förbrukning per timme, så vinsten kan mätas före och efter.
 Förslag, i två steg:
 1. Snabba och säkra: skärmpanelen sover när skärmen är släckt; ritning och 10-gångers-uppdateringen vilar när skärmen är släckt; mikrofonkretsen stängs av när ingen lyssnar och högtalarkretsen när inget spelas; rörelsesensorn läses glesare när ingen app behöver skakning; kortare tid till dämpning och släckning när prylen går på batteri (val i menyn). Mät före och efter i Om prylen.
 2. Strömsparläge för processorn: lägre takt när det är lugnt och lätt sömn mellan uppgifterna med wifi uppe. Störst vinst med släckt skärm, men mer att pröva: knappar, pekskärm och USB-kabeln måste fortfarande fungera direkt.
 Fråga (Q34): står prylen mest i laddaren eller går den mest på batteri? Ägaren valde steg 1 utan att svara 2026-12-19.
+- Steg 1 klart 2026-12-19: när skärmen är släckt sover skärmpanelen, ingenting ritas, uppdateringen och ansiktet tickar två gånger i sekunden i stället för 10–30, och rörelsesensorn läses en gång i sekunden. Högtalarförstärkaren är avstängd när inget spelas (slås av 0,3 s efter sista ljudet) och mikrofonkretsen sover utom när prylen lyssnar eller ljudtestet körs. Nytt val under Skärm: "Spara batteri" (på som standard): på batteri dämpas skärmen efter 30 s och släcks efter 90 s (i laddaren som förut, 1 och 3 minuter). Inte provat på hårdvaran; vinsten är inte mätt.
+- Ägaren mäter: Om prylen visar förbrukning per timme på batteri. Jämför med före uppdateringen; säg till om ljud klickar, om första ordet försvinner eller om skärmen vaknar långsamt.
 
 ### B-069 – Robotrösten (vocodern) är svår att förstå i prylen (Hög) – klar 2026-12-19, provad av ägaren
 Ägaren 2026-12-19, efter 0.1.37: "Det är väldigt svårt att förstå vad den säger. Provet på webbsidan var betydligt tydligare."
@@ -527,9 +529,7 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: batteritid, säkra steg först.
 
-- **A** – stark modell, medel nivå – Batteri steg 1: skärmpanel, ljudkretsar och sensor vilar när de inte behövs
-  - F-070 (steg 1)
-- **B** – stark modell, hög nivå – Batteri steg 2: processorn sover mellan uppgifterna
+- **A** – stark modell, hög nivå – Batteri steg 2: processorn sover mellan uppgifterna – väntar på mätningen av steg 1
   - F-070 (steg 2)
-- Väntar på provning på hårdvaran: B-072, B-071, F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
+- Väntar på provning på hårdvaran: F-070 (steg 1), B-072, B-071, F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

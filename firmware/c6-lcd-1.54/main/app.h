@@ -55,6 +55,7 @@ void audio_init(i2c_master_bus_handle_t bus);
 int audio_read(int16_t *buf, size_t bytes);
 int audio_write(const int16_t *buf, size_t bytes);
 void audio_mic_enable(bool on);
+void audio_mic_power(bool on);         // F-070: reference counted; the mic chip sleeps when unused
 void audio_speaker_enable(bool on);
 void audio_set_volume(int vol);   // 0..100
 int audio_get_volume(void);
@@ -94,7 +95,8 @@ void ui_next_screen(void);
 bool ui_audio_test_active(void);
 void ui_set_mic_level(int level);
 void ui_activity(void);
-bool ui_screen_dark(void);          // D-065: backlight off, nothing needs drawing
+bool ui_screen_dark(void);
+void display_panel_sleep(bool sleep);  // F-070          // D-065: backlight off, nothing needs drawing
 void ui_show_face(void);
 
 // orient.c (F-023)

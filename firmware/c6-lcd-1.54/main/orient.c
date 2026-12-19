@@ -88,7 +88,8 @@ static void orient_task(void *arg)
             // sample faster while the oracle listens for a shake
             for (int i = 0; i < 4; i++) { vTaskDelay(pdMS_TO_TICKS(25)); shake_sample(25); }
         } else {
-            vTaskDelay(pdMS_TO_TICKS(100));
+            // F-070: once a second while the screen is dark (nothing to turn), else ten times a second
+            vTaskDelay(pdMS_TO_TICKS(ui_screen_dark() && !s_cal_step ? 1000 : 100));
         }
         if (s_cal_step == 1) {
             apply(0);

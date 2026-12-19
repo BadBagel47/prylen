@@ -220,8 +220,14 @@ static esp_err_t http_event(esp_http_client_event_t *e)
 static void mic_task(void *arg)
 {
     int16_t frame[320];
+    bool powered = false; // F-070: the mic chip is on only while recording
     for (;;) {
-        if (!s_mic_on) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); continue; }
+        if (!s_mic_on) {
+            if (powered) { audio_mic_power(false); powered = false; }
+            ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+            continue;
+        }
+        if (!powered) { audio_mic_power(true); powered = true; }
         if (audio_read(frame, sizeof(frame)) == 0 && s_mic_on && s_mic_sb) {
             xStreamBufferSend(s_mic_sb, frame, sizeof(frame), 0);
             face_set_talk_level(audio_level(frame, 320) / 2);

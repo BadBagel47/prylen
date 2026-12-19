@@ -1,6 +1,8 @@
 // The menu: hub, sections, face picker, quick panel and their settings (D-065).
 #include "ui_int.h"
 
+lv_obj_t *lbl_batsave_btn; // F-070
+
 static void hub_async(void *arg);
 static void on_hub(lv_event_t *e);
 static void on_rem(lv_event_t *e);
@@ -26,6 +28,7 @@ static void on_text(lv_event_t *e);
 static int next_step(const int *steps, int n, int cur);
 static void on_bri(lv_event_t *e);
 static void on_dim(lv_event_t *e);
+static void on_batsave(lv_event_t *e);
 static void on_voice(lv_event_t *e);
 static void on_web(lv_event_t *e);
 static void on_cmp(lv_event_t *e);
@@ -177,6 +180,7 @@ static void sec_open_async(void *arg)
         lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
         lbl_rot_btn = lv_obj_get_child(make_button(col, "", on_rot, NULL), 0);
         make_button(col, "Kalibrera vridning", on_calibrate, NULL);
+        lbl_batsave_btn = lv_obj_get_child(make_button(col, "", on_batsave, NULL), 0); // F-070
         break;
     case SEC_APPS:
         lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
@@ -370,6 +374,7 @@ void update_toggle_labels(void)
     if (lbl_cmp_btn) lv_label_set_text(lbl_cmp_btn, voice_get_compare() ? "Jämför tolkning: på" : "Jämför tolkning: av");
     if (lbl_bri_btn) lv_label_set_text_fmt(lbl_bri_btn, "Ljusstyrka: %d %%", s_bri_max);
     if (lbl_dim_btn) lv_label_set_text_fmt(lbl_dim_btn, "Dämpad: %d %%", s_bri_dim);
+    if (lbl_batsave_btn) lv_label_set_text(lbl_batsave_btn, settings_get_int("bat_save", 1) ? "Spara batteri: på" : "Spara batteri: av");
     if (lbl_clock_btn) lv_label_set_text(lbl_clock_btn, app_visible(APP_CLOCK) ? "Klocka: visas" : "Klocka: dold");
     if (lbl_oracle_btn) lv_label_set_text(lbl_oracle_btn, app_visible(APP_ORACLE) ? "Orakel: visas" : "Orakel: dold");
     if (lbl_bricks_btn) lv_label_set_text(lbl_bricks_btn, bricks_enabled() ? "Bricks: på" : "Bricks: av");
@@ -389,6 +394,12 @@ static void on_bri(lv_event_t *e)
     s_bri_max = next_step(BRI_MAX_STEPS, 4, s_bri_max);
     settings_set_int("bri_max", s_bri_max);
     set_brightness(s_bri_max);
+    update_toggle_labels();
+}
+
+static void on_batsave(lv_event_t *e)
+{
+    settings_set_int("bat_save", !settings_get_int("bat_save", 1));
     update_toggle_labels();
 }
 

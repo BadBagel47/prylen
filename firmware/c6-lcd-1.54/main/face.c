@@ -287,7 +287,8 @@ static void sound_face_tick(const style_t *st, uint32_t now)
 static void tick_cb(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
-    if (ui_screen_dark()) return; // D-065: nothing to draw while the screen is off
+    if (ui_screen_dark()) { lv_timer_set_period(t, 500); return; } // D-065, F-070: rest while the screen is off
+    lv_timer_set_period(t, 33);
     if (STYLES[s_style].sound) { sound_face_tick(&STYLES[s_style], now); return; }
     make_target(s_emotion, &s_target);
     float *c = (float *)&s_cur, *tg = (float *)&s_target, *v = (float *)&s_vel;

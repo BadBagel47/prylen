@@ -15,6 +15,7 @@ void bsp_codec_init(i2c_master_bus_handle_t bus_handle);
 
 void bsp_codec_set_out_volume(float volume);
 void bsp_codec_set_in_volume(float volume);
+void bsp_codec_mic_power(bool on); // prylen F-070
 
 int bsp_codec_recording(uint8_t *data, size_t limit_size);
 int bsp_codec_playing(uint8_t *data, size_t limit_size);

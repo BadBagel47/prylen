@@ -15,12 +15,15 @@ static void test_task(void *arg)
     int16_t frame[320];
     uint8_t *rec = NULL;
     size_t cap = 0, len = 0;
+    bool powered = false; // F-070
     for (;;) {
         if (!s_active) {
             if (rec) { free(rec); rec = NULL; }
+            if (powered) { audio_mic_power(false); powered = false; }
             ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
             continue;
         }
+        if (!powered) { audio_mic_power(true); powered = true; }
         if (audio_read(frame, sizeof(frame)) != 0) { vTaskDelay(pdMS_TO_TICKS(20)); continue; }
         ui_set_mic_level(audio_level(frame, 320));
         if (s_recording) {

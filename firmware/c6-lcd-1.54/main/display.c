@@ -1,4 +1,5 @@
 #include "esp_log.h"
+#include "esp_lcd_panel_ops.h"
 #include "esp_lvgl_port.h"
 #include "bsp_display.h"
 #include "bsp_touch.h"
@@ -9,6 +10,12 @@ static esp_lcd_panel_handle_t panel;
 static esp_lcd_touch_handle_t touch;
 static lv_display_t *s_disp;
 lv_display_t *display_get(void) { return s_disp; }
+
+// F-070: the panel itself sleeps while the backlight is off (its memory keeps the picture)
+void display_panel_sleep(bool sleep)
+{
+    if (panel) esp_lcd_panel_disp_sleep(panel, sleep); // waits 100 ms for the panel
+}
 void display_start(i2c_master_bus_handle_t bus)
 {
     bsp_display_brightness_init();

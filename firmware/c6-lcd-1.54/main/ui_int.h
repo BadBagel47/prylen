@@ -34,6 +34,7 @@ enum { SEC_SOUND, SEC_VOICE, SEC_FACE, SEC_SCREEN, SEC_APPS, SEC_WIFI, SEC_ABOUT
 extern int s_app;
 extern lv_obj_t *scr_clock, *lbl_time, *lbl_day, *lbl_date, *lbl_cstatus;
 extern bool s_temp_face;
+extern lv_obj_t *lbl_batsave_btn;
 extern lv_obj_t *lbl_clock_btn, *lbl_start_btn, *lbl_bri_btn, *lbl_dim_btn, *lbl_oracle_btn;
 extern lv_obj_t *scr_oracle, *oracle_orb, *oracle_inner, *oracle_lbl, *oracle_hint;
 extern lv_obj_t *scr_face, *scr_menu, *scr_test;

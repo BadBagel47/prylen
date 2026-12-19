@@ -258,6 +258,12 @@ void bsp_codec_set_out_volume(float volume)
     esp_codec_dev_set_out_vol(output_dev, volume);
 }
 
+// prylen F-070: power the microphone chip (ES7210) down or up; its gain and the I2S link stay as they are
+void bsp_codec_mic_power(bool on)
+{
+    if (in_codec_if_ && in_codec_if_->enable) in_codec_if_->enable(in_codec_if_, on);
+}
+
 void bsp_codec_set_in_volume(float volume)
 {
     esp_codec_dev_set_in_gain(input_dev, volume);

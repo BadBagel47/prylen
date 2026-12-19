@@ -55,12 +55,32 @@ int s_bri_max = 80, s_bri_dim = 15;
 static float s_bri_shown = -1;
 static lv_timer_t *s_fade_timer;
 
+// F-070: while the screen is dark the panel sleeps, nothing is drawn and the UI ticks slowly
+static bool s_panel_asleep;
+static lv_timer_t *s_refresh_timer;
+static void panel_rest(bool rest)
+{
+    if (rest == s_panel_asleep) return;
+    s_panel_asleep = rest;
+    if (rest) {
+        lv_display_enable_invalidation(lv_display_get_default(), false);
+        display_panel_sleep(true);
+        if (s_refresh_timer) lv_timer_set_period(s_refresh_timer, 500);
+    } else {
+        display_panel_sleep(false);
+        lv_display_enable_invalidation(lv_display_get_default(), true);
+        lv_obj_invalidate(lv_screen_active()); // the picture may have changed meanwhile
+        if (s_refresh_timer) lv_timer_set_period(s_refresh_timer, 100);
+    }
+}
+
 static void fade_cb(lv_timer_t *t)
 {
     float target = s_brightness, d = target - s_bri_shown;
     if (fabsf(d) < 0.6f) {
         s_bri_shown = target;
         lv_timer_pause(t);
+        if (target == 0) { bsp_display_set_brightness(0); panel_rest(true); return; }
     } else {
         s_bri_shown += d > 0 ? (d * 0.45f > 2 ? d * 0.45f : 2) : (d * 0.1f < -0.6f ? d * 0.1f : -0.6f);
         if ((d > 0 && s_bri_shown > target) || (d < 0 && s_bri_shown < target)) s_bri_shown = target;
@@ -72,6 +92,7 @@ void set_brightness(int b)
 {
     if (b == s_brightness) return;
     s_brightness = b;
+    if (b > 0) panel_rest(false); // wake the panel before the light comes up
     if (s_bri_shown < 0) { // first call at start: no fade
         s_bri_shown = b;
         bsp_display_set_brightness(b);
@@ -138,6 +159,7 @@ bool forget_temp_screen(lv_obj_t *cur)
         scr_sec = NULL;
         lbl_info = lbl_style = lbl_vol = lbl_text_btn = lbl_rot_btn = lbl_voice_btn = lbl_robot_btn = NULL;
         lbl_web_btn = lbl_cmp_btn = lbl_bri_btn = lbl_dim_btn = lbl_clock_btn = lbl_oracle_btn = NULL;
+        lbl_batsave_btn = NULL;
         lbl_start_btn = lbl_bricks_btn = NULL;
         return true;
     }
@@ -416,8 +438,11 @@ static void refresh_cb(lv_timer_t *t)
     if (voice_busy() || ui_audio_test_active() || setup_active()) idle = 0;
     // F-042: the clock stays dimmed instead of going dark while on the charger
     bool clock_stays = s_app == APP_CLOCK && scr_clock && lv_screen_active() == scr_clock && !power_on_battery();
-    if (idle > 180000 && !clock_stays) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
-    else if (idle > 60000) { set_brightness(s_bri_dim); face_set_emotion(EMO_SLEEPY); }
+    // F-070: on battery with "Spara batteri" on, dim after 30 s and go dark after 90 s
+    bool save = power_on_battery() && settings_get_int("bat_save", 1);
+    uint32_t off_ms = save ? 90000 : 180000, dim_ms = save ? 30000 : 60000;
+    if (idle > off_ms && !clock_stays) { set_brightness(0); face_set_emotion(EMO_SLEEPY); }
+    else if (idle > dim_ms) { set_brightness(s_bri_dim); face_set_emotion(EMO_SLEEPY); }
     else {
         if (s_brightness < s_bri_max && !voice_busy()) face_set_emotion(EMO_NEUTRAL);
         set_brightness(s_bri_max);
@@ -573,7 +598,7 @@ void ui_init(void)
     if (!app_visible(start)) start = APP_ASSIST;
     lv_screen_load(scr_face);
     if (start != APP_ASSIST) load_app(start, LV_SCREEN_LOAD_ANIM_NONE);
-    lv_timer_create(refresh_cb, 100, NULL);
+    s_refresh_timer = lv_timer_create(refresh_cb, 100, NULL);
     touch_guard_install(); // B-061
     lv_display_add_event_cb(lv_display_get_default(), render_evt, LV_EVENT_RENDER_START, NULL); // D-065
     lv_display_add_event_cb(lv_display_get_default(), render_evt, LV_EVENT_RENDER_READY, NULL);
