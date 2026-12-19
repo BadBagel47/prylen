@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-014 – Bricks på prylen (Medel) – förslag, väntar på ägaren
+### F-014 – Bricks på prylen (Medel) – förslag, frågan skickad till INFRA 2026-12-19
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
@@ -14,19 +14,19 @@ Förslag för prylens del:
 - Prylen: ny app "Bricks" med de två layouterna och resultatskärm, menyval "Koppla Bricks" som visar QR-koden och "Bricks: på/av". Anslutningen (krypterad WebSocket) tar arbetsminne; den stängs medan prylen pratar och öppnas igen efteråt. Fungerar bara när Bricks spelas i Sverige (adressen har Sverige-spärren).
 - INFRA: en Durable Object-koppling och en migrering i wrangler.toml (ingen nyckel); fråga INFRA innan bygget, som med AI-kopplingen. Ägaren sätter SCREEN_FEED_URL i Bricks när mottagaren är klar, sedan provas båda sidor tillsammans.
 
-### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
+### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
 
-### B-061 – Ett tryck på släckt skärm kan trycka på en knapp i menyn (Medel)
+### B-061 – Ett tryck på släckt skärm kan trycka på en knapp i menyn (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Designgranskningen 2026-12-09: bara ansiktet har skyddet att första trycket på en dämpad eller släckt skärm bara väcker den (B-037). I menyn kan samma tryck trigga knappen under fingret.
 
-### B-062 – Att hålla in BOOT medan Orakel läser upp startar inte lyssnandet (Låg)
+### B-062 – Att hålla in BOOT medan Orakel läser upp startar inte lyssnandet (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Designgranskningen 2026-12-09 (kontrollerat): uppläsningen stoppas, men prylen börjar inte lyssna som efter vanliga svar (F-040).
 
-### B-063 – "Kalibrera vridning" byter app till Assistent (Låg)
+### B-063 – "Kalibrera vridning" byter app till Assistent (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Designgranskningen 2026-12-09 (kontrollerat): efter kalibreringen står prylen kvar i Assistent även om man var i klockan.
 
-### B-064 – Personlighetstexten säger "två lysande ögon" och svar klipps mitt i en mening (Låg)
+### B-064 – Personlighetstexten säger "två lysande ögon" och svar klipps mitt i en mening (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Designgranskningen 2026-12-09 (kontrollerat): Claude får höra att prylen har två ögon även med ljudansikten utan ögon. Svar över 500 tecken klipps mitt i en mening i stället för vid meningsslut.
 
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – förslag
