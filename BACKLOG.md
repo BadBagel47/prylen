@@ -9,6 +9,9 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 Utredning 2026-12-19: mätt med ett standardmått för taltydlighet (STOI, 0–1) räknar prylens vocoder lika som provet C (0,70 mot 0,71), även med en simulerad liten högtalare. Skillnaden ligger troligen i prylen: (1) mycket av vocoderns energi ligger i djupa toner (110 Hz och övertoner) som den lilla högtalaren inte kan spela och som kan få den att förvränga; (2) ljudnivån in i effekten kan vara högre än i provet, så att toppar trycks ihop; (3) processorn kanske inte hinner (beräknat cirka en femtedel, inte mätt).
 Förslag: band 200–7 000 Hz (16 band, lättare för processorn), snabbare följsamhet (100 Hz), brus i stället för surr i banden över 2,5 kHz (s, f, t), automatisk nivå i stället för fast förstärkning, och en rad i Om prylen som visar hur mycket av processorn robotrösten tar. Mätt: 0,76 (C3). Med en fjärdedel av den vanliga rösten under: 0,89 (C4). Prov C3 och C4 ligger på röstsidan.
 Fråga (Q33): C3 (ren robot) eller C4 (lite röst under, tydligare)?
+Ägaren 2026-12-19 (svar på Q33): "C är bäst ändå. Vad kan det vara för fel? Det låter inte som att det är ett problem med högtalaren. Ljudet i sig är tydligt." C3/C4 väljs bort; C behålls.
+Trolig orsak efter svaret: processorn hinner inte. Ljudet är rent men orden går sönder, vilket stämmer med att uppspelningen får små luckor när effekten inte blir klar i tid (ljudkretsen spelar tystnad när den inte får nytt ljud). Effekten räknar med 64-bitars multiplikationer i 40 filter per ljudsampel (cirka 94 instruktioner per band och sampel), och samtidigt ritar prylen ansiktet och tar emot svaret krypterat.
+Förslag: samma ljud som C men mycket billigare: (1) filtren räknas med en enda 32-bitars "hög multiplikation" i stället för 64-bitars, (2) bärtonen är densamma hela tiden, så dess 20 filtrerade band räknas en gång vid start och spelas ur en tabell (cirka 6 kB), (3) en rad i Om prylen visar hur stor del av processorn robotrösten tog i senaste svaret, så att det går att se på prylen. Mål: under en tiondel av processorn.
 
 ### F-068 – Bricks-skärmen: färger, luft och långa poäng (Medel) – klar 2026-12-19
 Bricks-sessionen 2026-12-19 (med ägarens ja, efter ägarens foto av 1 Player-skärmen):
@@ -503,6 +506,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Prioriterat för: synliga fel först.
 
 - **A** – stark modell, medel nivå – Tydligare robotröst
-  - B-069 – vocodern anpassas till prylens högtalare (C3 eller C4 enligt Q33) och processorbelastningen visas i Om prylen
+  - B-069 – samma vocoder (C) men räknad mycket billigare, och processorbelastningen visas i Om prylen
 - Väntar på provning på hårdvaran: F-055, F-068, B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051. Ägaren 2026-12-19: "vad jag kan se funkar allt jag testat" (vilka delar som provats är inte angivet, Q32).
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
