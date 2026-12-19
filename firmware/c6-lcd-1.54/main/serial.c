@@ -10,6 +10,8 @@
 #include "esp_system.h"
 #include "esp_log.h"
 #include "mbedtls/base64.h"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
 #include "cJSON.h"
 #include "app.h"
 
@@ -165,6 +167,49 @@ static void cmd_info(void)
     cJSON_Delete(j);
 }
 
+// D-065: "prylen check" asks the server whether it answers and accepts the device key.
+// POST /say with an empty text costs nothing: the key is checked first, then the
+// empty text is refused (400). Runs in its own task, TLS needs more stack.
+static volatile bool s_checking;
+static void check_task(void *arg)
+{
+    char server[128], key[130], url[160], auth[150];
+    const char *res = "ok";
+    if (wifi_get_state() != WIFI_ST_CONNECTED) res = "no-wifi";
+    else if (!settings_get_str("server_url", server, sizeof(server))) res = "no-server";
+    else if (!settings_get_str("device_key", key, sizeof(key))) res = "no-key";
+    else if (voice_busy() || !net_take(true, 8000)) res = "busy";
+    else {
+        bricks_suspend(); // one TLS connection at a time
+        snprintf(url, sizeof(url), "%s/say", server);
+        snprintf(auth, sizeof(auth), "Bearer %s", key);
+        esp_http_client_config_t cfg = {
+            .url = url, .method = HTTP_METHOD_POST, .crt_bundle_attach = esp_crt_bundle_attach,
+            .timeout_ms = 10000, .buffer_size = 1024, .buffer_size_tx = 1024, .keep_alive_enable = false,
+        };
+        esp_http_client_handle_t c = esp_http_client_init(&cfg);
+        esp_http_client_set_header(c, "Authorization", auth);
+        esp_http_client_set_header(c, "Content-Type", "application/json");
+        memset(auth, 0, sizeof(auth));
+        const char *body = "{\"text\":\"\"}";
+        int status = -1;
+        if (esp_http_client_open(c, strlen(body)) == ESP_OK && esp_http_client_write(c, body, strlen(body)) > 0) {
+            esp_http_client_fetch_headers(c);
+            status = esp_http_client_get_status_code(c);
+        }
+        esp_http_client_cleanup(c);
+        net_give();
+        res = status == 400 ? "ok" : status == 401 ? "bad-key" : status == 500 ? "server-keys" :
+              status == 403 ? "blocked" : status < 0 ? "unreachable" : "server-error";
+    }
+    memset(key, 0, sizeof(key));
+    char line[64];
+    snprintf(line, sizeof(line), "prylen ok check %s", res);
+    outln(line);
+    s_checking = false;
+    vTaskDelete(NULL);
+}
+
 static void handle_line(char *line)
 {
     if (strncmp(line, "prylen ", 7) != 0) return;
@@ -200,6 +245,10 @@ static void handle_line(char *line)
         if (!a || strlen(a) < 32 || strlen(a) > 128) { outln("prylen err bad-key"); return; }
         settings_set_str("device_key", a);
         outln("prylen ok key");
+    } else if (!strcmp(cmd, "check")) {
+        if (s_checking) { outln("prylen err busy"); return; }
+        s_checking = true;
+        if (xTaskCreate(check_task, "check", 6144, NULL, 4, NULL) != pdPASS) { s_checking = false; outln("prylen err busy"); }
     } else if (!strcmp(cmd, "reboot")) {
         outln("prylen ok reboot");
         vTaskDelay(pdMS_TO_TICKS(300));

@@ -134,7 +134,9 @@ static const char *HEAD =
     ".row{display:flex;gap:.6em;align-items:center;margin:.5em 0}.row span{flex:1}"
     ".row button{width:auto;margin:0;background:#5a2a2a;color:#fff}"
     ".msg{padding:.7em;border-radius:.4em;background:#1e2a32}.ok{background:#164a2c}"
-    "a{color:#35e0ff}small{color:#7a8a94}</style>";
+    "a{color:#35e0ff}small{color:#7a8a94}"
+    ".chk{display:flex;gap:.5em;align-items:center}.chk input{width:auto;margin:0}"
+    ".bad{background:#5a2a2a}</style>";
 
 static void send_page_start(httpd_req_t *req, const char *title)
 {
@@ -172,6 +174,7 @@ static esp_err_t page_root(httpd_req_t *req)
          "<label for=s2>Annat nät</label><input id=s2 name=s2 maxlength=32 autocapitalize=off autocomplete=off "
          "placeholder='Bara om nätet inte finns i listan'>"
          "<label for=p>Lösenord</label><input id=p name=p type=password maxlength=64 autocomplete=off>"
+         "<label class=chk><input type=checkbox onclick=\"p.type=this.checked?'text':'password'\"> Visa lösenordet</label>"
          "<button>Anslut</button></form>"
          "<p><a href=/scan>Sök efter nät igen</a></p><h2>Sparade nät</h2>");
     char names[5][33];
@@ -235,11 +238,18 @@ static esp_err_t page_add(httpd_req_t *req)
                 free(args[0]); free(args[1]); free(args);
             }
         }
-        SEND("<p>Prylen provar att ansluta till <b>");
+        // D-065: the result shows up here by itself (the page asks /status every second)
+        SEND("<p id=m class=msg>Prylen provar att ansluta till <b>");
         send_esc(req, ssid);
-        SEND("</b>. Titta på prylens skärm.</p><p>Lyckas det stänger prylen sitt eget wifi efter några sekunder, "
-             "och din mobil går tillbaka till ditt vanliga nät. Misslyckas det kan du försöka igen här.</p>"
-             "<p><a href=/>Tillbaka</a></p></html>");
+        SEND("</b>…</p><p id=n><small>Det tar upp till 20 sekunder.</small></p>"
+             "<p><a href=/>Tillbaka</a></p><script>"
+             "var t=setInterval(function(){fetch('/status').then(function(r){return r.json()}).then(function(j){"
+             "var m=document.getElementById('m'),n=document.getElementById('n');"
+             "if(j.state=='connecting')return;clearInterval(t);m.textContent=j.msg;"
+             "if(j.state=='ok'){m.className='msg ok';n.innerHTML='<small>Prylen stänger sitt eget wifi om några sekunder, "
+             "och mobilen går tillbaka till ditt vanliga nät. Du kan stänga sidan.</small>'}"
+             "else{m.className='msg bad';n.innerHTML='<small>Kontrollera lösenordet och försök igen.</small>'}"
+             "}).catch(function(){})},1000);</script></html>");
     }
     memset(pass, 0, sizeof(pass));
     return httpd_resp_send_chunk(req, NULL, 0);
@@ -265,6 +275,24 @@ static esp_err_t page_scan(httpd_req_t *req)
 {
     if (!s_connecting) rescan();
     return redirect_root(req);
+}
+
+// D-065: the connection result for the page that waits for it
+static esp_err_t page_status(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    SEND(s_connecting ? "{\"state\":\"connecting\",\"msg\":\"" : s_msg_ok ? "{\"state\":\"ok\",\"msg\":\"" : "{\"state\":\"fail\",\"msg\":\"");
+    char out[2 * sizeof(s_msg)];
+    size_t n = 0;
+    for (const char *c = s_msg; *c && n < sizeof(out) - 2; c++) { // JSON string escaping
+        if (*c == '"' || *c == '\\') out[n++] = '\\';
+        if ((unsigned char)*c >= 0x20) out[n++] = *c;
+    }
+    out[n] = 0;
+    SEND(out);
+    SEND("\"}");
+    return httpd_resp_send_chunk(req, NULL, 0);
 }
 
 // Every other address (the phone's captive-portal checks) goes to the setup page
@@ -335,8 +363,9 @@ static void setup_task(void *arg)
             {.uri = "/add", .method = HTTP_POST, .handler = page_add},
             {.uri = "/del", .method = HTTP_POST, .handler = page_del},
             {.uri = "/scan", .method = HTTP_GET, .handler = page_scan},
+            {.uri = "/status", .method = HTTP_GET, .handler = page_status},
         };
-        for (int i = 0; i < 4; i++) httpd_register_uri_handler(server, &uris[i]);
+        for (int i = 0; i < 5; i++) httpd_register_uri_handler(server, &uris[i]);
         httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, not_found);
     } else {
         ESP_LOGE(TAG, "http server failed");

@@ -53,3 +53,30 @@ footer { color: var(--dim); font-size: .85rem; text-align: center; margin-top: 3
 .nets li span { overflow-wrap: anywhere; }
 .nets li em { color: var(--ok); font-style: normal; font-size: .85rem; margin-left: 8px; }
 .nets:empty { display: none; }
+
+/* D-065: guided checklist */
+.device { width: 120px; height: 120px; display: block; margin: 0 auto; }
+.device .bezel { fill: #1b252c; stroke: #2a3740; stroke-width: 2; }
+.device .screen { fill: #000; }
+.device .eye-l, .device .eye-r { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+@media (prefers-reduced-motion: reduce) { .device .eye-l, .device .eye-r { animation: none; } }
+.checklist ol { list-style: none; margin: 0; padding: 0; }
+.checklist li a { display: flex; align-items: center; gap: 12px; padding: 8px 4px; color: var(--text); text-decoration: none; border-radius: 10px; }
+.checklist li a:hover { background: #1a242a; }
+.checklist small { color: var(--dim); }
+.check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3a4a54; display: inline-grid; place-items: center; font-size: .8rem; font-weight: 700; }
+.checklist li.done .check { background: var(--ok); border-color: var(--ok); color: #002208; }
+.checklist li.done .check::after { content: "✓"; }
+.checklist li.done a { color: var(--dim); }
+.card.done .step { background: var(--ok); color: transparent; position: relative; }
+.card.done .step::after { content: "✓"; color: #002208; position: absolute; }
+.btn.link { background: none; color: var(--dim); font-weight: 400; text-decoration: underline; padding: 12px 8px; }
+.btn.link:hover { color: var(--text); background: none; }
+.glossary { margin: 12px 0 16px; }
+.glossary summary { cursor: pointer; color: var(--accent); }
+.glossary dl { display: grid; grid-template-columns: minmax(0, 45%) 1fr; gap: 4px 16px; margin: 10px 0 0; font-size: .9rem; }
+.glossary dt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); overflow-wrap: anywhere; }
+.glossary dd { margin: 0; color: var(--dim); }
+label.inline { display: flex; align-items: center; gap: 8px; }
+label.inline input { width: auto; margin: 0; display: inline; }
+ol li { margin: 4px 0; }

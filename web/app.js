@@ -15,6 +15,21 @@ if (!("serial" in navigator)) {
   for (const id of ["backup", "connect", "restore"]) $(id).disabled = true;
 }
 
+// ---- D-065: the checklist. A step gets a tick when it is done; steps 1, 2 and 5 are
+// remembered in this browser, the rest is read from the device when connected.
+const STEPS_KEY = "prylen-steps";
+const remembered = new Set(JSON.parse(localStorage.getItem(STEPS_KEY) || "[]"));
+function markDone(n, done = true, remember = false) {
+  for (const el of document.querySelectorAll(`[data-step="${n}"]`)) el.classList.toggle("done", done);
+  if (remember && done && !remembered.has(n)) {
+    remembered.add(n);
+    localStorage.setItem(STEPS_KEY, JSON.stringify([...remembered]));
+  }
+}
+for (const n of remembered) markDone(n);
+$("skip-backup").addEventListener("click", () => markDone(1, true, true));
+$("show-pass").addEventListener("change", (e) => ($("pass").type = e.target.checked ? "text" : "password"));
+
 fetch("manifest.json")
   .then((r) => r.json())
   .then((m) => ($("published").textContent = `Senaste version: ${m.version}`))
@@ -48,13 +63,25 @@ async function choosePort() {
   return navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF_VID }] });
 }
 
+// D-065: plain Swedish for the usual USB problems; the technical text comes last
+function usbProblem(e) {
+  const m = String(e?.message ?? e);
+  if (e && e.name === "NotFoundError") return "Ingen pryl vald. Klicka igen och välj prylen i listan.";
+  if (/open serial port|already open|InvalidStateError/i.test(m) || e?.name === "InvalidStateError")
+    return "Kabeln är upptagen av något annat. Stäng installationsrutan, andra flikar med den här sidan och program som Arduino, och försök igen.";
+  if (/NetworkError|device has been lost|disconnected/i.test(m))
+    return "Kontakten med prylen bröts. Kontrollera kabeln (en del kablar kan bara ladda) och försök igen.";
+  return null;
+}
+
 function failText(phase, e) {
-  if (e && e.name === "NotFoundError") return "Ingen pryl vald.";
+  const plain = usbProblem(e);
+  if (plain && plain.startsWith("Ingen pryl")) return plain;
   const tip = phase === "ansluta"
     ? " Prova att hålla in BOOT medan du slår på prylen med mittenknappen, och försök igen."
     : " Låt kabeln sitta kvar och försök igen.";
   const last = log.slice(-3).join(" | ");
-  return `Det gick inte att ${phase}: ${e?.message ?? e}.${tip}` + (last ? ` (Logg: ${last})` : "");
+  return (plain ? plain + " " : `Det gick inte att ${phase}.${tip} `) + `(Tekniskt: ${e?.message ?? e}` + (last ? `; ${last}` : "") + ")";
 }
 
 // ---- Step 1: backup, read in 1 MB pieces with retries ----
@@ -97,6 +124,7 @@ $("backup").addEventListener("click", async () => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     status(st, "Klart! Filen ligger i Hämtade filer. Prylen startar om.", "ok");
+    markDone(1, true, true);
   } catch (e) {
     console.error(e);
     status(st, failText(phase, e), "err");
@@ -197,6 +225,9 @@ function showInfo(info) {
     dl.append(dt, dd);
   }
   if (info.server && !$("server").value) $("server").value = info.server;
+  markDone(2, !!info.version, true);
+  markDone(3, info.wifi === "connected");
+  markDone(4, !!info.server && !!info.key);
   // Saved networks (F-034), each with a remove button
   const ul = $("nets");
   ul.replaceChildren();
@@ -242,14 +273,15 @@ $("connect").addEventListener("click", async () => {
     if (lastErr) throw new Error("Prylen svarade inte. Är Prylen installerad (steg 2)?");
     status(st, "Ansluten.", "ok");
     $("connect").disabled = true;
+    for (const el of document.querySelectorAll(".linked")) el.hidden = false;
+    for (const el of document.querySelectorAll(".needs-link")) el.hidden = true;
   } catch (e) {
     console.error(e);
-    status(st, e.name === "NotFoundError" ? "Ingen pryl vald." : e.message, "err");
+    status(st, usbProblem(e) || e.message, "err");
   }
 });
 
-async function command(line, okText, busyText) {
-  const st = $("settings-status");
+async function command(line, okText, busyText, st = $("settings-status")) {
   status(st, busyText || "Skickar…");
   try {
     const reply = await link.send(line);
@@ -258,7 +290,13 @@ async function command(line, okText, busyText) {
     await refreshInfo();
     return true;
   } catch (e) {
-    const msg = { "wifi-connect": "Kunde inte ansluta till wifi – kontrollera namn och lösenord.", "bad-url": "Adressen måste börja med https://", "not-found": "Nätverket fanns inte sparat." }[e.message] || `Det gick inte: ${e.message}`;
+    const msg = {
+      "wifi-connect": "Kunde inte ansluta till wifi – kontrollera namn och lösenord. Prylen klarar bara 2,4 GHz-nät.",
+      "bad-url": "Adressen måste börja med https://",
+      "not-found": "Nätverket fanns inte sparat.",
+      "bad-args": "Namnet eller lösenordet är för långt.",
+      "Prylen svarade inte": "Prylen svarade inte. Kontrollera kabeln och att prylen är på.",
+    }[e.message] || `Det gick inte: ${e.message}`;
     status(st, msg, "err");
     return false;
   }
@@ -273,15 +311,15 @@ $("save-wifi").addEventListener("click", () => {
 
 $("save-server").addEventListener("click", () => {
   const url = $("server").value.trim().replace(/\/+$/, "");
-  if (!/^https:\/\/[^\s/]+/.test(url)) return status($("settings-status"), "Adressen måste börja med https://", "err");
-  command(`prylen server ${url}`, "Server sparad.");
+  if (!/^https:\/\/[^\s/]+/.test(url)) return status($("server-status"), "Adressen måste börja med https://", "err");
+  command(`prylen server ${url}`, "Server sparad.", null, $("server-status"));
 });
 
 $("new-key").addEventListener("click", async () => {
   if (!confirm("En ny nyckel ersätter den gamla. Du måste klistra in den nya i Cloudflare. Fortsätta?")) return;
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const key = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  if (await command(`prylen key ${key}`, "Nyckeln är sparad på prylen. Kopiera den till Cloudflare nu.")) {
+  if (await command(`prylen key ${key}`, "Nyckeln är sparad på prylen. Lägg in den hos servern nu.", null, $("server-status"))) {
     $("key-value").textContent = key;
     $("key-box").hidden = false;
   }
@@ -291,4 +329,40 @@ $("copy-key").addEventListener("click", async () => {
   await navigator.clipboard.writeText($("key-value").textContent);
   $("copy-key").textContent = "Kopierad!";
   setTimeout(() => ($("copy-key").textContent = "Kopiera"), 2000);
+});
+
+// ---- Step 5: does the device reach the server with the right key? (D-065) ----
+const CHECK_TEXT = {
+  ok: "Allt fungerar: prylen når servern och nyckeln stämmer.",
+  "no-wifi": "Prylen har inget wifi än – gör steg 3.",
+  "no-server": "Serveradressen saknas – fyll i den i steg 4.",
+  "no-key": "Prylnyckeln saknas – skapa en i steg 4.",
+  busy: "Prylen är upptagen just nu. Försök igen om en stund.",
+  "bad-key": "Servern svarar, men nyckeln stämmer inte. Skapa en ny nyckel i steg 4 och lägg in den hos servern.",
+  "server-keys": "Servern svarar men saknar sina egna nycklar och behöver ställas in.",
+  blocked: "Servern nekade anslutningen. Den tar bara emot anrop från Sverige.",
+  unreachable: "Prylen når inte servern. Kontrollera adressen i steg 4 och att wifi fungerar.",
+  "server-error": "Servern svarade med ett fel. Försök igen om en stund.",
+};
+$("check").addEventListener("click", async () => {
+  const st = $("check-status");
+  $("check").disabled = true;
+  status(st, "Kontrollerar… (upp till 20 sekunder)");
+  try {
+    const reply = await link.send("prylen check", 30000);
+    const m = reply.match(/^prylen ok check (\S+)/);
+    const res = m ? m[1] : reply.replace("prylen err ", "");
+    status(st, CHECK_TEXT[res] || `Det gick inte: ${res}`, res === "ok" ? "ok" : "err");
+    $("try").hidden = res !== "ok";
+    if (res === "unknown") status(st, "Prylen har en äldre version. Installera om i steg 2 eller vänta på uppdateringen.", "err");
+  } catch (e) {
+    status(st, e.message === "Prylen svarade inte" ? "Prylen svarade inte. Kontrollera kabeln." : e.message, "err");
+  } finally {
+    $("check").disabled = false;
+  }
+});
+$("tried").addEventListener("click", () => {
+  markDone(5, true, true);
+  status($("check-status"), "Härligt! Prylen är klar att använda.", "ok");
+  $("try").hidden = true;
 });

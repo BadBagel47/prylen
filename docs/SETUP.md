@@ -29,11 +29,11 @@ Låt båda flikarna vara öppna. Nycklarna klistras in i steg 2.
 5. Säg till i INFRA-sessionen att Workern finns, så kopplar INFRA `prylen.trythis.one`. Kontrollera sedan själv hemifrån att https://prylen.trythis.one/ visar `prylen: redo`. INFRA kan inte kontrollera det, eftersom Sverige-spärren stoppar dess miljö.
 
 ## 3. Prylen
-På installationssidan https://badbagel47.github.io/prylen/, steg 3:
-1. Anslut till prylen.
-2. Spara wifi.
-3. Skriv in serveradressen `https://prylen.trythis.one` och spara.
-4. Tryck *Skapa ny prylnyckel*, kopiera den och lägg in den som `DEVICE_KEY` i Cloudflare (steg 2.4).
+På installationssidan https://badbagel47.github.io/prylen/:
+1. Steg 3: anslut till prylen och spara wifi.
+2. Steg 4: skriv in serveradressen `https://prylen.trythis.one` och spara.
+3. Steg 4: tryck *Skapa ny prylnyckel*, kopiera den och lägg in den som `DEVICE_KEY` i Cloudflare (steg 2.4).
+4. Steg 5: tryck *Kontrollera*. Prylen provar då själv att den når servern och att nyckeln stämmer.
 
 ## Byta röst eller modell
 Standardvärdena står i `worker/wrangler.toml`:
