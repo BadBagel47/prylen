@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2, 3, 7 och 9 klara 2026-12-19; punkt 4 och 5 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; resten förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2, 3, 4, 5, 7 och 9 klara 2026-12-19; resten förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -23,6 +23,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 - Klart 2026-12-19 (punkt 1, 2, 7): mjuka ljudsignaler (lyssnar, uppfattat, fel, wifi, volym, Orakel, batteri), BOOT avbryter även medan prylen tänker, felet visas direkt om servern inte nås, nivåmätare under ögonen när prylen lyssnar, cirklande blick och tre pulserande prickar när den tänker, strömmande svar (F-052). Återanvänd uppkoppling (snabbare start) gjordes inte. Inte provat på hårdvaran än.
 - Klart 2026-12-19 (punkt 3, 9): menyn är ett nav med avsnitten Ljud, Röst och samtal, Ansikte och text, Skärm, Appar, Wifi och Om prylen (felsökningsinfo sist); avsnitten byggs när de öppnas. Svep nedåt öppnar Snabbval med reglage för volym och ljusstyrka och textknapp. "Välj ansikte" visar det riktiga ansiktet med pilar (eller svep) och Klar. Accentfärgen i menyer, klocka och prickar följer valt ansikte, och små prickar överst visar vilken app man bytt till. Inte provat på hårdvaran än.
+- Klart 2026-12-19 (punkt 4, 5): svarstexten är en undertext på högst tre rader längst ned, på en mörk halvgenomskinlig platta så att den syns över ljudansiktena; svar i ljus text, fel och varningar i gult, tipset "Håll in BOOT och prata" dämpat utan platta. Långa svar rullar en rad i taget i takt med uppläsningen; hela svaret finns under Senaste svar. Ansiktet flyttas inte upp (plattan ligger över nederkanten i stället). Förinspelade röstrader: Orakelns 20 svar och fem systemrader (servern nås inte, ingen wifi, håll in knappen, batteriet snart slut, batteriet tomt) läses in en gång med vald röst när prylen är ledig och sparas i flashminnet; de spelas sedan direkt och utan wifi. Byts röst läses de in på nytt. Nedladdningen viker undan direkt för ett samtal (en krypterad anslutning åt gången). Inte provat på hårdvaran än.
 ### F-055 – Robotröst med riktiga effekter (Medel) – steg 1 klart, väntar på ägarens val
 Ägaren 2026-12-04: vill ha en röst med mer effekter, som robot eller liknande. Robotfiltret vi byggde (F-030) är inte på den nivån. Tidigare försök att designa en robotröst direkt i ElevenLabs gav mänskliga röster (F-029).
 Förslag: ett "röstlabb" i två steg. (1) Samma mening läses upp med prylens röst och bearbetas på datorn med flera effekter: vocoder (stämman spelas av en syntetisk ton, som klassiska robotar), ringmodulator (metalliskt, burkigt), plattad tonhöjd med metallisk klang (kall dator), bitkross (gammal dator), samt nuvarande filter som jämförelse. Ägaren lyssnar på en sida och väljer. (2) Den valda effekten byggs in i prylen. Effekten körs på prylen, eftersom Cloudflares gratisplan bara ger 10 ms processortid per anrop. Prylens chip saknar flyttalsenhet, så effekten skrivs med heltalsräkning; en vocoder med cirka 16 band bör rymmas.
@@ -461,11 +462,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: det som märks mest i varje samtal först.
 
-- **A** – stark modell, hög nivå – Svarstext som undertext och förinspelade röstrader
-  - D-065 (punkt 4, 5)
-- **B** – stark modell, medel nivå – Mjukare rörelser, introduktion och prestanda
+- **A** – stark modell, medel nivå – Mjukare rörelser, introduktion och prestanda
   - D-065 (punkt 8, 10, 11)
+- **B** – stark modell, hög nivå – Personligheten och installationssidan
+  - D-065 (punkt 6, 12, 13)
 - **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: F-053, D-065 (3, 9), F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: D-065 (4, 5), F-053, D-065 (3, 9), F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

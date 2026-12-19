@@ -185,3 +185,13 @@ int reminders_get(reminder_t *out, int max);  // sorted by time
 char *reminders_header(void);                // base64 JSON for the Worker; caller frees
 bool reminders_due(reminder_t *out);         // pops one that is due
 void reminders_apply(const char *json);      // 'M' frame from the Worker
+
+// clips.c (D-065): pre-recorded lines in flash, and the shared network lock
+void clips_start(void);
+int clips_find(const char *text, int *len);   // slot for this text in the current voice, or -1
+bool clips_read(int slot, int offset, void *buf, int n);
+bool clips_busy(void);                       // a line is being downloaded
+int clips_oracle_count(void);
+const char *clips_oracle(int i);
+bool net_take(bool urgent, int wait_ms);     // one TLS connection at a time
+void net_give(void);

@@ -15,6 +15,8 @@ Ingen juridisk rådgivning. Officiella källor: [IMY om GDPR](https://www.imy.se
 
 Samtalsminnet (högst sex repliker, nollställs efter fem minuters tystnad) finns bara i prylens arbetsminne och försvinner vid omstart.
 
+Förinspelade rader (D-065): Orakelns svar och några fasta systemrader (till exempel "Ingen wifi just nu") läses upp av ElevenLabs en gång med vald röst och sparas som ljud i prylens flashminne. Det är fasta texter i koden, aldrig något du har sagt.
+
 Förbrukningen (F-044): Workern frågar ElevenLabs hur många tecken abonnemanget har använt och räknar ut vad varje Claude-svar kostar. Bara siffrorna skickas till prylen, som sparar månadens summa. Ingen text eller ljud ingår.
 
 ## Bedömning

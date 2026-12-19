@@ -290,15 +290,62 @@ static char *compare_text(void)
     return t;
 }
 
+// D-065: play a pre-recorded line from flash; false if it is not stored yet
+static bool play_clip(const char *text)
+{
+    int len, slot = clips_find(text, &len);
+    if (slot < 0) return false;
+    s_play_sb = xStreamBufferCreate(PLAY_BUF_BYTES, 1);
+    if (!s_play_sb) return false;
+    vstate_t prev = s_state;
+    s_state = V_SPEAKING; // BOOT stops it like a reply
+    s_play_done_writing = false;
+    s_played = s_written = 0;
+    s_expect = len;
+    ulTaskNotifyTake(pdTRUE, 0);
+    xTaskNotifyGive(s_play_task);
+    static uint8_t chunk[1024];
+    for (int off = 0; off < len && !s_stop;) {
+        int n = len - off > (int)sizeof(chunk) ? (int)sizeof(chunk) : len - off;
+        if (!clips_read(slot, off, chunk, n)) break;
+        off += n;
+        s_written += n;
+        size_t w = 0;
+        while (w < (size_t)n && !s_stop) w += xStreamBufferSend(s_play_sb, chunk + w, n - w, pdMS_TO_TICKS(1000));
+    }
+    s_play_done_writing = true;
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10000)); // wait for the player
+    vStreamBufferDelete(s_play_sb);
+    s_play_sb = NULL;
+    s_state = prev;
+    return true;
+}
+
+// The spoken form of an error shown on the screen, when one is recorded
+static const char *spoken_for(const char *msg)
+{
+    if (!strcmp(msg, "Ingen wifi just nu")) return "Ingen wifi just nu.";
+    if (!strcmp(msg, "Kommer inte åt servern") || !strcmp(msg, "Servern svarade inte")) return "Jag når inte servern just nu.";
+    return NULL;
+}
+
 static void fail(const char *msg)
 {
     ESP_LOGW(TAG, "%s", msg);
     face_set_emotion(EMO_SAD);
     ui_set_alert(msg);
     audio_earcon(EARCON_ERROR);
-    vTaskDelay(pdMS_TO_TICKS(3000));
+    const char *spoken = spoken_for(msg);
+    vTaskDelay(pdMS_TO_TICKS(spoken ? 600 : 3000));
+    if (spoken && play_clip(spoken)) vTaskDelay(pdMS_TO_TICKS(1200));
+    else if (spoken) vTaskDelay(pdMS_TO_TICKS(2400));
     face_set_emotion(EMO_NEUTRAL);
 }
+
+// D-065: one TLS connection at a time; a voice turn makes the clip download give way
+static bool s_net_held;
+static void net_hold(void) { if (!s_net_held) s_net_held = net_take(true, 8000); }
+static void net_release(void) { if (s_net_held) { net_give(); s_net_held = false; } }
 
 // ---- F-052: the reply as frames: 1 byte type, 3 bytes length (big endian), payload ----
 // E emotion, R reply text (appended), A audio PCM, C cost, V voice usage, K compare JSON,
@@ -479,6 +526,7 @@ static void run_once(void)
     char *rem = reminders_header(); // F-053: lets Claude see and change the reminders
     if (rem) esp_http_client_set_header(c, "X-Reminders", rem);
     memset(auth, 0, sizeof(auth));
+    net_hold(); // the mic keeps recording while a clip download gives way
     esp_err_t err = esp_http_client_open(c, -1);
     free(hist);
     free(rem);
@@ -520,6 +568,7 @@ static void run_once(void)
         s_state = V_IDLE;
         face_set_emotion(EMO_NEUTRAL);
         ui_set_alert("Håll in knappen medan du pratar");
+        play_clip("Håll in knappen medan du pratar.");
         return;
     }
     if (!ok) {
@@ -600,9 +649,11 @@ static volatile bool s_say_pending;
 static void say_once(void)
 {
     char url[160], server[128], key[130], auth[150];
+    if (play_clip(s_say)) return; // D-065: stored in flash, plays at once and without Wi-Fi
     if (wifi_get_state() != WIFI_ST_CONNECTED) return;
     if (!settings_get_str("server_url", server, sizeof(server)) || !settings_get_str("device_key", key, sizeof(key))) return;
     bricks_suspend(); // F-014: one TLS connection at a time
+    net_hold();
     snprintf(url, sizeof(url), "%s/say", server);
     snprintf(auth, sizeof(auth), "Bearer %s", key);
     memset(key, 0, sizeof(key));
@@ -657,7 +708,7 @@ static void say_once(void)
 
 bool voice_say(const char *text)
 {
-    if (is_busy() || s_say_pending || !text || !*text) return false;
+    if (!s_task || is_busy() || s_say_pending || !text || !*text) return false;
     strlcpy(s_say, text, sizeof(s_say));
     s_say_pending = true;
     xTaskNotifyGive(s_task);
@@ -671,9 +722,11 @@ static void voice_task(void *arg)
         if (s_say_pending) {
             s_say_pending = false;
             say_once(); // BOOT during the oracle's answer works like during a reply (B-062)
+            net_release();
         } else {
             if (!s_btn_down) continue;
             run_once();
+            net_release();
         }
         // Playback was stopped with BOOT: a quick press only stops it,
         // keeping the button held starts listening again.
@@ -683,6 +736,7 @@ static void voice_task(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(20));
             if (!s_btn_down) break;
             run_once();
+            net_release();
         }
     }
 }

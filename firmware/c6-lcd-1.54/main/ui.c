@@ -32,7 +32,7 @@ static int s_oracle_state, s_oracle_last = -1, s_oracle_seen;
 static uint32_t s_oracle_t0;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
-static lv_obj_t *status_box, *scr_hist;
+static lv_obj_t *status_box, *status_clip, *scr_hist;
 // D-065: menu sections, quick panel, face picker and app dots
 static lv_obj_t *scr_sec, *scr_quick, *s_picker, *s_picker_name, *s_dots, *s_hub_title, *q_vol_lbl, *q_bri_lbl, *q_text_lbl;
 static int s_sec, s_rem_armed = -1;
@@ -49,7 +49,10 @@ static char s_nets[5][33];
 static int s_nets_n, s_nets_armed = -1;
 static uint32_t s_nets_armed_at;
 static int s_status_h; // full height of the status text (F-046)
-#define STATUS_MAX_H 150   // about eight lines; longer replies scroll
+#define CAP_LINE 20        // line height of the Swedish 16 px font
+#define STATUS_MAX_H (3 * CAP_LINE) // D-065: a caption of three lines; longer replies scroll line by line
+#define CAP_PAD 6
+#define COL_ALERT lv_color_hex(0xFFB347)
 static lv_obj_t *lbl_status, *lbl_icons, *lbl_info, *bar_level, *lbl_vol, *lbl_style;
 static char s_status[1024]; // room for a whole reply (up to 500 characters, UTF-8) - B-047
 static int64_t s_status_until;
@@ -172,16 +175,7 @@ static void battery_text(char *buf, size_t n)
 
 // ---- Oracle (F-057): think of a yes/no question and shake the device ----
 // Original design: a dark orb whose answer rises out of the haze. Own answers.
-static const char *const ORACLE_ANSWERS[] = {
-    "Ja. Utan tvekan.", "Mina beräkningar säger ja.", "Det ser lovande ut.",
-    "Absolut. Till och med jag är övertygad.", "Ja, men låtsas inte att det var din idé.",
-    "Allt tyder på det.", "Ja. Nästa fråga.",
-    "Nej.", "Inte en chans.", "Mina beräkningar säger nej.", "Jag skulle inte räkna med det.",
-    "Sannolikheten är försumbar.", "Nej. Och jag har räknat två gånger.",
-    "Fråga igen när du menar allvar.", "Oklart. Försök igen.", "Det vill du inte veta just nu.",
-    "Mina sensorer är osäkra.", "Kanske. Kanske inte.", "Skaka hårdare.", "Jag måste fundera på den. Länge.",
-};
-#define ORACLE_N (int)(sizeof(ORACLE_ANSWERS) / sizeof(ORACLE_ANSWERS[0]))
+#define ORACLE_N clips_oracle_count() // the answers live in clips.c, recorded in advance
 #define ORACLE_STIR_MS 900
 
 static lv_obj_t *make_screen(void);
@@ -265,13 +259,13 @@ static void oracle_update(uint32_t now)
             lv_obj_set_style_border_opa(oracle_orb, LV_OPA_60, 0);
             lv_obj_set_size(oracle_inner, 124, 124);
             lv_obj_center(oracle_inner);
-            const char *a = ORACLE_ANSWERS[i];
+            const char *a = clips_oracle(i);
             lv_obj_set_style_text_font(oracle_lbl, strlen(a) > 24 ? &font_sv_16 : &font_sv_22, 0);
             lv_label_set_text(oracle_lbl, a);
             lv_obj_set_style_opa(oracle_lbl, LV_OPA_COVER, 0);
             lv_obj_fade_in(oracle_lbl, 700, 0);
             lv_label_set_text(oracle_hint, "Skaka igen för en ny fråga");
-            voice_say(a); // read aloud via the server; without Wi-Fi only the text shows
+            voice_say(a); // pre-recorded in flash (D-065), else read aloud via the server
             s_oracle_state = 2;
         }
     }
@@ -1062,11 +1056,20 @@ static void refresh_cb(lv_timer_t *t)
         s_status_dirty = false;
         const char *t = status_active ? ((s_text_on || s_status_alert) ? s_status : "")
                                       : (s_text_on ? default_status() : "");
-        if (strcmp(lv_label_get_text(lbl_status), t)) {
+        // D-065: a caption - replies bright on a dark plate, alerts amber, hints dim and bare
+        int kind = !status_active ? 0 : s_status_alert ? 2 : 1;
+        static int s_kind = -1;
+        if (strcmp(lv_label_get_text(lbl_status), t) || kind != s_kind) {
+            s_kind = kind;
             lv_label_set_text(lbl_status, t);
+            lv_obj_set_style_text_color(lbl_status, kind == 2 ? COL_ALERT : kind == 1 ? COL_TEXT : COL_DIM, 0);
+            lv_obj_set_style_bg_opa(status_box, kind && *t ? LV_OPA_70 : LV_OPA_TRANSP, 0);
             lv_obj_update_layout(lbl_status);
             s_status_h = lv_obj_get_height(lbl_status);
-            lv_obj_set_height(status_box, s_status_h < STATUS_MAX_H ? s_status_h : STATUS_MAX_H);
+            int h = s_status_h < STATUS_MAX_H ? s_status_h : STATUS_MAX_H;
+            lv_obj_set_height(status_clip, h);
+            if (*t) lv_obj_remove_flag(status_box, LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(status_box, LV_OBJ_FLAG_HIDDEN);
             lv_obj_set_y(lbl_status, 0);
         }
         if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
@@ -1084,6 +1087,7 @@ static void refresh_cb(lv_timer_t *t)
         int y = (int)(prog * s_status_h) - STATUS_MAX_H / 2;
         if (y < 0) y = 0;
         if (y > over) y = over;
+        if (y < over) y -= y % CAP_LINE; // whole lines, like subtitles
         lv_obj_set_y(lbl_status, -y);
     }
     if (scr_test && lv_screen_active() == scr_test) lv_bar_set_value(bar_level, s_mic_level, LV_ANIM_OFF);
@@ -1450,10 +1454,19 @@ void ui_init(void)
     status_box = lv_obj_create(scr_face);
     lv_obj_remove_style_all(status_box);
     lv_obj_remove_flag(status_box, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(status_box, 220, 0);
-    lv_obj_align(status_box, LV_ALIGN_BOTTOM_MID, 0, -12);
-    lbl_status = lv_label_create(status_box);
-    lv_obj_set_width(lbl_status, 220);
+    lv_obj_set_size(status_box, 216, LV_SIZE_CONTENT);
+    lv_obj_align(status_box, LV_ALIGN_BOTTOM_MID, 0, -8);
+    lv_obj_set_style_bg_color(status_box, lv_color_black(), 0);
+    lv_obj_set_style_radius(status_box, 10, 0);
+    lv_obj_set_style_pad_all(status_box, CAP_PAD, 0);
+    lv_obj_set_style_pad_hor(status_box, 8, 0);
+    lv_obj_add_flag(status_box, LV_OBJ_FLAG_HIDDEN);
+    status_clip = lv_obj_create(status_box); // clips the scrolling text inside the plate
+    lv_obj_remove_style_all(status_clip);
+    lv_obj_remove_flag(status_clip, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(status_clip, 200, 0);
+    lbl_status = lv_label_create(status_clip);
+    lv_obj_set_width(lbl_status, 200);
     lv_obj_set_style_text_align(lbl_status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_color(lbl_status, COL_DIM, 0);
     lv_label_set_long_mode(lbl_status, LV_LABEL_LONG_WRAP);

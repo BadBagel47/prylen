@@ -221,7 +221,7 @@ static void bricks_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(500));
         char tok[TOKEN_LEN + 1];
-        bool busy = voice_busy() || setup_active();
+        bool busy = voice_busy() || setup_active() || clips_busy(); // one TLS connection at a time
         bool want = bricks_enabled() && bricks_token(tok, sizeof(tok)) && wifi_get_state() == WIFI_ST_CONNECTED && !busy;
         if (busy) idle_since = 0;
         else if (!idle_since) idle_since = esp_timer_get_time();

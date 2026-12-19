@@ -135,6 +135,8 @@ static void power_task(void *arg)
                 warned = true;
                 ui_set_alert("Batteriet är snart slut – ladda mig");
                 audio_earcon(EARCON_WARN);
+                vTaskDelay(pdMS_TO_TICKS(700));
+                voice_say("Batteriet är snart slut. Ladda mig."); // D-065: pre-recorded line
             }
             empty_n = sm < EMPTY_V ? empty_n + 1 : 0;
             if (empty_n >= EMPTY_SAMPLES) power_sleep_empty(sm, true);
@@ -180,6 +182,7 @@ void power_sleep_empty(float volt, bool tell)
 {
     if (tell) {
         ui_set_alert("Batteriet är tomt – ladda mig");
+        voice_say("Batteriet är tomt. Ladda mig."); // D-065: pre-recorded line, plays without Wi-Fi
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
     s_sleep_v = volt;

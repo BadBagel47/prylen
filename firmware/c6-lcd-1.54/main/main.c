@@ -62,6 +62,7 @@ void app_main(void)
     serial_start();
     voice_init();
     bricks_start(); // F-014
+    clips_start();  // D-065: pre-recorded lines
     buttons_init();
     ota_start();
     if (!restart_quiet()) audio_beep(880, 80); // F-038: beep only when switched on
