@@ -451,18 +451,20 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 ## Proposed runs
 
-Ögonblicksbild 2026-12-09 – bygg alltid ett eget förslag från backloggen.
+Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
+Prioriterat för: det som märks mest i varje samtal först.
 
-- **B** – standardmodell, hög nivå – Levande väntan och tydligare lyssna/tänka (D-065 punkt 1, 2, 7)
-  - D-065
-  - F-052 (strömmande svar ingår)
-- **C** – standardmodell, hög nivå – Ny meny med snabbpanel och ansiktsväljare (D-065 punkt 3, 9)
-  - D-065
-- **F** – standardmodell, hög nivå – Bricks på prylen (efter INFRA)
-  - F-014
+- **A** – stark modell, hög nivå – Levande väntan och tydligare lyssna/tänka
+  - D-065 (punkt 1, 2, 7) – ljud när knappen släpps, avbryt medan prylen tänker, fel visas direkt, tydligare lyssna- och tänkläge i ögonansiktena, egna ljudsignaler
+  - F-052 – prylen börjar prata innan hela svaret är klart
+- **B** – stark modell, hög nivå – Bricks på prylen
+  - F-014 – mottagare på servern, Bricks-app och QR-koppling på prylen
+  - Fråga: ska INFRA lägga zonens hastighetsregel framför /feed som extra skydd? Rekommendation: ja.
+- **C** – stark modell, hög nivå – Ny meny med snabbpanel och ansiktsväljare
+  - D-065 (punkt 3, 9)
 - **D** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
-- **E** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
+- **E** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
 - Väntar på provning på hårdvaran: B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
