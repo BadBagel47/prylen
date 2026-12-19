@@ -38,6 +38,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen
 - Agent pushes directly to `main` (works, verified 2026-12-02). Automatic merge is not needed.
 
 ## Decisions
+- 2026-12-19: Robot voice F-055: the owner chose C (vocoder); the voice-lab page rostlabb-k7q3 stays published.
 - 2026-12-02: No secrets in the repo. Wi-Fi password and Hue key are entered on the device and stay there. API keys are Cloudflare secrets on the Worker.
 - 2026-12-02: Middle server is a Cloudflare Worker updated from GitHub.
 - 2026-12-02: Install over USB from Chrome on the Mac; no local installations.
@@ -84,6 +85,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen
 - 1.1 Web basics (WEB.md points 3–9 added in rules 1.15–1.17) for the install page and the phone Wi-Fi page: shared look/theme choice (base design or own, point 9), symbols at the right height, numbers and words, mobile basics, tap targets and reduced motion, and the professional UI/UX bar. Changes the product, so it waits for the owner's approval (shown 2026-12-19).
 
 ## Latest entries
+- 2026-12-19: Owner tested on the hardware: "everything I tested works" (which parts not stated, Q32). F-055: owner chose C; the vocoder recipe from the lab script is written into BACKLOG F-055.
 - 2026-12-19: Run A: F-068 (bricks.c parses the optional "colors" and player "color"; bricks_ui.c draws them, new layout, new font fonts/font_score_44.c: Montserrat SemiBold 44 px digits + U+2009 from @fontsource/montserrat 5.3.1 woff, OFL) and the per-IP limit on /feed switched on ([[ratelimits]] FEED_LIMIT, namespace_id "1001" from INFRA, 20 per 10 s). Not yet tried on the hardware.
 - 2026-12-19: INFRA approved the rate-limit binding for /feed: namespace_id "1001" (noted in trythis-infra NYCKLAR.md); free-plan availability not confirmed in the docs, needs wrangler 4.36+. Bricks proposed F-068 (piece colours from the optional "colors" field, spacing, long scores).
 - 2026-12-19: Run A+B: B-067 (running Bricks summaries count as activity while the Bricks screen shows) and D-065 point 14: ui.c split into ui.c (core: status text, brightness, apps, gestures, refresh, init), ui_style.c (make_screen, make_button, labels, section columns), ui_clock.c, ui_oracle.c, ui_hist.c, ui_wifi.c, ui_bricks.c, ui_intro.c, ui_menu.c; shared state and helpers in ui_int.h. Code lines identical to before (checked), only moved; state used by one screen lives in that file. Not yet tried on the hardware.
