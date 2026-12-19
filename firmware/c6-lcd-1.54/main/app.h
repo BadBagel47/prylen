@@ -150,7 +150,7 @@ int power_estimate_wait_min(void);   // minutes until an estimate, 0 = ready, -1
 // bricks.c (F-014): game summaries from Bricks, forwarded by the Worker
 #define BRICKS_MAX_PLAYERS 4
 typedef enum { BRICKS_COUNTDOWN, BRICKS_PLAYING, BRICKS_PAUSED, BRICKS_OVER, BRICKS_LEFT } bricks_status_t;
-typedef struct { char name[16]; int score, height; bool out, me; } bricks_player_t;
+typedef struct { char name[16]; int score, height; bool out, me, has_color; uint32_t color; } bricks_player_t;
 typedef struct {
     bool match, duel;
     bricks_status_t status;
@@ -158,6 +158,9 @@ typedef struct {
     char hold, next[3];                // solo: piece letters I O T S Z J L, 0 for none
     int nplayers, winner;              // match: winner index, -1 draw, -2 not decided
     long long at_ms;                   // when Bricks sent it (ms since epoch), 0 if unknown
+    bool colors;                       // F-068: the game's piece colours, in the order I O T S Z J L
+    uint32_t fill[7], ring[7];         // ring is used where ring_mask has the piece's bit
+    uint8_t ring_mask;
     bricks_player_t players[BRICKS_MAX_PLAYERS];
 } bricks_state_t;
 void bricks_start(void);

@@ -27,6 +27,15 @@ class_name = "ScreenFeed"
 tag = "v1"
 new_sqlite_classes = ["ScreenFeed"]
 
+# Bricks feed: at most about 20 requests per 10 s from one address (F-014). Approved by INFRA
+# 2026-12-19 with namespace_id "1001" (noted in trythis-infra/NYCKLAR.md); no key.
+[[ratelimits]]
+name = "FEED_LIMIT"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 10
+
 [vars]
 CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_EFFORT = "low"

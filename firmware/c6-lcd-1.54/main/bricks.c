@@ -51,6 +51,17 @@ static char piece(const cJSON *v)
     return strchr("IOTSZJL", c) ? c : 0;
 }
 
+// "#RRGGBB" -> 0xRRGGBB; false if it is not that form
+static bool hex_color(const cJSON *v, uint32_t *out)
+{
+    if (!cJSON_IsString(v) || strlen(v->valuestring) != 7 || v->valuestring[0] != '#') return false;
+    char *end;
+    unsigned long c = strtoul(v->valuestring + 1, &end, 16);
+    if (*end) return false;
+    *out = (uint32_t)c;
+    return true;
+}
+
 static void parse_summary(const char *json)
 {
     cJSON *j = cJSON_Parse(json);
@@ -70,6 +81,20 @@ static void parse_summary(const char *json)
         if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "level"))) st.level = v->valueint;
         if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "lines"))) st.lines = v->valueint;
         st.hold = piece(cJSON_GetObjectItem(j, "hold"));
+        // F-068: optional colours exactly as the game draws them; without them Prylen's own
+        const cJSON *cols = cJSON_GetObjectItem(j, "colors");
+        if (cJSON_IsObject(cols)) {
+            static const char ORDER[] = "IOTSZJL";
+            int found = 0;
+            for (int i = 0; i < 7; i++) {
+                char k[2] = {ORDER[i], 0};
+                const cJSON *c = cJSON_GetObjectItem(cols, k);
+                if (!cJSON_IsObject(c) || !hex_color(cJSON_GetObjectItem(c, "fill"), &st.fill[i])) continue;
+                found++;
+                if (hex_color(cJSON_GetObjectItem(c, "ring"), &st.ring[i])) st.ring_mask |= 1 << i;
+            }
+            st.colors = found == 7;
+        }
         const cJSON *next = cJSON_GetObjectItem(j, "next");
         for (int i = 0; i < 3 && cJSON_IsArray(next) && i < cJSON_GetArraySize(next); i++)
             st.next[i] = piece(cJSON_GetArrayItem(next, i));
@@ -85,6 +110,7 @@ static void parse_summary(const char *json)
             if (cJSON_IsNumber(v = cJSON_GetObjectItem(p, "height"))) bp->height = v->valueint;
             bp->out = cJSON_IsTrue(cJSON_GetObjectItem(p, "out"));
             bp->me = cJSON_IsTrue(cJSON_GetObjectItem(p, "me"));
+            bp->has_color = hex_color(cJSON_GetObjectItem(p, "color"), &bp->color); // F-068
         }
     }
     cJSON_Delete(j);
