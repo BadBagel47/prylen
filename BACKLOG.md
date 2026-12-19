@@ -4,6 +4,16 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### F-014 – Bricks på prylen (Medel) – förslag, väntar på ägaren
+Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
+Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
+Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
+Förslag för prylens del:
+- Server: en Durable Object per nyckel som sparar senaste läget och skickar det vidare till prylen över en WebSocket som prylen håller öppen och som "sover" mellan meddelanden (Hibernation API). POST /feed/<token> med CORS bara för https://bricks.trythis.one, storleksgräns (cirka 1 kB), hastighetsgräns (cirka 4/s), okända nycklar nekas. POST /screen/register (prylnyckeln) registrerar en ny nyckel. Ingen polling från prylen.
+- Gratisplanens gränser (Cloudflares prissida 2026-12-19): Durable Objects med SQLite finns på gratisplanen, 100 000 anrop och 13 000 GB-s per dag; sovande objekt kostar ingen tid, inkommande WebSocket-meddelanden räknas 20:1, utgående och ping kostar inget. Varje Bricks-meddelande blir ett Worker-anrop plus ett Durable Object-anrop; en timmes spel med ändringar ungefär varje sekund blir cirka 3 600 + 3 600, väl inom ramen. Worker-anropen delas med kontots andra tjänster.
+- Prylen: ny app "Bricks" med de två layouterna och resultatskärm, menyval "Koppla Bricks" som visar QR-koden och "Bricks: på/av". Anslutningen (krypterad WebSocket) tar arbetsminne; den stängs medan prylen pratar och öppnas igen efteråt. Fungerar bara när Bricks spelas i Sverige (adressen har Sverige-spärren).
+- INFRA: en Durable Object-koppling och en migrering i wrangler.toml (ingen nyckel); fråga INFRA innan bygget, som med AI-kopplingen. Ägaren sätter SCREEN_FEED_URL i Bricks när mottagaren är klar, sedan provas båda sidor tillsammans.
+
 ### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
 Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
 
@@ -99,9 +109,6 @@ Slutsatser:
 Risker och arbete: ESP32-S31 kräver ESP-IDF 6.1, där chippet ännu är en förhandsversion (`idf.py --preview set-target esp32s31`). Docker-avbilden `espressif/idf:v6.1` finns. Koden behöver delas upp, så att ansikte, röst, meny och inställningar blir gemensamma och bara hårdvarudelen skiljer sig (`firmware/c6-lcd-1.54/` och `firmware/mosaico/`). Det är en större körning (stark modell, hög nivå). Batteriet är litet (65 mAh), så räkna med att Mosaico mest står på USB.
 Tillägg 2026-12-03: ägaren har beställt batterimodulen. Enligt Espressifs butik och video har den 1 000 mAh, cirka 10 timmars normal användning, och fästs magnetiskt på baksidan. Modulen har också en egen serieanslutning för programmering och felsökning, och sätter Mosaico i laddningsläge automatiskt. Då slipper man BOOT-tricket vid installation från Chrome, och batteriproblemet ovan försvinner till stor del. Källor: https://store.mosaico.ai/products/esp-mosaico , https://www.hackster.io/news/esp-mosaico-lets-ai-agents-do-the-coding-707ebfc43a55
 Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
-
-### F-014 – Bricks på prylen (Parkerad – idé för senare)
-Visa nästa och hållen bit från Bricks i 1 Player på prylen. Kräver samordning med Bricks-repot.
 
 ## Klart
 
@@ -246,7 +253,7 @@ Kandidater för de första apparna:
 - Klocka: stor tid och datum (hämtas från nätet).
 - Timer: äggklocka med pling, ställs med tryck eller med rösten ("sätt en timer på tio minuter").
 - Väder: dagens väder via servern.
-- Senare: Hue (F-011), Bricks (F-014), Claude-sessioner (F-032).
+- Senare: Hue (F-011), Claude-sessioner (F-032). Bricks (F-014) är nu ett förslag under Öppna.
 Frågor (Q16): Byte genom att svepa? Vilka appar först? Rekommendation: svepa, och Klocka plus Timer först.
 Beslut 2026-12-03 (Q16): byte genom att svepa. Första nya app: Klocka med datum. Timer kanske senare (F-036).
 Beslut 2026-12-03 (ägaren): inställningarna (PLUS-menyn) ska nås från alla appar, oavsett vilken app som körs, och få en rad som visar ledigt minne. Apparna tar minne i fasta storlekar och lämnar tillbaka det när man byter app.
@@ -442,9 +449,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-052 (strömmande svar ingår)
 - **C** – standardmodell, hög nivå – Ny meny med snabbpanel och ansiktsväljare (D-065 punkt 3, 9)
   - D-065
+- **F** – standardmodell, hög nivå – Bricks på prylen (efter INFRA)
+  - F-014
 - **D** – standardmodell, medel nivå – Påminnelser och timer via rösten
   - F-053
 - **E** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
   - F-055
 - Väntar på provning på hårdvaran: F-059, F-058, F-056, F-057, F-054, B-050, B-051.
-- Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-014 (Bricks), F-018 (ljudeffekter och musik)
+- Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
