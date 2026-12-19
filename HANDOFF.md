@@ -79,6 +79,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen
 None.
 
 ## Latest entries
+- 2026-12-19: Run A: B-060..B-064 fixed (0.1.28). Built by CI only: Docker Hub returned 429 for espressif/idf:v5.5.1 after the container restart, so no local build. After a worker restart, start containerd first, then dockerd --containerd=/run/containerd/containerd.sock.
 - 2026-12-19: The Bricks session (session_019KYzrAhZhPUsFoNjgC2bJ8) reported Bricks' side of F-014 done (Bricks F-083, ADR 0013: generic external-screen feed, off until the owner sets SCREEN_FEED_URL). F-014 is back under Öppna with a receiver plan (Durable Object per token, hibernating WebSocket to the device). Replied to the Bricks session; waiting on the owner's go and an INFRA question about the Durable Object binding.
 - 2026-12-10: Sent INFRA a status line for the owner's project overview (Q30): 0.1.27 published; waiting on the owner for the next run choice, a hardware test of the sound faces and Orakel, and a voice-lab pick.
 - 2026-12-09: INFRA asked (for the owner) whether this session needs direct access to prylen.trythis.one past the Sweden block. Answered no: the Site status workflow covers publish checks, and /talk and /say need the device key, which this session does not hold.

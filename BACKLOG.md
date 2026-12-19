@@ -20,21 +20,6 @@ INFRA svarade 2026-12-19:
 - INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd; ägarens beslut (förslag Q27).
 - Ägaren behöver inget göra i Cloudflare; klassen skapas vid publiceringen. Ett GitHub-arbetsflöde som anropar /feed behöver TRYTHIS_COUNTRY_BYPASS (prylen har den inte). Därefter sätter ägaren SCREEN_FEED_URL i Bricks.
 
-### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
-
-### B-061 – Ett tryck på släckt skärm kan trycka på en knapp i menyn (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Designgranskningen 2026-12-09: bara ansiktet har skyddet att första trycket på en dämpad eller släckt skärm bara väcker den (B-037). I menyn kan samma tryck trigga knappen under fingret.
-
-### B-062 – Att hålla in BOOT medan Orakel läser upp startar inte lyssnandet (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Designgranskningen 2026-12-09 (kontrollerat): uppläsningen stoppas, men prylen börjar inte lyssna som efter vanliga svar (F-040).
-
-### B-063 – "Kalibrera vridning" byter app till Assistent (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Designgranskningen 2026-12-09 (kontrollerat): efter kalibreringen står prylen kvar i Assistent även om man var i klockan.
-
-### B-064 – Personlighetstexten säger "två lysande ögon" och svar klipps mitt i en mening (Låg) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
-Designgranskningen 2026-12-09 (kontrollerat): Claude får höra att prylen har två ögon även med ljudansikten utan ögon. Svar över 500 tecken klipps mitt i en mening i stället för vid meningsslut.
-
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
@@ -117,6 +102,26 @@ Tillägg 2026-12-03: ägaren har beställt batterimodulen. Enligt Espressifs but
 Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
 
 ## Klart
+
+### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
+Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
+- Klar 2026-12-19 (0.1.28): PLUS från Orakel öppnar menyn. Byggd av GitHub; det lokala bygget gick inte (Docker Hub begränsade nedladdningen). Inte provad på hårdvaran än.
+
+### B-061 – Ett tryck på släckt skärm kan trycka på en knapp i menyn (Medel)
+Designgranskningen 2026-12-09: bara ansiktet har skyddet att första trycket på en dämpad eller släckt skärm bara väcker den (B-037). I menyn kan samma tryck trigga knappen under fingret.
+- Klar 2026-12-19 (0.1.28): Första trycket på en dämpad eller släckt skärm väcker den bara, på alla skärmar (trycket döljs för knapparna tills fingret lyfts). Byggd av GitHub; det lokala bygget gick inte (Docker Hub begränsade nedladdningen). Inte provad på hårdvaran än.
+
+### B-062 – Att hålla in BOOT medan Orakel läser upp startar inte lyssnandet (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): uppläsningen stoppas, men prylen börjar inte lyssna som efter vanliga svar (F-040).
+- Klar 2026-12-19 (0.1.28): Håller man in BOOT under Orakels svar börjar prylen lyssna, som efter vanliga svar. Byggd av GitHub; det lokala bygget gick inte (Docker Hub begränsade nedladdningen). Inte provad på hårdvaran än.
+
+### B-063 – "Kalibrera vridning" byter app till Assistent (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): efter kalibreringen står prylen kvar i Assistent även om man var i klockan.
+- Klar 2026-12-19 (0.1.28): Efter kalibreringen går prylen tillbaka till appen man var i; ansiktet visas under kalibreringen. Byggd av GitHub; det lokala bygget gick inte (Docker Hub begränsade nedladdningen). Inte provad på hårdvaran än.
+
+### B-064 – Personlighetstexten säger "två lysande ögon" och svar klipps mitt i en mening (Låg)
+Designgranskningen 2026-12-09 (kontrollerat): Claude får höra att prylen har två ögon även med ljudansikten utan ögon. Svar över 500 tecken klipps mitt i en mening i stället för vid meningsslut.
+- Klar 2026-12-19 (0.1.28): Personlighetstexten säger nu att prylens ansikte är ljus på skärmen; långa svar kortas vid sista hela meningen (annars vid ett ord med …). Byggd av GitHub; det lokala bygget gick inte (Docker Hub begränsade nedladdningen). Inte provad på hårdvaran än.
 
 ### F-059 – Partikelklot: roterande boll av punkter (Medel)
 Ägarens idé 2026-12-06: ett ansikte i form av en rund boll av partiklar som roterar. Storleken reagerar när prylen eller ägaren pratar. Vid ilska ser bollen (utöver färgen) oregelbunden ut.
@@ -448,8 +453,6 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 
 Ögonblicksbild 2026-12-09 – bygg alltid ett eget förslag från backloggen.
 
-- **A** – standardmodell, medel nivå – Rätta fel från granskningen
-  - B-060, B-061, B-062, B-063, B-064
 - **B** – standardmodell, hög nivå – Levande väntan och tydligare lyssna/tänka (D-065 punkt 1, 2, 7)
   - D-065
   - F-052 (strömmande svar ingår)
@@ -461,5 +464,5 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
   - F-053
 - **E** – standardmodell, hög nivå – Robotröst med riktiga effekter (efter ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
