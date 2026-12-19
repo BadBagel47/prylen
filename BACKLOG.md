@@ -4,6 +4,14 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög)
+Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
+Trolig orsak (läst i koden, inte bekräftad på prylen): bricks_can_take_over i ui.c släpper bara fram matchen från ansiktet, Klockan och Orakel, inte från kopplingsskärmen med QR-koden, och skärmen säger inte att man ska trycka på Klar.
+Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-koden säger att matchen visas här när spelet startar.
+- Ägaren provar först: Klar på kopplingsskärmen, sedan ett nytt spel i 1 Player. Visas inget då finns ett annat fel också (anslutningen mellan servern och prylen).
+- Bekräftat 2026-12-19 (ägaren via Bricks-sessionen): från ansiktet eller Klocka visas spelet. Anslutningen fungerar; kvar är bara att matchen också tar över från kopplingsskärmen.
+- Fråga: ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning.
+
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
@@ -464,10 +472,12 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 ## Proposed runs
 
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
-Prioriterat för: det som märks mest i varje samtal först.
+Prioriterat för: synliga fel först.
 
-- **A** – stark modell, medel nivå – Gräns per IP för Bricks-flödet och Bricks-status i menyn
-  - F-014 (rest)
+- **A** – stark modell, medel nivå – Bricks: matchen direkt efter koppling, status i menyn och gräns per IP
+  - B-066 – Matchen tar över även från "Koppla Bricks", och skärmen säger vad som händer
+  - F-014 (rest) – Gräns per IP för Bricks-flödet (INFRA) och en Bricks-rad under Om prylen
+  - Fråga: ska matchen även ta över när menyn är öppen? Rekommendation: nej.
 - **B** – stark modell, medel nivå – Dela upp skärmkoden per skärm
   - D-065 (punkt 14)
 - **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
