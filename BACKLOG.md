@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 klara 2026-12-19, resten förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 klara 2026-12-19; punkt 3 och 9 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; resten förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -22,7 +22,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
 
 - Klart 2026-12-19 (punkt 1, 2, 7): mjuka ljudsignaler (lyssnar, uppfattat, fel, wifi, volym, Orakel, batteri), BOOT avbryter även medan prylen tänker, felet visas direkt om servern inte nås, nivåmätare under ögonen när prylen lyssnar, cirklande blick och tre pulserande prickar när den tänker, strömmande svar (F-052). Återanvänd uppkoppling (snabbare start) gjordes inte. Inte provat på hårdvaran än.
-### F-053 – Påminnelser och timer via rösten (Medel) – förslag, ersätter F-036
+### F-053 – Påminnelser och timer via rösten (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL (ersätter F-036)
 Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
 Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
 
