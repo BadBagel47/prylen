@@ -224,3 +224,11 @@ void audio_robot_process(int16_t *buf, size_t samples)
 {
     if (audio_robot_get()) vocoder_process(buf, samples);
 }
+
+void audio_robot_stats(int *peak_in, uint32_t *knee)
+{
+    vocoder_stats_t v;
+    vocoder_get_stats(&v);
+    *peak_in = v.peak_in;
+    *knee = v.knee;
+}

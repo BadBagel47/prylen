@@ -229,12 +229,29 @@ static void mic_task(void *arg)
     }
 }
 
+// B-069: how the last reply played, for "Om prylen": time spent on the robot voice,
+// gaps where the speaker ran dry (no new sound in time), and the loudest input
+typedef struct { uint32_t audio_ms, robot_us, gaps, gap_ms; int peak_in; uint32_t knee; bool robot; } play_stats_t;
+static play_stats_t s_pstats;
+
+void voice_play_stats_text(char *out, size_t n)
+{
+    play_stats_t p = s_pstats;
+    if (!p.audio_ms) { snprintf(out, n, "Uppspelning: inget svar än"); return; }
+    int len = snprintf(out, n, "Senaste svar: %u luckor (%u ms)", (unsigned)p.gaps, (unsigned)p.gap_ms);
+    if (p.robot && len < (int)n)
+        snprintf(out + len, n - len, ", robotrösten %u %% av processorn, nivå in %d %%%s",
+                 (unsigned)(p.robot_us / 10 / p.audio_ms), p.peak_in * 100 / 32768, p.knee > 100 ? ", toppar dämpade" : "");
+}
+
 // Player: drains the play buffer to the speaker
 static void play_task(void *arg)
 {
     static int16_t buf[512];
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        play_stats_t st = {.robot = audio_robot_get() != 0};
+        int64_t play_end = 0; // when the sound already handed to the speaker runs out
         // Prefill a little to ride out network jitter
         while (xStreamBufferBytesAvailable(s_play_sb) < PLAY_PREFILL && !s_play_done_writing && !s_stop)
             vTaskDelay(pdMS_TO_TICKS(10));
@@ -251,13 +268,21 @@ static void play_task(void *arg)
                 continue;
             }
             size_t even = n & ~1u;
+            int64_t t0 = esp_timer_get_time();
             audio_robot_process(buf, even / 2);
+            int64_t t1 = esp_timer_get_time();
+            st.robot_us += (uint32_t)(t1 - t0);
             face_set_talk_level(audio_level(buf, even / 2));
+            if (play_end && t1 > play_end + 3000) { st.gaps++; st.gap_ms += (uint32_t)((t1 - play_end) / 1000); }
+            play_end = (play_end > t1 ? play_end : t1) + (int64_t)(even / 2) * 1000000 / 16000;
+            st.audio_ms += (uint32_t)(even / 2 / 16);
             audio_write(buf, even);
             s_played += even;
             carry = n - even;
             if (carry) ((uint8_t *)buf)[0] = ((uint8_t *)buf)[even];
         }
+        if (st.robot) audio_robot_stats(&st.peak_in, &st.knee);
+        if (st.audio_ms > 300) s_pstats = st; // keep the last real reply, not a short chime
         memset(buf, 0, sizeof(buf));
         audio_write(buf, sizeof(buf));
         audio_speaker_enable(false);

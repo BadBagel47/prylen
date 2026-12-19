@@ -68,6 +68,7 @@ int audio_robot_get(void);              // F-055: 0 off, 1 on (vocoder)
 void audio_robot_set(int level);
 void audio_robot_reset(void);
 void audio_robot_process(int16_t *buf, size_t samples);
+void audio_robot_stats(int *peak_in, uint32_t *knee); // B-069: since the last reset
 
 // face.c
 typedef enum {
@@ -112,6 +113,7 @@ bool voice_busy(void);
 int voice_history_count(void);       // conversation memory for "Senaste svar" (F-046)
 bool voice_history_item(int i, char *u, size_t un, char *b, size_t bn); // 0 = newest
 float voice_speak_progress(void);
+void voice_play_stats_text(char *out, size_t n); // B-069: gaps and robot-voice load in the last reply
 bool voice_say(const char *text);    // F-057: read a short text aloud via the server
 bool voice_get_compare(void);        // F-054: also send recordings to Whisper for comparison
 void voice_set_compare(bool on);

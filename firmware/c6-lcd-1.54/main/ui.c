@@ -388,15 +388,17 @@ static void refresh_cb(lv_timer_t *t)
         } else {
             snprintf(restart_text, sizeof(restart_text), "%s", restart_reason());
         }
+        char play_text[140]; // B-069: how the last reply played
+        voice_play_stats_text(play_text, sizeof(play_text));
         char bricks_text[90]; // F-014: where the game feed stops, if it does
         bricks_status_text(bricks_text, sizeof(bricks_text));
         char fps_text[80]; // D-065: measured while the face was last shown
         if (s_fps) snprintf(fps_text, sizeof(fps_text), "Ansiktet: %u bilder/s, %u ms per bild", (unsigned)s_fps, (unsigned)s_frame_ms);
         else snprintf(fps_text, sizeof(fps_text), "Ansiktet: bildfrekvensen mäts när ansiktet visas");
-        static char info[1100];
+        static char info[1250];
         snprintf(info, sizeof(info),
                  "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
-                 "Minne: %u kB ledigt, största bit %u kB\n%s\n%s\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
+                 "Minne: %u kB ledigt, största bit %u kB\n%s\n%s\n%s\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
@@ -404,7 +406,7 @@ static void refresh_cb(lv_timer_t *t)
                  batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
-                 fps_text, bricks_text, restart_text, restart_unexpected_count(),
+                 fps_text, play_text, bricks_text, restart_text, restart_unexpected_count(),
                  restart_unexpected_info()[0] ? "\nSenaste oväntade: " : "", restart_unexpected_info());
         lv_label_set_text(lbl_info, info);
     }
