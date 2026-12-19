@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög)
+### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägaren 2026-12-19: "Skärmen slocknar automatiskt när prylen är inkopplad. När denna app visar ett pågående spel så ska prylen inte somna. Den får somna efter normal tid om man pausar spelet."
 Orsak (läst i koden): dämpningen räknar bara tryck på prylen; spellägen från Bricks räknas inte som aktivitet, så skärmen dämpas efter en minut och släcks efter tre.
 Förslag: varje spelläge med status nedräkning eller spelar räknas som aktivitet (väcker också skärmen om den är släckt). Pausat, slut eller lämnat räknas inte, så då dämpas och släcks skärmen efter vanlig tid räknat från senaste spelläget.
@@ -18,7 +18,7 @@ Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-kod
 - Fråga (Q31): ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning. Ägaren valde körningen utan att svara 2026-12-19; rekommendationen gäller tills vidare.
 - Klar 2026-12-19: spelet tar nu över även från kopplingsskärmen (inte från menyn), och texten under QR-koden säger "Skanna med mobilen. Spelet visas här när du spelar." Inte provat på hårdvaran än.
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
