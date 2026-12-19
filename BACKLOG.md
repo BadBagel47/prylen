@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### F-014 – Bricks på prylen (Medel) – förslag, frågan skickad till INFRA 2026-12-19
+### F-014 – Bricks på prylen (Medel) – förslag, INFRA har svarat, väntar på ägarens Kör
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
@@ -13,6 +13,12 @@ Förslag för prylens del:
 - Gratisplanens gränser (Cloudflares prissida 2026-12-19): Durable Objects med SQLite finns på gratisplanen, 100 000 anrop och 13 000 GB-s per dag; sovande objekt kostar ingen tid, inkommande WebSocket-meddelanden räknas 20:1, utgående och ping kostar inget. Varje Bricks-meddelande blir ett Worker-anrop plus ett Durable Object-anrop; en timmes spel med ändringar ungefär varje sekund blir cirka 3 600 + 3 600, väl inom ramen. Worker-anropen delas med kontots andra tjänster.
 - Prylen: ny app "Bricks" med de två layouterna och resultatskärm, menyval "Koppla Bricks" som visar QR-koden och "Bricks: på/av". Anslutningen (krypterad WebSocket) tar arbetsminne; den stängs medan prylen pratar och öppnas igen efteråt. Fungerar bara när Bricks spelas i Sverige (adressen har Sverige-spärren).
 - INFRA: en Durable Object-koppling och en migrering i wrangler.toml (ingen nyckel); fråga INFRA innan bygget, som med AI-kopplingen. Ägaren sätter SCREEN_FEED_URL i Bricks när mottagaren är klar, sedan provas båda sidor tillsammans.
+INFRA svarade 2026-12-19:
+- Bindningen och migreringen läggs i prylens wrangler.toml; den är prylens egen resurs (AR-040). INFRA noterar den i NYCKLAR.md.
+- Byggnyckeln (Workers Scripts Edit med flera) bör räcka men är inte provad; stoppar bygget med behörighetsfel säger ägaren till INFRA. Ingen egen nyckel.
+- Inga kvotlarm på gratisplanen (infra F-022, ägarens Q18). Tar kvoten slut får alla Workers i kontot fel resten av dygnet (UTC). Krav: i /feed högst ett meddelande per sekund och nyckel, och ett hårt tak per dygn och nyckel (t.ex. 20 000) som ger 429. Bricks bör skicka högst 1 per sekund och bara vid förändring.
+- INFRA kan lägga zonens oanvända gratisregel för hastighetsbegränsning på prylen.trythis.one/feed/* (per IP, 10 s) som extra skydd; ägarens beslut (förslag Q27).
+- Ägaren behöver inget göra i Cloudflare; klassen skapas vid publiceringen. Ett GitHub-arbetsflöde som anropar /feed behöver TRYTHIS_COUNTRY_BYPASS (prylen har den inte). Därefter sätter ägaren SCREEN_FEED_URL i Bricks.
 
 ### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
