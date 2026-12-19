@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2 och 7 klara 2026-12-19; punkt 3 och 9 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; resten förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2, 3, 7 och 9 klara 2026-12-19; resten förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -22,10 +22,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 14. Struktur: dela upp skärmkoden per skärm med en gemensam stil innan fler appar läggs till.
 
 - Klart 2026-12-19 (punkt 1, 2, 7): mjuka ljudsignaler (lyssnar, uppfattat, fel, wifi, volym, Orakel, batteri), BOOT avbryter även medan prylen tänker, felet visas direkt om servern inte nås, nivåmätare under ögonen när prylen lyssnar, cirklande blick och tre pulserande prickar när den tänker, strömmande svar (F-052). Återanvänd uppkoppling (snabbare start) gjordes inte. Inte provat på hårdvaran än.
-### F-053 – Påminnelser och timer via rösten (Medel) – Pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL (ersätter F-036)
-Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
-Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
-
+- Klart 2026-12-19 (punkt 3, 9): menyn är ett nav med avsnitten Ljud, Röst och samtal, Ansikte och text, Skärm, Appar, Wifi och Om prylen (felsökningsinfo sist); avsnitten byggs när de öppnas. Svep nedåt öppnar Snabbval med reglage för volym och ljusstyrka och textknapp. "Välj ansikte" visar det riktiga ansiktet med pilar (eller svep) och Klar. Accentfärgen i menyer, klocka och prickar följer valt ansikte, och små prickar överst visar vilken app man bytt till. Inte provat på hårdvaran än.
 ### F-055 – Robotröst med riktiga effekter (Medel) – steg 1 klart, väntar på ägarens val
 Ägaren 2026-12-04: vill ha en röst med mer effekter, som robot eller liknande. Robotfiltret vi byggde (F-030) är inte på den nivån. Tidigare försök att designa en robotröst direkt i ElevenLabs gav mänskliga röster (F-029).
 Förslag: ett "röstlabb" i två steg. (1) Samma mening läses upp med prylens röst och bearbetas på datorn med flera effekter: vocoder (stämman spelas av en syntetisk ton, som klassiska robotar), ringmodulator (metalliskt, burkigt), plattad tonhöjd med metallisk klang (kall dator), bitkross (gammal dator), samt nuvarande filter som jämförelse. Ägaren lyssnar på en sida och väljer. (2) Den valda effekten byggs in i prylen. Effekten körs på prylen, eftersom Cloudflares gratisplan bara ger 10 ms processortid per anrop. Prylens chip saknar flyttalsenhet, så effekten skrivs med heltalsräkning; en vocoder med cirka 16 band bör rymmas.
@@ -83,6 +80,11 @@ Tillägg 2026-12-03: ägaren har beställt batterimodulen. Enligt Espressifs but
 Källor: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html , https://developer.espressif.com/workshops/introduction-to-esp32-s31-security/overview-esp32-s31-features/ , https://www.cnx-software.com/2026/10/21/esp-mosaico-an-esp32-s31-based-modular-development-platform-for-ai-assisted-hardware-creation/ , https://docs.wokwi.com/parts/board-esp-mosaico
 
 ## Klart
+
+### F-053 – Påminnelser och timer via rösten (Medel) (ersätter F-036)
+Ägarens önskemål 2026-12-04. "Påminn mig klockan tre att ringa mamma", "sätt en timer på tio minuter", "vilka påminnelser har jag?", "ta bort påminnelsen".
+Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelsen till prylen, som sparar den och håller tiden själv med sin klocka. Det kräver ingen lagring eller schemaläggning hos Cloudflare och fungerar även om nätet är nere just då. När det är dags piper prylen, ansiktet ändras och påminnelsen visas och läses upp (uppläsningen hämtas från servern i stunden; utan nät visas bara texten). Menyn får "Påminnelser" med en lista där man kan ta bort. Ersätter timer-appen F-036.
+- Klar 2026-12-19: Claude har verktyg för att lägga till och ta bort påminnelser och timrar ("påminn mig klockan tre …", "sätt en timer på tio minuter", "vilka påminnelser har jag?"). Prylen sparar upp till åtta, håller tiden själv och när det är dags spelas ett eget ljud, påminnelsen visas och läses upp (utan wifi bara ljud och text). Listan finns under Meny → Röst och samtal, där man trycker två gånger för att ta bort. Provat med låtsade svar. Inte provad på hårdvaran än.
 
 ### F-052 – Strömmande samtal: prylen börjar prata tidigare (Medel)
 Ägarens önskemål 2026-12-04. Idag väntar servern på hela svaret från Claude innan uppläsningen börjar, så långa svar ger lång tystnad.
@@ -459,11 +461,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: det som märks mest i varje samtal först.
 
-- **A** – stark modell, hög nivå – Ny meny med snabbpanel och ansiktsväljare
-  - D-065 (punkt 3, 9)
-- **B** – standardmodell, medel nivå – Påminnelser och timer via rösten
-  - F-053
+- **A** – stark modell, hög nivå – Svarstext som undertext och förinspelade röstrader
+  - D-065 (punkt 4, 5)
+- **B** – stark modell, medel nivå – Mjukare rörelser, introduktion och prestanda
+  - D-065 (punkt 8, 10, 11)
 - **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: F-053, D-065 (3, 9), F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

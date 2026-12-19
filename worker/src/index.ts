@@ -67,7 +67,96 @@ export function costMicroUsd(model: string, u: Anthropic.Beta.BetaUsage): number
 }
 const MAX_CONTINUATIONS = 3;
 
-function systemPrompt(webSearch: boolean): string {
+// ---- F-053: reminders and timers, kept and fired by the device ----
+type Reminder = [number, string]; // [unix seconds, text]
+export function parseReminders(header: string | null): Reminder[] | null {
+  if (header === null) return null; // an older device: no reminder tools
+  try {
+    const bytes = Uint8Array.from(atob(header), (c) => c.charCodeAt(0));
+    const list = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(list)) return [];
+    return list.filter((r) => Array.isArray(r) && typeof r[0] === "number" && typeof r[1] === "string").slice(0, 8) as Reminder[];
+  } catch {
+    return [];
+  }
+}
+
+const STHLM = "Europe/Stockholm";
+function stockholmOffsetMin(ms: number): number {
+  const part = new Intl.DateTimeFormat("en-US", { timeZone: STHLM, timeZoneName: "shortOffset" })
+    .formatToParts(new Date(ms)).find((x) => x.type === "timeZoneName")?.value ?? "GMT+1";
+  const m = part.match(/GMT([+-]\d+)(?::(\d+))?/);
+  if (!m) return 60;
+  const h = Number(m[1]);
+  return h * 60 + (m[2] ? Math.sign(h) * Number(m[2]) : 0);
+}
+
+// "2026-12-19T15:00" in Swedish local time -> unix seconds
+export function stockholmToEpoch(local: string): number | null {
+  const m = local.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  let t = guess - stockholmOffsetMin(guess) * 60000;
+  t = guess - stockholmOffsetMin(t) * 60000;
+  return Math.floor(t / 1000);
+}
+
+export function stockholmText(sec: number): string {
+  return new Date(sec * 1000).toLocaleString("sv-SE", { timeZone: STHLM, dateStyle: "short", timeStyle: "short" });
+}
+
+const REMINDER_TOOLS = [
+  {
+    name: "set_reminder",
+    description: "Lägg en påminnelse eller timer på prylen. Ange minutes_from_now (timer, 'om tio minuter') eller at_local (svensk tid, formatet YYYY-MM-DDTHH:MM). text är det prylen ska säga när det är dags, kort, till exempel 'Ring mamma' eller 'Timern är klar'.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        text: { type: "string" },
+        minutes_from_now: { type: "number" },
+        at_local: { type: "string" },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "remove_reminder",
+    description: "Ta bort en påminnelse från prylen. number är påminnelsens nummer i listan i systemtexten.",
+    input_schema: { type: "object" as const, properties: { number: { type: "integer" } }, required: ["number"] },
+  },
+];
+
+function remindersPrompt(list: Reminder[]): string {
+  const items = [...list].sort((a, b) => a[0] - b[0]).map((r, i) => `${i + 1}) ${stockholmText(r[0])} ${r[1]}`);
+  return "Du kan sätta påminnelser och timrar på prylen med verktyget set_reminder och ta bort dem med remove_reminder; prylen säger till när det är dags. " +
+    "Bekräfta kort med tiden när du har satt en. Prylens påminnelser just nu: " + (items.length ? items.join("; ") : "inga") + ".";
+}
+
+// Runs a reminder tool; returns the frame for the device (or null) and the result for Claude
+function runReminderTool(name: string, input: Record<string, unknown>, list: Reminder[]): { frame: string | null; result: string } {
+  if (name === "set_reminder") {
+    const text = String(input.text ?? "").trim().slice(0, 60);
+    let at: number | null = null;
+    if (typeof input.minutes_from_now === "number" && input.minutes_from_now > 0) at = Math.floor(Date.now() / 1000 + input.minutes_from_now * 60);
+    else if (typeof input.at_local === "string") at = stockholmToEpoch(input.at_local);
+    if (!text || at === null) return { frame: null, result: "Fel: ange text och en tid (minutes_from_now eller at_local)." };
+    if (at < Date.now() / 1000) return { frame: null, result: "Fel: tiden har redan passerat." };
+    if (list.length >= 8) return { frame: null, result: "Fel: prylen har redan åtta påminnelser; ta bort en först." };
+    list.push([at, text]);
+    return { frame: JSON.stringify({ op: "add", at, text }), result: `Klart: ${stockholmText(at)} – ${text}.` };
+  }
+  if (name === "remove_reminder") {
+    const sorted = [...list].sort((a, b) => a[0] - b[0]);
+    const n = Number(input.number);
+    const r = sorted[n - 1];
+    if (!r) return { frame: null, result: "Fel: det finns ingen påminnelse med det numret." };
+    list.splice(list.indexOf(r), 1);
+    return { frame: JSON.stringify({ op: "remove", at: r[0], text: r[1] }), result: `Borttagen: ${stockholmText(r[0])} – ${r[1]}.` };
+  }
+  return { frame: null, result: "Okänt verktyg." };
+}
+
+function systemPrompt(webSearch: boolean, reminders: Reminder[] | null = null): string {
   const now = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "full", timeStyle: "short" });
   return [
     "Du är Prylen, en liten robot som bor på en pekskärm hemma hos sin ägare. Ditt ansikte är ljus som rör sig på skärmen.",
@@ -82,6 +171,7 @@ function systemPrompt(webSearch: boolean): string {
       ? `Du kan söka på nätet. Gör det när frågan gäller något aktuellt eller något du inte säkert vet, högst ${MAX_SEARCHES} sökningar. Nämn inte källor eller webbadresser i svaret.`
       : "Du kan inte söka på nätet just nu. Säg det kort om frågan kräver aktuell information.",
     `Just nu är det ${now} (svensk tid).`,
+    ...(reminders ? [remindersPrompt(reminders)] : []),
   ].join(" ");
 }
 
@@ -326,7 +416,8 @@ async function handleSay(request: Request, env: Env): Promise<Response> {
 }
 
 // ---- F-052: streamed reply. Frames: 1 byte type, 3 bytes length (big endian), payload.
-// E emotion, R reply text, A audio (16 kHz PCM), C cost, V voice usage, K compare, X error, Z end.
+// E emotion, R reply text, A audio (16 kHz PCM), C cost, V voice usage, K compare, X error, Z end,
+// M reminder change (F-053) as JSON { op: "add" | "remove", at, text }.
 const enc = new TextEncoder();
 function frame(type: string, payload: Uint8Array | string): Uint8Array {
   const body = typeof payload === "string" ? enc.encode(payload) : payload;
@@ -367,18 +458,20 @@ export function takeSentences(buf: string, final: boolean): { sentences: string[
 
 async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Array>, history: Anthropic.Beta.BetaMessageParam[],
                            question: string, webSearch: boolean, voiceId: string,
-                           extras: { usage: Promise<string | null>; whisper: Promise<WhisperResult> | null; sttMs: number }) {
+                           extras: { usage: Promise<string | null>; whisper: Promise<WhisperResult> | null; sttMs: number; reminders: Reminder[] | null }) {
   const write = (type: string, payload: Uint8Array | string) => writer.write(frame(type, payload));
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: "user", content: question }];
-  const tools = webSearch
-    ? [{
-        type: "web_search_20260209" as const,
-        name: "web_search" as const,
-        max_uses: MAX_SEARCHES,
-        user_location: { type: "approximate" as const, country: "SE", timezone: "Europe/Stockholm" },
-      }]
-    : undefined;
+  const reminders = extras.reminders;
+  const tools = [
+    ...(webSearch ? [{
+      type: "web_search_20260209" as const,
+      name: "web_search" as const,
+      max_uses: MAX_SEARCHES,
+      user_location: { type: "approximate" as const, country: "SE", timezone: "Europe/Stockholm" },
+    }] : []),
+    ...(reminders ? REMINDER_TOOLS : []),
+  ];
 
   // Audio: sentences are spoken in order; the next one is fetched while the current one plays
   const sentences: string[] = [];
@@ -424,8 +517,8 @@ async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Ar
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         output_config: { effort: env.CLAUDE_EFFORT as "low" | "medium" | "high" },
-        system: systemPrompt(webSearch),
-        ...(tools ? { tools } : {}),
+        system: systemPrompt(webSearch, reminders),
+        ...(tools.length ? { tools } : {}),
         messages,
       });
       for await (const ev of stream) {
@@ -457,6 +550,19 @@ async function streamReply(env: Env, writer: WritableStreamDefaultWriter<Uint8Ar
         break;
       }
       if (msg.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: msg.content }); continue; }
+      if (msg.stop_reason === "tool_use" && reminders) {
+        // F-053: the device keeps the reminders; tell it, then let Claude finish the reply
+        const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+        for (const b of msg.content) {
+          if (b.type !== "tool_use") continue;
+          const { frame: fr, result } = runReminderTool(b.name, (b.input ?? {}) as Record<string, unknown>, reminders);
+          if (fr) await write("M", fr);
+          results.push({ type: "tool_result", tool_use_id: b.id, content: result });
+        }
+        messages.push({ role: "assistant", content: msg.content });
+        messages.push({ role: "user", content: results });
+        continue;
+      }
       break;
     }
     if (!emotionSent) await write("E", "neutral");
@@ -510,7 +616,8 @@ async function handleTalk(request: Request, env: Env, ctx?: ExecutionContext): P
       // F-052: answer at once and stream the reply sentence by sentence
       const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
       const work = streamReply(env, writable.getWriter(), history, transcript, webSearch,
-        pickVoice(env, request.headers.get("X-Voice")), { usage: voiceUsage(env), whisper: whisperRun, sttMs });
+        pickVoice(env, request.headers.get("X-Voice")),
+        { usage: voiceUsage(env), whisper: whisperRun, sttMs, reminders: parseReminders(request.headers.get("X-Reminders")) });
       ctx?.waitUntil(work);
       return new Response(readable, {
         headers: {

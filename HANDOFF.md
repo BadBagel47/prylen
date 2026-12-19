@@ -16,7 +16,7 @@ Technical notes:
 - Wi-Fi setup without a cable (F-048): device AP + page at http://192.168.4.1 (main/setup.c).
 - Worker endpoints: POST /talk (voice turn; streamed frames with X-Stream: 1, F-052), POST /say (F-057), POST /feed/:token, POST /screen/register and GET /screen WebSocket (F-014, Durable Object SCREENS), GET / (status).
 - USB protocol: Improv serial (ESP Web Tools) plus text lines `prylen info|wifi|server|key|reboot` (see `main/serial.c`).
-- Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens. Swipe left/right switches apps (Assistent, Klocka, Orakel), swipe up on the face opens "Senaste svar".
+- Talk button: BOOT (GPIO9), or long-press on the face. PLUS (GPIO18) switches screens. Swipe left/right switches apps (Assistent, Klocka, Orakel), swipe up on the face opens "Senaste svar", swipe down opens Snabbval (volume, brightness, text).
 
 ## Goals (user's order)
 1. Build in GitHub Actions and an install page (GitHub Pages) where the user flashes the device from Chrome on a Mac over USB, with no local installs. Then over-the-air updates if possible.
@@ -83,6 +83,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen
 - 1.1 Web basics (WEB.md points 3–9 added in rules 1.15–1.17) for the install page and the phone Wi-Fi page: shared look/theme choice (base design or own, point 9), symbols at the right height, numbers and words, mobile basics, tap targets and reduced motion, and the professional UI/UX bar. Changes the product, so it waits for the owner's approval (shown 2026-12-19).
 
 ## Latest entries
+- 2026-12-19: Run A+B: D-065 points 3 and 9 (menu hub with sections built on demand, quick panel on swipe down, face picker, accent from the face, app dots) and F-053 (reminder tools on the Worker when the device sends X-Reminders; 'M' frames; reminders.c keeps up to eight in NVS and fires them). Not yet tried on the hardware.
 - 2026-12-19: Run A+B: D-065 points 1, 2, 7 and F-052 (streamed replies: frames E/R/A/C/V/K/X/Z when the device sends X-Stream: 1), F-014 Prylen side (Durable Object ScreenFeed, /feed/:token, /screen/register, /screen WebSocket; device bricks.c and bricks_ui.c). Owner still has to set SCREEN_FEED_URL in BadBagel47/bricks. Not yet tried on the hardware.
 - 2026-12-19: Regelkoll: adapted to agent rules 1.18 (from 1.14): CLAUDE.md pointer added, security settings checked, web basics put under Pending adaptation. The session's designated work branch ccr-bf9e0a06-m6wj7x has no claude/ prefix (set by the environment).
 - 2026-12-19: Run A: B-060..B-064 fixed (0.1.28). Built by CI only: Docker Hub returned 429 for espressif/idf:v5.5.1 after the container restart, so no local build. After a worker restart, start containerd first, then dockerd --containerd=/run/containerd/containerd.sock.

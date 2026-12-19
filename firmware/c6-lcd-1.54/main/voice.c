@@ -339,6 +339,7 @@ static void stream_frame(int type, char *p, int n)
         break;
     }
     case 'C': usage_add_claude(atoi(p)); break;
+    case 'M': reminders_apply(p); break; // F-053
     case 'V': usage_set_voice(p); break;
     case 'K': {
         cJSON *j = cJSON_Parse(p);
@@ -475,9 +476,12 @@ static void run_once(void)
     esp_http_client_set_header(c, "X-Web-Search", voice_get_web_search() ? "1" : "0");
     if (voice_get_compare()) esp_http_client_set_header(c, "X-Compare-Stt", "1");
     if (hist) esp_http_client_set_header(c, "X-History", hist);
+    char *rem = reminders_header(); // F-053: lets Claude see and change the reminders
+    if (rem) esp_http_client_set_header(c, "X-Reminders", rem);
     memset(auth, 0, sizeof(auth));
     esp_err_t err = esp_http_client_open(c, -1);
     free(hist);
+    free(rem);
     bool ok = err == ESP_OK;
     static uint8_t chunk[1280];
     if (!ok) {

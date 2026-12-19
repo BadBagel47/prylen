@@ -153,6 +153,7 @@ void audio_earcon(earcon_t e)
         [EARCON_TICK] = {{1319}, {25}, 1, 1},                 // volume and small confirmations
         [EARCON_SHAKE] = {{392, 523, 659}, {40, 40, 70}, 3, 1}, // the oracle stirs
         [EARCON_WARN] = {{523, 523}, {110, 160}, 2, 1},       // low battery
+        [EARCON_REMIND] = {{784, 988, 1175}, {90, 90, 180}, 3, 1}, // a reminder is due (F-053)
     };
     if (e < 0 || e >= EARCON_COUNT || !s_tone_q) return;
     xQueueSend(s_tone_q, &E[e], 0);

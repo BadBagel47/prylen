@@ -33,6 +33,11 @@ static uint32_t s_oracle_t0;
 
 static lv_obj_t *scr_face, *scr_menu, *scr_test;
 static lv_obj_t *status_box, *scr_hist;
+// D-065: menu sections, quick panel, face picker and app dots
+static lv_obj_t *scr_sec, *scr_quick, *s_picker, *s_picker_name, *s_dots, *s_hub_title, *q_vol_lbl, *q_bri_lbl, *q_text_lbl;
+static int s_sec, s_rem_armed = -1;
+static void dots_show(void);
+static uint32_t s_dots_until, s_rem_armed_at;
 // F-014: Bricks screen and the pairing screen
 static lv_obj_t *scr_bricks, *scr_bpair, *bpair_qr, *bpair_lbl, *lbl_bricks_btn;
 static uint32_t s_bricks_seen, s_bricks_end_at;
@@ -62,7 +67,7 @@ static const int BRI_DIM_STEPS[] = {5, 10, 15, 25}; // never 0: dimming must not
 #define COL_TEXT lv_color_hex(0xD8E2E8)
 #define COL_DIM lv_color_hex(0x7A8A94)
 #define COL_BTN lv_color_hex(0x1E2A32)
-#define COL_ACCENT lv_color_hex(0x35E0FF)
+#define COL_ACCENT lv_color_hex(face_style_color(face_get_style())) // D-065: accent follows the face
 
 static void set_brightness(int b)
 {
@@ -278,7 +283,7 @@ static void clock_build(void)
     lv_obj_add_event_cb(scr_clock, gesture_cb, LV_EVENT_GESTURE, NULL);
     lbl_time = lv_label_create(scr_clock);
     lv_obj_set_style_text_font(lbl_time, &font_clock_72, 0);
-    lv_obj_set_style_text_color(lbl_time, lv_color_hex(0x35E0FF), 0);
+    lv_obj_set_style_text_color(lbl_time, COL_ACCENT, 0);
     lv_obj_align(lbl_time, LV_ALIGN_CENTER, 0, -34);
     lbl_day = lv_label_create(scr_clock);
     lv_obj_set_style_text_font(lbl_day, &font_sv_22, 0);
@@ -305,6 +310,14 @@ static bool forget_temp_screen(lv_obj_t *cur)
     if (scr_hist && cur == scr_hist) { scr_hist = NULL; return true; }
     if (scr_oracle && cur == scr_oracle) { scr_oracle = oracle_orb = oracle_inner = oracle_lbl = oracle_hint = NULL; orient_set_shake(false); return true; }
     if (scr_bricks && cur == scr_bricks) { scr_bricks = NULL; bricks_view_forget(); return true; }
+    if (scr_sec && cur == scr_sec) {
+        scr_sec = NULL;
+        lbl_info = lbl_style = lbl_vol = lbl_text_btn = lbl_rot_btn = lbl_voice_btn = lbl_robot_btn = NULL;
+        lbl_web_btn = lbl_cmp_btn = lbl_bri_btn = lbl_dim_btn = lbl_clock_btn = lbl_oracle_btn = NULL;
+        lbl_start_btn = lbl_bricks_btn = NULL;
+        return true;
+    }
+    if (scr_quick && cur == scr_quick) { scr_quick = q_vol_lbl = q_bri_lbl = q_text_lbl = NULL; return true; }
     if (scr_bpair && cur == scr_bpair) { scr_bpair = bpair_qr = bpair_lbl = NULL; return true; }
     if (scr_setup && cur == scr_setup) { scr_setup = NULL; setup_qr = lbl_setup_text = NULL; setup_stop(); return true; }
     if (scr_nets && cur == scr_nets) { scr_nets = NULL; nets_col = NULL; return true; }
@@ -332,6 +345,7 @@ static void switch_app(int dir)
         if (app_visible(c)) {
             s_temp_face = false;
             load_app(c, dir > 0 ? LV_SCREEN_LOAD_ANIM_MOVE_LEFT : LV_SCREEN_LOAD_ANIM_MOVE_RIGHT);
+            dots_show();
             return;
         }
     }
@@ -553,6 +567,25 @@ static void nets_open(void)
 
 static void on_nets_open(lv_event_t *e) { nets_open(); }
 
+// ---- F-053: a reminder that is due: chime, show it and read it aloud ----
+static void reminder_tick(uint32_t now)
+{
+    static uint32_t last;
+    if (now - last < 1000 || voice_busy()) return;
+    last = now;
+    reminder_t r;
+    if (!reminders_due(&r)) return;
+    lv_display_trigger_activity(NULL);
+    set_brightness(s_bri_max);
+    audio_earcon(EARCON_REMIND);
+    face_set_emotion(EMO_SURPRISED);
+    char msg[96];
+    snprintf(msg, sizeof(msg), "Påminnelse: %s", r.text);
+    ui_set_alert(msg);
+    snprintf(msg, sizeof(msg), "Påminnelse. %s", r.text);
+    voice_say(msg); // without Wi-Fi only the chime and the text
+}
+
 // ---- F-014: Bricks on Prylen ----
 // Pairing: a QR code with the Bricks link; the token is made and registered first.
 static void bpair_update(void)
@@ -652,17 +685,335 @@ static void bricks_ui_tick(uint32_t now)
     }
 }
 
+// ---- D-065: menu sections, quick panel, face picker and app dots ----
+enum { SEC_SOUND, SEC_VOICE, SEC_FACE, SEC_SCREEN, SEC_APPS, SEC_WIFI, SEC_ABOUT, SEC_COUNT };
+static const char *const SEC_NAMES[SEC_COUNT] = {"Ljud", "Röst och samtal", "Ansikte och text", "Skärm", "Appar", "Wifi", "Om prylen"};
+static void on_vol(lv_event_t *e);
+static void on_audiotest(lv_event_t *e);
+static void on_text(lv_event_t *e);
+static void on_voice(lv_event_t *e);
+static void on_robot(lv_event_t *e);
+static void on_web(lv_event_t *e);
+static void on_cmp(lv_event_t *e);
+static void on_bri(lv_event_t *e);
+static void on_dim(lv_event_t *e);
+static void on_rot(lv_event_t *e);
+static void on_calibrate(lv_event_t *e);
+static void on_clock_toggle(lv_event_t *e);
+static void on_oracle_toggle(lv_event_t *e);
+static void on_start_app(lv_event_t *e);
+static void on_update(lv_event_t *e);
+static void on_reset_restarts(lv_event_t *e);
+static void on_setup_open(lv_event_t *e);
+static void on_nets_open(lv_event_t *e);
+static void on_bpair_open(lv_event_t *e);
+static void on_bricks_toggle(lv_event_t *e);
+static void update_vol_style_labels(void);
+static void update_toggle_labels(void);
+static void set_text_on(bool on);
+static void sec_open_async(void *arg);
+static void picker_open_async(void *arg);
+
+static void dots_show(void)
+{
+    if (!s_dots) {
+        s_dots = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(s_dots);
+        lv_obj_set_size(s_dots, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+        lv_obj_set_flex_flow(s_dots, LV_FLEX_FLOW_ROW);
+        lv_obj_set_style_pad_column(s_dots, 8, 0);
+        lv_obj_remove_flag(s_dots, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_align(s_dots, LV_ALIGN_TOP_MID, 0, 6);
+    }
+    lv_obj_clean(s_dots);
+    for (int a = 0; a < APP_COUNT; a++) {
+        if (!app_visible(a)) continue;
+        lv_obj_t *d = lv_obj_create(s_dots);
+        lv_obj_remove_style_all(d);
+        lv_obj_set_size(d, a == s_app ? 18 : 7, 7);
+        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(d, a == s_app ? COL_ACCENT : COL_DIM, 0);
+    }
+    lv_obj_align(s_dots, LV_ALIGN_TOP_MID, 0, 6);
+    lv_obj_remove_flag(s_dots, LV_OBJ_FLAG_HIDDEN);
+    s_dots_until = lv_tick_get() + 1500;
+}
+
+static lv_obj_t *sec_column(lv_obj_t *scr, const char *title)
+{
+    lv_obj_t *col = lv_obj_create(scr);
+    lv_obj_remove_style_all(col);
+    lv_obj_set_size(col, 240, 240);
+    lv_obj_set_style_pad_all(col, 12, 0);
+    lv_obj_set_style_pad_row(col, 8, 0);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_add_flag(col, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *t = lv_label_create(col);
+    lv_obj_set_style_text_font(t, &font_sv_22, 0);
+    lv_obj_set_style_text_color(t, COL_ACCENT, 0);
+    lv_label_set_text(t, title);
+    return col;
+}
+
+static lv_obj_t *sec_label(lv_obj_t *col, const char *text, lv_color_t c)
+{
+    lv_obj_t *l = lv_label_create(col);
+    lv_obj_set_width(l, lv_pct(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_color(l, c, 0);
+    lv_label_set_text(l, text);
+    return l;
+}
+
+static void hub_async(void *arg)
+{
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    if (s_hub_title) lv_obj_set_style_text_color(s_hub_title, COL_ACCENT, 0);
+    lv_screen_load_anim(scr_menu, LV_SCREEN_LOAD_ANIM_FADE_IN, 150, 0, del);
+}
+static void on_hub(lv_event_t *e) { lv_async_call(hub_async, NULL); }
+static void on_sec(lv_event_t *e) { lv_async_call(sec_open_async, lv_event_get_user_data(e)); }
+
+// F-053: reminders in "Röst och samtal"; tap twice to remove one
+static void on_rem(lv_event_t *e)
+{
+    int i = (int)(intptr_t)lv_event_get_user_data(e);
+    if (s_rem_armed == i && lv_tick_elaps(s_rem_armed_at) < 4000) { reminders_remove_index(i); s_rem_armed = -1; }
+    else { s_rem_armed = i; s_rem_armed_at = lv_tick_get(); }
+    lv_async_call(sec_open_async, (void *)(intptr_t)SEC_VOICE);
+}
+
+static void on_pick(lv_event_t *e) { lv_async_call(picker_open_async, NULL); }
+
+static void sec_open_async(void *arg)
+{
+    int id = (int)(intptr_t)arg;
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    if (scr_sec) { lv_obj_delete(scr_sec); scr_sec = NULL; } // left behind by a screen opened from it
+    if (id != SEC_VOICE) s_rem_armed = -1;
+    s_sec = id;
+    scr_sec = make_screen();
+    lv_obj_t *col = sec_column(scr_sec, SEC_NAMES[id]);
+    switch (id) {
+    case SEC_SOUND:
+        lbl_vol = sec_label(col, "", COL_TEXT);
+        make_button(col, "Volym +", on_vol, (void *)(intptr_t)10);
+        make_button(col, "Volym −", on_vol, (void *)(intptr_t)-10);
+        make_button(col, "Ljudtest", on_audiotest, NULL);
+        break;
+    case SEC_VOICE: {
+        lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
+        lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
+        lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
+        lbl_cmp_btn = lv_obj_get_child(make_button(col, "", on_cmp, NULL), 0);
+        lv_obj_t *h = sec_label(col, "Påminnelser", COL_ACCENT);
+        lv_obj_set_style_text_font(h, &font_sv_22, 0);
+        reminder_t rs[REMINDERS_MAX];
+        int n = reminders_get(rs, REMINDERS_MAX);
+        if (!n) sec_label(col, "Inga påminnelser. Säg till exempel \"påminn mig klockan tre att ringa mamma\".", COL_DIM);
+        for (int i = 0; i < n; i++) {
+            char txt[120];
+            time_t t = (time_t)rs[i].at;
+            struct tm tm;
+            localtime_r(&t, &tm);
+            if (s_rem_armed == i) snprintf(txt, sizeof(txt), "Tryck igen för att ta bort");
+            else snprintf(txt, sizeof(txt), "%04d-%02d-%02d %02d:%02d %s", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+                          tm.tm_hour, tm.tm_min, rs[i].text);
+            lv_obj_t *b = make_button(col, txt, on_rem, (void *)(intptr_t)i);
+            lv_obj_t *bl = lv_obj_get_child(b, 0);
+            lv_label_set_long_mode(bl, LV_LABEL_LONG_WRAP);
+            lv_obj_set_width(bl, lv_pct(100));
+            lv_obj_set_style_text_align(bl, LV_TEXT_ALIGN_CENTER, 0);
+            lv_obj_set_height(b, LV_SIZE_CONTENT);
+            lv_obj_set_style_pad_ver(b, 10, 0);
+            if (s_rem_armed == i) lv_obj_set_style_bg_color(b, lv_color_hex(0x5A2A2A), 0);
+        }
+        break;
+    }
+    case SEC_FACE:
+        lbl_style = sec_label(col, "", COL_TEXT);
+        make_button(col, "Välj ansikte", on_pick, NULL);
+        lbl_text_btn = lv_obj_get_child(make_button(col, "", on_text, NULL), 0);
+        break;
+    case SEC_SCREEN:
+        lbl_bri_btn = lv_obj_get_child(make_button(col, "", on_bri, NULL), 0);
+        lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
+        lbl_rot_btn = lv_obj_get_child(make_button(col, "", on_rot, NULL), 0);
+        make_button(col, "Kalibrera vridning", on_calibrate, NULL);
+        break;
+    case SEC_APPS:
+        lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
+        lbl_oracle_btn = lv_obj_get_child(make_button(col, "", on_oracle_toggle, NULL), 0);
+        lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
+        make_button(col, "Koppla Bricks", on_bpair_open, NULL);
+        lbl_bricks_btn = lv_obj_get_child(make_button(col, "", on_bricks_toggle, NULL), 0);
+        break;
+    case SEC_WIFI:
+        make_button(col, "Lägg till wifi", on_setup_open, NULL);
+        make_button(col, "Sparade wifi", on_nets_open, NULL);
+        break;
+    case SEC_ABOUT:
+        lbl_info = sec_label(col, "", COL_TEXT);
+        make_button(col, "Sök uppdatering", on_update, NULL);
+        make_button(col, "Nollställ omstarter", on_reset_restarts, NULL);
+        break;
+    }
+    make_button(col, "Tillbaka", on_hub, NULL);
+    update_vol_style_labels();
+    update_toggle_labels();
+    lv_screen_load_anim(scr_sec, LV_SCREEN_LOAD_ANIM_FADE_IN, 150, 0, del);
+}
+
+// Face picker: the real face with arrows; swipe or tap the arrows, "Klar" goes back
+static void picker_close(void)
+{
+    if (s_picker) { lv_obj_delete(s_picker); s_picker = s_picker_name = NULL; }
+}
+
+static void picker_step(int d)
+{
+    face_set_style(face_get_style() + d);
+    if (s_picker_name) lv_label_set_text(s_picker_name, face_style_name(face_get_style()));
+}
+
+static void on_pick_prev(lv_event_t *e) { picker_step(-1); }
+static void on_pick_next(lv_event_t *e) { picker_step(1); }
+static void picker_done_async(void *arg)
+{
+    picker_close();
+    if (s_hub_title) lv_obj_set_style_text_color(s_hub_title, COL_ACCENT, 0);
+    lv_async_call(sec_open_async, (void *)(intptr_t)SEC_FACE);
+}
+static void on_pick_done(lv_event_t *e) { lv_async_call(picker_done_async, NULL); }
+
+static void picker_open_async(void *arg)
+{
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    picker_close();
+    s_temp_face = false;
+    s_picker = lv_obj_create(scr_face);
+    lv_obj_remove_style_all(s_picker);
+    lv_obj_set_size(s_picker, 240, 84);
+    lv_obj_align(s_picker, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_color(s_picker, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(s_picker, LV_OPA_80, 0);
+    lv_obj_remove_flag(s_picker, LV_OBJ_FLAG_SCROLLABLE);
+    s_picker_name = lv_label_create(s_picker);
+    lv_obj_set_style_text_font(s_picker_name, &font_sv_22, 0);
+    lv_label_set_text(s_picker_name, face_style_name(face_get_style()));
+    lv_obj_align(s_picker_name, LV_ALIGN_TOP_MID, 0, 4);
+    lv_obj_t *b = make_button(s_picker, LV_SYMBOL_LEFT, on_pick_prev, NULL);
+    lv_obj_set_style_text_font(lv_obj_get_child(b, 0), &lv_font_montserrat_14, 0);
+    lv_obj_set_size(b, 64, 40);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_LEFT, 8, -6);
+    b = make_button(s_picker, "Klar", on_pick_done, NULL);
+    lv_obj_set_size(b, 84, 40);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -6);
+    b = make_button(s_picker, LV_SYMBOL_RIGHT, on_pick_next, NULL);
+    lv_obj_set_style_text_font(lv_obj_get_child(b, 0), &lv_font_montserrat_14, 0);
+    lv_obj_set_size(b, 64, 40);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_RIGHT, -8, -6);
+    lv_screen_load_anim(scr_face, LV_SCREEN_LOAD_ANIM_FADE_IN, 150, 0, del);
+}
+
+// Quick panel: swipe down for volume, brightness and text
+static void quick_labels(void)
+{
+    char t[40];
+    if (q_vol_lbl) { snprintf(t, sizeof(t), "Volym %d", audio_get_volume()); lv_label_set_text(q_vol_lbl, t); }
+    if (q_bri_lbl) { snprintf(t, sizeof(t), "Ljusstyrka %d %%", s_bri_max); lv_label_set_text(q_bri_lbl, t); }
+    if (q_text_lbl) lv_label_set_text(q_text_lbl, s_text_on ? "Text: visas" : "Text: dold");
+}
+
+static void on_q_vol(lv_event_t *e)
+{
+    lv_obj_t *sl = lv_event_get_target(e);
+    int v = lv_slider_get_value(sl) / 10 * 10;
+    audio_set_volume(v);
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED) audio_earcon(EARCON_TICK);
+    quick_labels();
+}
+
+static void on_q_bri(lv_event_t *e)
+{
+    lv_obj_t *sl = lv_event_get_target(e);
+    s_bri_max = lv_slider_get_value(sl) / 10 * 10;
+    if (s_bri_dim >= s_bri_max) s_bri_dim = 15;
+    settings_set_int("bri_max", s_bri_max);
+    set_brightness(s_bri_max);
+    quick_labels();
+}
+
+static void on_q_text(lv_event_t *e) { set_text_on(!s_text_on); quick_labels(); }
+static void quick_close_async(void *arg) { load_app(s_app, LV_SCREEN_LOAD_ANIM_FADE_IN); }
+static void on_q_done(lv_event_t *e) { lv_async_call(quick_close_async, NULL); }
+static void quick_gesture_cb(lv_event_t *e)
+{
+    if (lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_TOP) lv_async_call(quick_close_async, NULL);
+}
+
+static lv_obj_t *quick_slider(lv_obj_t *col, int min, int max, int val, lv_event_cb_t cb)
+{
+    lv_obj_t *sl = lv_slider_create(col);
+    lv_obj_set_width(sl, lv_pct(92));
+    lv_obj_set_height(sl, 12);
+    lv_obj_set_style_margin_left(sl, 8, 0);
+    lv_slider_set_range(sl, min, max);
+    lv_slider_set_value(sl, val, LV_ANIM_OFF);
+    lv_obj_set_style_bg_color(sl, COL_BTN, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(sl, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(sl, COL_ACCENT, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(sl, COL_ACCENT, LV_PART_KNOB);
+    lv_obj_set_style_pad_all(sl, 6, LV_PART_KNOB);
+    lv_obj_add_event_cb(sl, cb, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(sl, cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_flag(sl, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    return sl;
+}
+
+static void quick_open_async(void *arg)
+{
+    if (scr_quick) return;
+    lv_obj_t *old = lv_screen_active();
+    bool del = forget_temp_screen(old);
+    scr_quick = make_screen();
+    lv_obj_add_event_cb(scr_quick, quick_gesture_cb, LV_EVENT_GESTURE, NULL);
+    lv_obj_t *col = sec_column(scr_quick, "Snabbval");
+    lv_obj_set_style_pad_row(col, 10, 0);
+    q_vol_lbl = sec_label(col, "", COL_TEXT);
+    quick_slider(col, 0, 100, audio_get_volume(), on_q_vol);
+    q_bri_lbl = sec_label(col, "", COL_TEXT);
+    quick_slider(col, 40, 100, s_bri_max, on_q_bri);
+    q_text_lbl = lv_obj_get_child(make_button(col, "", on_q_text, NULL), 0);
+    make_button(col, "Fler inställningar", on_hub, NULL);
+    make_button(col, "Klar", on_q_done, NULL);
+    quick_labels();
+    lv_screen_load_anim(scr_quick, LV_SCREEN_LOAD_ANIM_OVER_BOTTOM, 200, 0, del);
+}
+
 static void gesture_cb(lv_event_t *e)
 {
     lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
     s_gestured = true;
     if (voice_busy()) return;
+    if (s_picker) { // D-065: in the face picker a swipe changes the face
+        if (d == LV_DIR_LEFT || d == LV_DIR_RIGHT) picker_step(d == LV_DIR_LEFT ? 1 : -1);
+        return;
+    }
+    lv_obj_t *cur = lv_screen_active();
     if (d == LV_DIR_LEFT) switch_app(1);
     else if (d == LV_DIR_RIGHT) switch_app(-1);
-    else if (d == LV_DIR_TOP && lv_screen_active() == scr_face) hist_open();
+    else if (d == LV_DIR_TOP && cur == scr_face) hist_open();
+    else if (d == LV_DIR_BOTTOM && (cur == scr_face || (scr_clock && cur == scr_clock) || (scr_oracle && cur == scr_oracle)))
+        lv_async_call(quick_open_async, NULL); // D-065: quick panel
 }
 
 // ---- Wi-Fi feedback (F-033): search gaze, happy chime, sad tone ----
+// (D-065 menu code follows the Wi-Fi feedback section)
 static void wifi_feedback(uint32_t now)
 {
     static int prev = -1;
@@ -721,6 +1072,9 @@ static void refresh_cb(lv_timer_t *t)
         if (scr_clock) lv_label_set_text(lbl_cstatus, status_active && s_status_alert ? s_status : "");
     }
     oracle_update(now); // F-057
+    if (s_dots && !lv_obj_has_flag(s_dots, LV_OBJ_FLAG_HIDDEN) && (int32_t)(now - s_dots_until) > 0)
+        lv_obj_add_flag(s_dots, LV_OBJ_FLAG_HIDDEN);
+    reminder_tick(now);  // F-053
     bricks_ui_tick(now); // F-014
     bpair_update();
     // F-046: a long reply scrolls up while it is spoken, keeping the spoken part mid-box
@@ -773,7 +1127,7 @@ static void refresh_cb(lv_timer_t *t)
              !power_on_battery() ? LV_SYMBOL_USB : bat >= 0 ? bat_sym : "");
     lv_label_set_text(lbl_icons, s_text_on ? icons : ""); // F-024: icons follow the text setting
 
-    if (lv_screen_active() == scr_menu) {
+    if (lbl_info && scr_sec && lv_screen_active() == scr_sec) { // D-065: "Om prylen"
         char ssid[33], ip[16], server[128];
         wifi_get_ssid(ssid, sizeof(ssid));
         wifi_get_ip(ip, sizeof(ip));
@@ -909,9 +1263,9 @@ static void face_touch_cb(lv_event_t *e)
             if (!voice_busy()) face_set_emotion(EMO_NEUTRAL);
         }
     } else if (c == LV_EVENT_LONG_PRESSED) {
-        if (!s_gestured) voice_button(true);
+        if (!s_gestured && !s_picker) voice_button(true);
     } else if (c == LV_EVENT_RELEASED) voice_button(false);
-    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy() && !s_wake_press && !s_gestured) set_text_on(!s_text_on);
+    else if (c == LV_EVENT_SHORT_CLICKED && !voice_busy() && !s_wake_press && !s_gestured && !s_picker) set_text_on(!s_text_on);
 }
 
 static void on_audiotest(lv_event_t *e)
@@ -930,16 +1284,11 @@ static void update_vol_style_labels(void)
 {
     char t[48];
     snprintf(t, sizeof(t), "Volym: %d", audio_get_volume());
-    lv_label_set_text(lbl_vol, t);
+    if (lbl_vol) lv_label_set_text(lbl_vol, t);
     snprintf(t, sizeof(t), "Ansikte: %s", face_style_name(face_get_style()));
-    lv_label_set_text(lbl_style, t);
+    if (lbl_style) lv_label_set_text(lbl_style, t);
 }
 
-static void on_style(lv_event_t *e)
-{
-    face_set_style(face_get_style() + 1);
-    update_vol_style_labels();
-}
 
 static void on_vol(lv_event_t *e)
 {
@@ -1116,7 +1465,7 @@ void ui_init(void)
     lv_obj_align(lbl_icons, LV_ALIGN_TOP_RIGHT, -10, 8);
     lv_label_set_text(lbl_icons, "");
 
-    // Menu screen
+    // Menu (D-065): a short hub with sections; each section is built when opened
     scr_menu = make_screen();
     lv_obj_t *col = lv_obj_create(scr_menu);
     lv_obj_remove_style_all(col);
@@ -1125,41 +1474,11 @@ void ui_init(void)
     lv_obj_set_style_pad_row(col, 8, 0);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_flag(col, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *title = lv_label_create(col);
-    lv_obj_set_style_text_font(title, &font_sv_22, 0);
-    lv_obj_set_style_text_color(title, COL_ACCENT, 0);
-    lv_label_set_text(title, "Meny");
-    lbl_info = lv_label_create(col);
-    lv_obj_set_width(lbl_info, lv_pct(100));
-    lv_label_set_long_mode(lbl_info, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(lbl_info, "");
-    make_button(col, "Ljudtest", on_audiotest, NULL);
-    lv_obj_t *b = make_button(col, "", on_style, NULL);
-    lbl_style = lv_obj_get_child(b, 0);
-    lbl_vol = lv_label_create(col);
-    make_button(col, "Volym +", on_vol, (void *)(intptr_t)10);
-    make_button(col, "Volym −", on_vol, (void *)(intptr_t)-10);
-    lbl_text_btn = lv_obj_get_child(make_button(col, "", on_text, NULL), 0);
-    lbl_rot_btn = lv_obj_get_child(make_button(col, "", on_rot, NULL), 0);
-    lbl_voice_btn = lv_obj_get_child(make_button(col, "", on_voice, NULL), 0);
-    lbl_robot_btn = lv_obj_get_child(make_button(col, "", on_robot, NULL), 0);
-    lbl_web_btn = lv_obj_get_child(make_button(col, "", on_web, NULL), 0);
-    lbl_cmp_btn = lv_obj_get_child(make_button(col, "", on_cmp, NULL), 0);
-    lbl_bri_btn = lv_obj_get_child(make_button(col, "", on_bri, NULL), 0);
-    lbl_dim_btn = lv_obj_get_child(make_button(col, "", on_dim, NULL), 0);
-    lbl_clock_btn = lv_obj_get_child(make_button(col, "", on_clock_toggle, NULL), 0);
-    lbl_oracle_btn = lv_obj_get_child(make_button(col, "", on_oracle_toggle, NULL), 0);
-    lbl_start_btn = lv_obj_get_child(make_button(col, "", on_start_app, NULL), 0);
-    make_button(col, "Lägg till wifi", on_setup_open, NULL);
-    make_button(col, "Sparade wifi", on_nets_open, NULL);
-    make_button(col, "Koppla Bricks", on_bpair_open, NULL);
-    lbl_bricks_btn = lv_obj_get_child(make_button(col, "", on_bricks_toggle, NULL), 0);
-    make_button(col, "Kalibrera vridning", on_calibrate, NULL);
-    make_button(col, "Nollställ omstarter", on_reset_restarts, NULL);
-    make_button(col, "Sök uppdatering", on_update, NULL);
+    s_hub_title = lv_label_create(col);
+    lv_obj_set_style_text_font(s_hub_title, &font_sv_22, 0);
+    lv_label_set_text(s_hub_title, "Meny");
+    for (int k = 0; k < SEC_COUNT; k++) make_button(col, SEC_NAMES[k], on_sec, (void *)(intptr_t)k);
     make_button(col, "Tillbaka", on_back, NULL);
-    update_vol_style_labels();
-    update_toggle_labels();
 
     // Audio test screen (F-005)
     scr_test = make_screen();
@@ -1198,6 +1517,8 @@ void ui_next_screen(void)
     if (!lvgl_port_lock(200)) return;
     lv_display_trigger_activity(NULL);
     lv_obj_t *cur = lv_screen_active();
+    picker_close();
+    if (s_hub_title) lv_obj_set_style_text_color(s_hub_title, COL_ACCENT, 0);
     if (cur == scr_face || (scr_clock && cur == scr_clock) || (scr_hist && cur == scr_hist) ||
         (scr_oracle && cur == scr_oracle)) { // B-060: PLUS from Orakel opens the menu too
         // Settings from any app (D-035); leaving the clock or "Senaste svar" frees its screen
@@ -1215,6 +1536,7 @@ void ui_next_screen(void)
 void ui_show_face(void)
 {
     if (!lvgl_port_lock(200)) return;
+    picker_close();
     lv_obj_t *cur = lv_screen_active();
     if (cur != scr_face) {
         if (cur == scr_test) audiotest_stop();

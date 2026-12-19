@@ -350,6 +350,7 @@ void face_set_talk_level(int level) { s_talk_target = level; }
 void face_set_searching(bool on) { s_searching = on; }
 int face_get_style(void) { return s_style; }
 int face_style_count(void) { return NSTYLES; }
+uint32_t face_style_color(int style) { return STYLES[((style % NSTYLES) + NSTYLES) % NSTYLES].color; } // D-065 accent
 const char *face_style_name(int style) { return STYLES[style % NSTYLES].name; }
 
 void face_set_style(int style)

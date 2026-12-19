@@ -61,7 +61,7 @@ int audio_get_volume(void);
 int audio_level(const int16_t *buf, size_t samples); // 0..100
 void audio_beep(int freq, int ms);     // non-blocking
 typedef enum { EARCON_LISTEN, EARCON_GOT, EARCON_ERROR, EARCON_WIFI_OK, EARCON_WIFI_LOST, EARCON_TICK,
-               EARCON_SHAKE, EARCON_WARN, EARCON_COUNT } earcon_t;
+               EARCON_SHAKE, EARCON_WARN, EARCON_REMIND, EARCON_COUNT } earcon_t;
 void audio_earcon(earcon_t e);         // D-065: short motifs, non-blocking
 void audio_normalize(int16_t *buf, size_t samples);
 int audio_robot_get(void);              // F-030: 0 off, 1 light, 2 strong
@@ -82,6 +82,7 @@ void face_set_searching(bool on);     // F-033
 void face_set_style(int style);
 int face_get_style(void);
 int face_style_count(void);
+uint32_t face_style_color(int style); // D-065: the accent colour follows the face
 const char *face_style_name(int style);
 
 // ui.c
@@ -172,3 +173,15 @@ bool bricks_get(bricks_state_t *out, uint32_t *seq, int64_t *age_ms);
 void *bricks_view_create(void *scr);  // lv_obj_t *
 void bricks_view_update(const bricks_state_t *v);
 void bricks_view_forget(void);
+
+// reminders.c (F-053): reminders and timers kept on the device
+#define REMINDERS_MAX 8
+typedef struct { long long at; char text[64]; } reminder_t; // unix seconds, what to say
+void reminders_init(void);
+void reminders_add(long long at, const char *text);
+void reminders_remove(long long at, const char *text);
+void reminders_remove_index(int i);
+int reminders_get(reminder_t *out, int max);  // sorted by time
+char *reminders_header(void);                // base64 JSON for the Worker; caller frees
+bool reminders_due(reminder_t *out);         // pops one that is due
+void reminders_apply(const char *json);      // 'M' frame from the Worker
