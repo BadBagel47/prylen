@@ -168,6 +168,7 @@ bool bricks_token(char *out, size_t n);
 void bricks_link(char *out, size_t n);
 void bricks_pair(void);
 bool bricks_pairing(void);
+void bricks_status_text(char *out, size_t n); // F-014: a line for "Om prylen"
 const char *bricks_pair_message(void);
 bool bricks_get(bricks_state_t *out, uint32_t *seq, int64_t *age_ms);
 // bricks_ui.c (F-014)

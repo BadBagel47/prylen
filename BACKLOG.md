@@ -4,13 +4,14 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög) – klar 2026-12-19
 Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
 Trolig orsak (läst i koden, inte bekräftad på prylen): bricks_can_take_over i ui.c släpper bara fram matchen från ansiktet, Klockan och Orakel, inte från kopplingsskärmen med QR-koden, och skärmen säger inte att man ska trycka på Klar.
 Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-koden säger att matchen visas här när spelet startar.
 - Ägaren provar först: Klar på kopplingsskärmen, sedan ett nytt spel i 1 Player. Visas inget då finns ett annat fel också (anslutningen mellan servern och prylen).
 - Bekräftat 2026-12-19 (ägaren via Bricks-sessionen): från ansiktet eller Klocka visas spelet. Anslutningen fungerar; kvar är bara att matchen också tar över från kopplingsskärmen.
 - Fråga (Q31): ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning. Ägaren valde körningen utan att svara 2026-12-19; rekommendationen gäller tills vidare.
+- Klar 2026-12-19: spelet tar nu över även från kopplingsskärmen (inte från menyn), och texten under QR-koden säger "Skanna med mobilen. Spelet visas här när du spelar." Inte provat på hårdvaran än.
 
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
@@ -102,7 +103,7 @@ Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelse
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
 - Klar 2026-12-19: servern tar emot Claudes svar bit för bit och skickar varje färdig mening till uppläsning direkt; nästa mening hämtas medan den förra spelas. Prylen får känslan först, sedan text och ljud mening för mening. Äldre prylar får det gamla formatet. Provat med låtsade svar från Claude och ElevenLabs. Inte provad på hårdvaran än.
 
-### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP och status i menyn pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP väntar på INFRA
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
@@ -122,6 +123,7 @@ INFRA svarade 2026-12-19:
 - Kvar för ägaren: sätta repovariabeln SCREEN_FEED_URL i Bricks och koppla mobilen med QR-koden.
 - Provat på hårdvaran 2026-12-19 (ägaren via Bricks-sessionen): "Nu funkar det, Prylen visar spelet". Första försöket visade inget eftersom prylen stod kvar i menyn; spelet tar bara över skärmen från ansiktet, Klocka eller Orakel. Bricks har stängt sin del (F-083).
 - Kvar (förslag): INFRA:s zonregel blev inte av (Cloudflare tillåter bara en sådan regel per zon och ägaren valde att behålla "Leaked credential check", infras Q49 A). INFRA ber därför om en gräns per IP i Workern, t.ex. högst 20 anrop per 10 sekunder. Dessutom en rad under Om prylen som visar om Bricks är anslutet och när senaste spelläge kom.
+- Klart 2026-12-19: Om prylen visar en Bricks-rad (inte kopplad / av / ansluten eller inte, och hur gammalt senaste spelläget är). Servern har koden för gränsen per IP (högst 20 anrop per 10 sekunder ger 429 innan spelläget hanteras); den slås på när Cloudflares hastighetsbindning läggs in, och INFRA har fått frågan om bindningen och dess id. Provat med testanrop, inte på hårdvaran.
 
 ### B-060 – PLUS i Orakel-appen öppnar inte menyn (Medel)
 Hittat vid designgranskningen 2026-12-09 (kontrollerat i koden): PLUS från Orakel bygger om Orakel i stället för att öppna inställningarna.
@@ -474,13 +476,11 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: synliga fel först.
 
-- **A** – stark modell, medel nivå – Bricks: matchen direkt efter koppling, status i menyn och gräns per IP
-  - B-066 – Matchen tar över även från "Koppla Bricks", och skärmen säger vad som händer
-  - F-014 (rest) – Gräns per IP för Bricks-flödet (INFRA) och en Bricks-rad under Om prylen
-  - Fråga: ska matchen även ta över när menyn är öppen? Rekommendation: nej.
-- **B** – stark modell, medel nivå – Dela upp skärmkoden per skärm
+- **A** – stark modell, medel nivå – Dela upp skärmkoden per skärm
   - D-065 (punkt 14)
-- **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
+- **B** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- **C** – standardmodell, låg nivå – Slå på gränsen per IP – väntar på svar (INFRA: bindningen och dess id)
+  - F-014 (rest)
+- Väntar på provning på hårdvaran: B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)

@@ -28,7 +28,7 @@ static volatile int64_t s_last_us;
 static esp_websocket_client_handle_t s_ws;
 static char s_rx[1100];
 static int s_rx_n;
-static volatile bool s_pairing;
+static volatile bool s_pairing, s_connected;
 static char s_pair_msg[64];
 
 bool bricks_enabled(void) { return settings_get_int("bricks_on", 0) != 0; }
@@ -110,8 +110,8 @@ bool bricks_get(bricks_state_t *out, uint32_t *seq, int64_t *age_ms)
 static void ws_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     esp_websocket_event_data_t *d = data;
-    if (id == WEBSOCKET_EVENT_CONNECTED) ESP_LOGI(TAG, "connected");
-    else if (id == WEBSOCKET_EVENT_DISCONNECTED) ESP_LOGW(TAG, "disconnected");
+    if (id == WEBSOCKET_EVENT_CONNECTED) { ESP_LOGI(TAG, "connected"); s_connected = true; }
+    else if (id == WEBSOCKET_EVENT_DISCONNECTED || id == WEBSOCKET_EVENT_CLOSED) { ESP_LOGW(TAG, "disconnected"); s_connected = false; }
     else if (id == WEBSOCKET_EVENT_DATA && d->op_code == 0x1) {
         // text frames, possibly in pieces
         if (d->payload_offset == 0) s_rx_n = 0;
@@ -155,6 +155,7 @@ static void ws_start(void)
 
 static void ws_stop(void)
 {
+    s_connected = false;
     if (!s_ws) return;
     esp_websocket_client_stop(s_ws);
     esp_websocket_client_destroy(s_ws);
@@ -248,4 +249,19 @@ void bricks_start(void)
     s_mtx = xSemaphoreCreateMutex();
     s_ws_mtx = xSemaphoreCreateMutex();
     xTaskCreate(bricks_task, "bricks", 3072, NULL, 3, NULL);
+}
+
+// F-014: one line for "Om prylen", so the owner can see where the game feed stops
+void bricks_status_text(char *out, size_t n)
+{
+    char tok[TOKEN_LEN + 1];
+    if (!bricks_token(tok, sizeof(tok))) { snprintf(out, n, "Bricks: inte kopplad"); return; }
+    if (!bricks_enabled()) { snprintf(out, n, "Bricks: av"); return; }
+    int len = snprintf(out, n, "Bricks: %s", s_connected ? "ansluten" : "inte ansluten just nu");
+    if (s_seq && len < (int)n) {
+        int64_t min = (esp_timer_get_time() - s_last_us) / 60000000LL;
+        if (min < 1) snprintf(out + len, n - len, ", spelläge nyss");
+        else if (min < 120) snprintf(out + len, n - len, ", spelläge för %d min sedan", (int)min);
+        else snprintf(out + len, n - len, ", spelläge för %d h sedan", (int)(min / 60));
+    } else if (len < (int)n) snprintf(out + len, n - len, ", inget spelläge än");
 }

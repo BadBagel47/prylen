@@ -621,7 +621,7 @@ static void bpair_update(void)
     if (link[0] && !bricks_pairing() && !msg) {
         if (!s_bpair_shown) { lv_qrcode_update(bpair_qr, link, strlen(link)); s_bpair_shown = true; }
         lv_obj_remove_flag(bpair_qr, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(bpair_lbl, "Skanna med mobilen där du spelar Bricks");
+        lv_label_set_text(bpair_lbl, "Skanna med mobilen. Spelet visas här när du spelar.");
     } else {
         lv_obj_add_flag(bpair_qr, LV_OBJ_FLAG_HIDDEN);
         lv_label_set_text(bpair_lbl, msg ? msg : "Kopplar…");
@@ -838,7 +838,9 @@ static bool bricks_can_take_over(void)
 {
     lv_obj_t *cur = lv_screen_active();
     if (voice_busy() || s_temp_face) return false;
-    return cur == scr_face || (scr_clock && cur == scr_clock) || (scr_oracle && cur == scr_oracle);
+    // B-066: also from the pairing screen, where the owner waits for the game (not from the menu, Q31)
+    return cur == scr_face || (scr_clock && cur == scr_clock) || (scr_oracle && cur == scr_oracle) ||
+           (scr_bpair && cur == scr_bpair);
 }
 
 static void bricks_ui_tick(uint32_t now)
@@ -1356,13 +1358,15 @@ static void refresh_cb(lv_timer_t *t)
         } else {
             snprintf(restart_text, sizeof(restart_text), "%s", restart_reason());
         }
+        char bricks_text[90]; // F-014: where the game feed stops, if it does
+        bricks_status_text(bricks_text, sizeof(bricks_text));
         char fps_text[80]; // D-065: measured while the face was last shown
         if (s_fps) snprintf(fps_text, sizeof(fps_text), "Ansiktet: %u bilder/s, %u ms per bild", (unsigned)s_fps, (unsigned)s_frame_ms);
         else snprintf(fps_text, sizeof(fps_text), "Ansiktet: bildfrekvensen mäts när ansiktet visas");
-        static char info[1000];
+        static char info[1100];
         snprintf(info, sizeof(info),
                  "Version: %s\nWifi: %s (%s), %d sparade\nIP: %s\nServer: %s\n%s\n%s\n"
-                 "Minne: %u kB ledigt, största bit %u kB\n%s\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
+                 "Minne: %u kB ledigt, största bit %u kB\n%s\n%s\nSenaste omstart: %s\nOväntade omstarter: %d%s%s",
                  app_version(), ssid,
                  wifi_get_state() == WIFI_ST_CONNECTED ? "ansluten" :
                  wifi_get_state() == WIFI_ST_CONNECTING ? "letar" : "saknas",
@@ -1370,7 +1374,7 @@ static void refresh_cb(lv_timer_t *t)
                  batt, quota,
                  (unsigned)(esp_get_free_heap_size() / 1024),
                  (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024),
-                 fps_text, restart_text, restart_unexpected_count(),
+                 fps_text, bricks_text, restart_text, restart_unexpected_count(),
                  restart_unexpected_info()[0] ? "\nSenaste oväntade: " : "", restart_unexpected_info());
         lv_label_set_text(lbl_info, info);
     }

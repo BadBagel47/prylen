@@ -38,6 +38,7 @@ export interface Env {
   LANGUAGE: string;
   AI?: Ai;              // Workers AI (F-054), approved by INFRA 2026-12-04
   SCREENS?: DurableObjectNamespace<ScreenFeed>; // Bricks on Prylen (F-014)
+  FEED_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> }; // F-014: per-IP limit on /feed (rate-limit binding)
 }
 
 const MAX_AUDIO_BYTES = 32000 * 30; // 30 s
@@ -800,6 +801,11 @@ async function handleScreen(request: Request, env: Env, url: URL): Promise<Respo
     // From Bricks in a browser: no device key, only a registered token
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
     if (request.method !== "POST") return new Response(null, { status: 405, headers: corsHeaders() });
+    // F-014: at most about 20 requests per 10 s from one address (INFRA, infra Q49 A), checked
+    // before the Durable Object so that floods with made-up tokens cost little
+    const ip = request.headers.get("CF-Connecting-IP") ?? "";
+    if (env.FEED_LIMIT && ip && !(await env.FEED_LIMIT.limit({ key: ip })).success)
+      return new Response(null, { status: 429, headers: corsHeaders() });
     const token = decodeURIComponent(url.pathname.slice(6));
     if (!TOKEN_RE.test(token)) return new Response(null, { status: 404, headers: corsHeaders() });
     const len = Number(request.headers.get("Content-Length") ?? "0");
