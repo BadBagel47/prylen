@@ -25,7 +25,7 @@ Technical notes:
 4. Later: local wake word (WakeNet9s).
 5. Assistant with an animated face showing emotions, simple, in the spirit of EVE from WALL-E (must be an original design, see D-016).
 
-Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held piece from Bricks in 1 Player (F-014).
+Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013). Bricks on Prylen (F-014) is now a proposal with a plan.
 
 ## Way of working
 - The user does not code. The user tests on the hardware and describes or photographs what is shown. Every run that changes firmware ends with a short test script for the user: what to click, what should be seen.
@@ -79,6 +79,7 @@ Later ideas: ESP-Mosaico (ESP32-S31) in its own folder (F-013); show next/held p
 None.
 
 ## Latest entries
+- 2026-12-19: The Bricks session (session_019KYzrAhZhPUsFoNjgC2bJ8) reported Bricks' side of F-014 done (Bricks F-083, ADR 0013: generic external-screen feed, off until the owner sets SCREEN_FEED_URL). F-014 is back under Öppna with a receiver plan (Durable Object per token, hibernating WebSocket to the device). Replied to the Bricks session; waiting on the owner's go and an INFRA question about the Durable Object binding.
 - 2026-12-10: Sent INFRA a status line for the owner's project overview (Q30): 0.1.27 published; waiting on the owner for the next run choice, a hardware test of the sound faces and Orakel, and a voice-lab pick.
 - 2026-12-09: INFRA asked (for the owner) whether this session needs direct access to prylen.trythis.one past the Sweden block. Answered no: the Site status workflow covers publish checks, and /talk and /say need the device key, which this session does not hold.
 - 2026-12-06: F-059 particle sphere face (SOUND_SPHERE in face_sound.c, 200 Fibonacci points). Not yet tried on the hardware.
