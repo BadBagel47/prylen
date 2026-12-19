@@ -4,12 +4,12 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-072 – "Claude svarade inte (fel 400)" ofta (Hög)
+### B-072 – "Claude svarade inte (fel 400)" ofta (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägaren 2026-12-19: "Sedan dess får jag väldigt många Claude svarade inte (fel 400)" (efter första påminnelsen, B-071).
 Orsak (läst i koden, stämmer med Anthropics dokumentation för Claude Opus 5.5): när ett svar behöver en andra omgång (Claude använder ett verktyg, till exempel påminnelser, eller pausar en webbsökning) bygger servern om systemtexten. Den innehåller klockslaget och påminnelselistan, som kan ha ändrats. Claude Opus 5.5 binder sitt tänkande till exakt den systemtext som gällde, och en ändrad systemtext mitt i ett svar ger fel 400 ("thinking-blocket hör till ett annat samtal"). Samma ombyggnad är orsaken till B-071.
 Förslag: systemtexten byggs en gång per fråga och används oförändrad i alla omgångar; verktygets svar säger tydligt att den nya påminnelsen nu finns; om ett sådant 400-fel ändå kommer försöker servern en gång till utan de gamla tankeblocken; felets text loggas så att det syns vad som hände. Test med påhittade Claude-svar.
 
-### B-071 – Ny påminnelse tas bort som "dubblett" (Hög)
+### B-071 – Ny påminnelse tas bort som "dubblett" (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägaren 2026-12-19: "Jag provade att lägga till en påminnelse för första gången. Då sa prylen att det redan fanns en påminnelse den tiden och att den tog bort dubbletten."
 Orsak (läst i koden): när Claude har satt påminnelsen frågar servern Claude igen med verktygets svar, men bygger då om systemtexten med listan där den nya påminnelsen redan finns. Claude tror då att den fanns sedan tidigare, kallar den en dubblett och tar bort den. Påminnelsen är alltså troligen borta på prylen.
 Förslag: systemtexten byggs en gång per samtal (listan som den var när frågan ställdes), och verktygets svar säger tydligt att den nya påminnelsen nu finns. Ett test med ett påhittat Claude-svar som visar att inget tas bort.
