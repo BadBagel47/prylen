@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-069 – Robotrösten (vocodern) är svår att förstå i prylen (Hög)
+### B-069 – Robotrösten (vocodern) är svår att förstå i prylen (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägaren 2026-12-19, efter 0.1.37: "Det är väldigt svårt att förstå vad den säger. Provet på webbsidan var betydligt tydligare."
 Utredning 2026-12-19: mätt med ett standardmått för taltydlighet (STOI, 0–1) räknar prylens vocoder lika som provet C (0,70 mot 0,71), även med en simulerad liten högtalare. Skillnaden ligger troligen i prylen: (1) mycket av vocoderns energi ligger i djupa toner (110 Hz och övertoner) som den lilla högtalaren inte kan spela och som kan få den att förvränga; (2) ljudnivån in i effekten kan vara högre än i provet, så att toppar trycks ihop; (3) processorn kanske inte hinner (beräknat cirka en femtedel, inte mätt).
 Förslag: band 200–7 000 Hz (16 band, lättare för processorn), snabbare följsamhet (100 Hz), brus i stället för surr i banden över 2,5 kHz (s, f, t), automatisk nivå i stället för fast förstärkning, och en rad i Om prylen som visar hur mycket av processorn robotrösten tar. Mätt: 0,76 (C3). Med en fjärdedel av den vanliga rösten under: 0,89 (C4). Prov C3 och C4 ligger på röstsidan.
