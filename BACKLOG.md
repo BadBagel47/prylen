@@ -4,7 +4,7 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2, 3, 4, 5, 7 och 9 klara 2026-12-19; resten förslag
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1, 2, 3, 4, 5, 7 och 9 klara 2026-12-19; punkt 8, 10 och 11 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL; resten förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
