@@ -4,13 +4,13 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög)
+### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
 Trolig orsak (läst i koden, inte bekräftad på prylen): bricks_can_take_over i ui.c släpper bara fram matchen från ansiktet, Klockan och Orakel, inte från kopplingsskärmen med QR-koden, och skärmen säger inte att man ska trycka på Klar.
 Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-koden säger att matchen visas här när spelet startar.
 - Ägaren provar först: Klar på kopplingsskärmen, sedan ett nytt spel i 1 Player. Visas inget då finns ett annat fel också (anslutningen mellan servern och prylen).
 - Bekräftat 2026-12-19 (ägaren via Bricks-sessionen): från ansiktet eller Klocka visas spelet. Anslutningen fungerar; kvar är bara att matchen också tar över från kopplingsskärmen.
-- Fråga: ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning.
+- Fråga (Q31): ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning. Ägaren valde körningen utan att svara 2026-12-19; rekommendationen gäller tills vidare.
 
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
@@ -102,7 +102,7 @@ Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelse
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
 - Klar 2026-12-19: servern tar emot Claudes svar bit för bit och skickar varje färdig mening till uppläsning direkt; nästa mening hämtas medan den förra spelas. Prylen får känslan först, sedan text och ljud mening för mening. Äldre prylar får det gamla formatet. Provat med låtsade svar från Claude och ElevenLabs. Inte provad på hårdvaran än.
 
-### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP kvar
+### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP och status i menyn pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
