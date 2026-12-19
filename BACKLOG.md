@@ -4,6 +4,13 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### F-068 – Bricks-skärmen: färger, luft och långa poäng (Medel)
+Bricks-sessionen 2026-12-19 (med ägarens ja, efter ägarens foto av 1 Player-skärmen):
+1. Färger: bitarna på prylen har en enda färg, medan spelet använder spelarens färgval (Retro, Tones eller Vivid; Retro och Tones byter med nivån). Bricks skickar nu (Bricks 6c09b91) ett valfritt fält "colors" med varje bits färger: {"T": {"fill": "#F4F1EA", "ring": "#3C7BF0"}, "J": {"fill": "#3C7BF0"}, …}; "ring" bara där spelet ritar en ljus bit med färgad kant (Retro: T, O och I). I match får spelarna ett valfritt "color" (#RRGGBB). Formatet är fortfarande v1 och under 1 kB; äldre lägen utan fälten ska se ut som i dag.
+2. Luft: på 1 Player-skärmen ligger den stora poängen för tätt mot bitarna ovanför (ägaren: "Poängen ligger lite väl tajt mot objekten ovan").
+3. Långa poäng: sex siffror eller fler hoppar direkt från den stora klocksiffran till 22 px; en mellanstorlek för sex och sju siffror och tunt mellanrum som tusentalsavgränsare ("12 480", som i spelet). I match kan ett långt namn och en lång poäng krocka; namnet kortas eller poängen krymps.
+Förslag: allt tre på prylen (bricks_ui.c och bricks.c), provas i simulatorn med Bricks exempeldata.
+
 ### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög) – klar 2026-12-19
 Ägaren 2026-12-19: "Skärmen slocknar automatiskt när prylen är inkopplad. När denna app visar ett pågående spel så ska prylen inte somna. Den får somna efter normal tid om man pausar spelet."
 Orsak (läst i koden): dämpningen räknar bara tryck på prylen; spellägen från Bricks räknas inte som aktivitet, så skärmen dämpas efter en minut och släcks efter tre.
@@ -110,7 +117,7 @@ Förslag: Claude får ett verktyg för påminnelser. Servern skickar påminnelse
 Förslag: servern tar emot Claudes svar bit för bit, skickar varje färdig mening till ElevenLabs direkt och strömmar ljudet vidare till prylen medan resten skrivs. Känslan (den inledande taggen) kommer först, så ögonen hinner ändras. Texten för skärmen och "Senaste svar" skickas med i samma ström i stället för i rubrikerna, vilket kräver ett nytt format mellan server och pryl (den gamla vägen behålls tills prylen är uppdaterad). Inga nya tjänster eller Cloudflare-inställningar, så inget behöver gå via INFRA. Väntan före första ordet bör minska märkbart, mest vid långa svar och sökningar.
 - Klar 2026-12-19: servern tar emot Claudes svar bit för bit och skickar varje färdig mening till uppläsning direkt; nästa mening hämtas medan den förra spelas. Prylen får känslan först, sedan text och ljud mening för mening. Äldre prylar får det gamla formatet. Provat med låtsade svar från Claude och ElevenLabs. Inte provad på hårdvaran än.
 
-### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP väntar på INFRA
+### F-014 – Bricks på prylen (Medel) – fungerar (ägaren 2026-12-19); gräns per IP: INFRA godkände bindningen 2026-12-19 (namespace_id "1001"), ska slås på
 Ursprunglig idé: visa nästa och hållen bit från Bricks i 1 Player. Bricks-sessionen meddelade 2026-12-19 (med ägarens ja i den sessionen) att Bricks del är klar: Bricks F-083, ADR 0013. Bricks har bara ett allmänt "extern skärm"-flöde och nämner aldrig prylen; allt prylspecifikt ligger här. Avstängt på bricks.trythis.one tills ägaren sätter repovariabeln SCREEN_FEED_URL = https://prylen.trythis.one i Bricks-repot.
 Bricks sida: parning genom att mobilen öppnar https://bricks.trythis.one/#screen=<token> (16–128 tecken A–Z a–z 0–9 _ -). Under spel skickar Bricks JSON till <SCREEN_FEED_URL>/feed/<token> (CORS från https://bricks.trythis.one, ingen inloggning): vid ändring högst var 250:e ms, livstecken var 30:e sekund, slutresultatet direkt och "left" när spelaren lämnar. Format v1: solo {kind, status, score, level, lines, next[3], hold} och match {mode battle/score-duel, players[{name, score, height, out, me}], winner}; status countdown/playing/paused/over/left.
 Ägarens beslut i Bricks-sessionen: Q1 prylen visar parningslänken som QR-kod, med en lång slumpad nyckel som prylen gör och registrerar hos sin server med prylnyckeln. Layouter: 1 Player = alternativ A (Hold, tre nästa bitar, poäng, nivå, rader); 2 Players = alternativ C (namn, stora poäng, stapel för varje stapels höjd, läge, sedan resultatskärm). Q2 prylen byter själv till Bricks-skärmen när ett pågående spel kommer in, och tillbaka en stund efter "over"/"left" eller när meddelandena slutar.
@@ -483,8 +490,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: synliga fel först.
 
-- **A** – standardmodell, låg nivå – Slå på gränsen per IP – väntar på svar (INFRA: bindningen och dess id)
-  - F-014 (rest)
+- **A** – stark modell, medel nivå – Bricks-skärmen: spelets färger, mer luft och långa poäng
+  - F-068
+  - F-014 (rest) – slå på gränsen per IP (INFRA godkände bindningen 2026-12-19, id "1001")
 - **B** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
 - Väntar på provning på hårdvaran: B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
