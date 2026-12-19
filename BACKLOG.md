@@ -4,6 +4,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög)
+Ägaren 2026-12-19: "Skärmen slocknar automatiskt när prylen är inkopplad. När denna app visar ett pågående spel så ska prylen inte somna. Den får somna efter normal tid om man pausar spelet."
+Orsak (läst i koden): dämpningen räknar bara tryck på prylen; spellägen från Bricks räknas inte som aktivitet, så skärmen dämpas efter en minut och släcks efter tre.
+Förslag: varje spelläge med status nedräkning eller spelar räknas som aktivitet (väcker också skärmen om den är släckt). Pausat, slut eller lämnat räknas inte, så då dämpas och släcks skärmen efter vanlig tid räknat från senaste spelläget.
+
 ### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög) – klar 2026-12-19
 Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
 Trolig orsak (läst i koden, inte bekräftad på prylen): bricks_can_take_over i ui.c släpper bara fram matchen från ansiktet, Klockan och Orakel, inte från kopplingsskärmen med QR-koden, och skärmen säger inte att man ska trycka på Klar.
@@ -476,11 +481,13 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: synliga fel först.
 
-- **A** – stark modell, medel nivå – Dela upp skärmkoden per skärm
+- **A** – standardmodell, låg nivå – Skärmen håller sig vaken under ett pågående Bricks-spel
+  - B-067
+- **B** – stark modell, medel nivå – Dela upp skärmkoden per skärm
   - D-065 (punkt 14)
-- **B** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
-  - F-055
 - **C** – standardmodell, låg nivå – Slå på gränsen per IP – väntar på svar (INFRA: bindningen och dess id)
   - F-014 (rest)
+- **D** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
+  - F-055
 - Väntar på provning på hårdvaran: B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
