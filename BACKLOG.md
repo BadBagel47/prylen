@@ -4,6 +4,13 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
+### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög)
+Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
+Trolig orsak (läst i koden, inte bekräftad på prylen): bricks_can_take_over i ui.c släpper bara fram matchen från ansiktet, Klockan och Orakel, inte från kopplingsskärmen med QR-koden, och skärmen säger inte att man ska trycka på Klar.
+Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-koden säger att matchen visas här när spelet startar.
+- Ägaren provar först: Klar på kopplingsskärmen, sedan ett nytt spel i 1 Player. Visas inget då finns ett annat fel också (anslutningen mellan servern och prylen).
+- Fråga: ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning.
+
 ### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 förslag
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
@@ -462,11 +469,14 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 ## Proposed runs
 
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
-Prioriterat för: det som märks mest i varje samtal först.
+Prioriterat för: synliga fel först.
 
-- **A** – stark modell, medel nivå – Dela upp skärmkoden per skärm
+- **A** – standardmodell, medel nivå – Matchen visas direkt efter koppling
+  - B-066 – Matchen tar över även från "Koppla Bricks", och skärmen säger vad som händer
+  - Fråga: ska matchen även ta över när menyn är öppen? Rekommendation: nej.
+- **B** – stark modell, medel nivå – Dela upp skärmkoden per skärm
   - D-065 (punkt 14)
-- **B** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
+- **C** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
 - Väntar på provning på hårdvaran: D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, F-014, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
