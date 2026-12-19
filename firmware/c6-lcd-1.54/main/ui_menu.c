@@ -363,8 +363,7 @@ void update_toggle_labels(void)
 {
     if (lbl_text_btn) lv_label_set_text(lbl_text_btn, s_text_on ? "Text: visas" : "Text: dold");
     if (lbl_rot_btn) lv_label_set_text(lbl_rot_btn, orient_get_auto() ? "Vrid skärmen: på" : "Vrid skärmen: av");
-    static const char *robot[] = {"Robotfilter: av", "Robotfilter: lätt", "Robotfilter: stark"};
-    if (lbl_robot_btn) lv_label_set_text(lbl_robot_btn, robot[audio_robot_get()]);
+    if (lbl_robot_btn) lv_label_set_text(lbl_robot_btn, audio_robot_get() ? "Robotröst: på" : "Robotröst: av"); // F-055
     static const char *voices[] = {"Röst: manlig 1", "Röst: manlig 2", "Röst: kvinnlig"};
     if (lbl_voice_btn) lv_label_set_text(lbl_voice_btn, voices[voice_get_choice() % 3]);
     if (lbl_web_btn) lv_label_set_text(lbl_web_btn, voice_get_web_search() ? "Webbsökning: på" : "Webbsökning: av");

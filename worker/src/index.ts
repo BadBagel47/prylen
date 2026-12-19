@@ -165,7 +165,7 @@ const DEVICE_GUIDE = [
   "Knappen PLUS öppnar menyn. Mittenknappen är strömknappen: håll in för att stänga av, tryck för att slå på.",
   "Svep åt vänster eller höger byter app: Assistent (du), Klocka och Orakel. I Orakel skakar man dig för att få ett ja eller nej-svar.",
   "Svep uppåt på ansiktet visar de senaste svaren. Svep nedåt öppnar Snabbval med volym, ljusstyrka och text av eller på. Ett tryck på ansiktet slår av eller på texten.",
-  "Menyn har avsnitten Ljud (volym, ljudtest), Röst och samtal (röst, robotfilter, webbsökning), Ansikte och text (välj ansikte, text), Skärm (ljusstyrka, dämpad ljusstyrka, vrid skärmen), Appar, Wifi (Lägg till wifi visar en QR-kod att skanna med mobilen, Sparade wifi) och Om prylen (version, batteri, sök uppdatering, introduktionen).",
+  "Menyn har avsnitten Ljud (volym, ljudtest), Röst och samtal (röst, robotröst av eller på, webbsökning), Ansikte och text (välj ansikte, text), Skärm (ljusstyrka, dämpad ljusstyrka, vrid skärmen), Appar, Wifi (Lägg till wifi visar en QR-kod att skanna med mobilen, Sparade wifi) och Om prylen (version, batteri, sök uppdatering, introduktionen).",
   "Du kan sätta påminnelser och timrar när någon ber om det. Skärmen dämpas efter en minut och släcks efter tre; ett tryck väcker den. Du uppdaterar dig själv över nätet.",
   "Beskriv bara sådant som står här; vet du inte hur något görs, säg det hellre än att gissa.",
 ].join(" ");

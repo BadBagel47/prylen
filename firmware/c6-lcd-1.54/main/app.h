@@ -64,7 +64,7 @@ typedef enum { EARCON_LISTEN, EARCON_GOT, EARCON_ERROR, EARCON_WIFI_OK, EARCON_W
                EARCON_SHAKE, EARCON_WARN, EARCON_REMIND, EARCON_COUNT } earcon_t;
 void audio_earcon(earcon_t e);         // D-065: short motifs, non-blocking
 void audio_normalize(int16_t *buf, size_t samples);
-int audio_robot_get(void);              // F-030: 0 off, 1 light, 2 strong
+int audio_robot_get(void);              // F-055: 0 off, 1 on (vocoder)
 void audio_robot_set(int level);
 void audio_robot_reset(void);
 void audio_robot_process(int16_t *buf, size_t samples);
