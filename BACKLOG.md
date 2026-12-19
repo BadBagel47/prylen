@@ -4,10 +4,11 @@ IDs: B- bug, F- feature, D- planning/design. Priority: Hög, Medel, Låg.
 
 ## Öppna
 
-### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög) – pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### B-067 – Skärmen slocknar mitt i ett Bricks-spel (Hög) – klar 2026-12-19
 Ägaren 2026-12-19: "Skärmen slocknar automatiskt när prylen är inkopplad. När denna app visar ett pågående spel så ska prylen inte somna. Den får somna efter normal tid om man pausar spelet."
 Orsak (läst i koden): dämpningen räknar bara tryck på prylen; spellägen från Bricks räknas inte som aktivitet, så skärmen dämpas efter en minut och släcks efter tre.
 Förslag: varje spelläge med status nedräkning eller spelar räknas som aktivitet (väcker också skärmen om den är släckt). Pausat, slut eller lämnat räknas inte, så då dämpas och släcks skärmen efter vanlig tid räknat från senaste spelläget.
+- Klar 2026-12-19: varje spelläge med nedräkning eller pågående spel räknas som aktivitet medan Bricks-skärmen visas (väcker också en släckt skärm). Inte provat på hårdvaran än.
 
 ### B-066 – Matchen visas inte medan "Koppla Bricks" är öppen (Hög) – klar 2026-12-19
 Ägaren 2026-12-19: "Jag trodde att bricks-kopplingen skulle ligga på skärmen. Har inte provat något annat." Bricks visade "Last summary: delivered", men prylen visade inget.
@@ -18,7 +19,7 @@ Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-kod
 - Fråga (Q31): ska matchen även ta över när den vanliga menyn är öppen? Rekommendation: nej, så att den inte avbryter mitt i en inställning. Ägaren valde körningen utan att svara 2026-12-19; rekommendationen gäller tills vidare.
 - Klar 2026-12-19: spelet tar nu över även från kopplingsskärmen (inte från menyn), och texten under QR-koden säger "Skanna med mobilen. Spelet visas här när du spelar." Inte provat på hårdvaran än.
 
-### D-065 – Designlyft: göra prylen "top tier" (Medel) – punkt 1–13 klara 2026-12-19; punkt 14 pågår 2026-12-19, session 019KYzrCMj9JxDHRuseV9aPL
+### D-065 – Designlyft: göra prylen "top tier" (Medel) – alla punkter klara 2026-12-19
 Ägarens fråga 2026-12-09. Oberoende granskning (Fable) plus egen bedömning, rangordnade efter effekt mot insats:
 1. Väntan ska kännas levande: strömmande svar (F-052), ett mjukt "uppfattat"-ljud när knappen släpps, BOOT ska kunna avbryta medan prylen tänker, fel ska visas direkt (inte först när knappen släpps), och återanvänd anslutningen så att varje samtal inte börjar med en ny krypterad uppkoppling.
 2. Tydligare lyssna och tänka i ögonansiktena: idag blir ögonen bara lite större när prylen lyssnar och stirrar stilla när den tänker. Förslag: en nivåring eller stapel under ögonen när den lyssnar och en tänkande rörelse.
@@ -40,6 +41,7 @@ Förslag: matchen tar över även från "Koppla Bricks", och texten under QR-kod
 - Klart 2026-12-19 (punkt 4, 5): svarstexten är en undertext på högst tre rader längst ned, på en mörk halvgenomskinlig platta så att den syns över ljudansiktena; svar i ljus text, fel och varningar i gult, tipset "Håll in BOOT och prata" dämpat utan platta. Långa svar rullar en rad i taget i takt med uppläsningen; hela svaret finns under Senaste svar. Ansiktet flyttas inte upp (plattan ligger över nederkanten i stället). Förinspelade röstrader: Orakelns 20 svar och fem systemrader (servern nås inte, ingen wifi, håll in knappen, batteriet snart slut, batteriet tomt) läses in en gång med vald röst när prylen är ledig och sparas i flashminnet; de spelas sedan direkt och utan wifi. Byts röst läses de in på nytt. Nedladdningen viker undan direkt för ett samtal (en krypterad anslutning åt gången). Inte provat på hårdvaran än.
 - Klart 2026-12-19 (punkt 8, 10, 11): ögonen rör sig med en fjäder (litet överslag i stället för att krypa till stopp), gör små ögonrörelser när blicken vilar och blinkar ibland två gånger. Ljusstyrkan tonar: snabbt upp vid väckning, mjukt ned vid dämpning. Introduktion i fyra steg (BOOT, svep åt sidan, svep upp och ned, PLUS) visas en gång av sig själv när wifi fungerar, och kan visas igen under Om prylen. Ansiktena ritar inget när skärmen är släckt, ljudansiktena räknar med en snabb sinustabell i stället för långsam matte, och Om prylen visar ansiktets bildfrekvens och ritningstid per bild. Inte provat på hårdvaran än; hastighetsvinsten är inte mätt på prylen.
 - Klart 2026-12-19 (punkt 6, 12, 13): Claude får en beskrivning av prylen (knappar, svep, appar, menyns avsnitt, påminnelser, skärmens dämpning) och några exempelsvar som visar att de flesta svar är raka och ironin bara kommer ibland. Installationssidan har en bild på prylen, en checklista med bockar för fem steg (säkerhetskopia, installera, wifi, server och nyckel, prova prylen), en ordlista för de engelska rutorna (själva rutorna kommer från ett färdigt verktyg och går inte att översätta), begripligare felmeddelanden och ett sista steg där prylen själv kontrollerar att den når servern och att nyckeln stämmer (kostar inget). Mobilsidan för wifi kan visa lösenordet och visar resultatet av anslutningen av sig själv. Inte provat på hårdvaran än.
+- Klart 2026-12-19 (punkt 14): skärmkoden är uppdelad i en fil per skärm (klocka, Orakel, senaste svar, wifi, Bricks, introduktion, meny) plus en gemensam stilfil och en kärna; koden är rad för rad oförändrad, bara flyttad. Inget ska märkas på prylen.
 ### F-055 – Robotröst med riktiga effekter (Medel) – steg 1 klart, väntar på ägarens val
 Ägaren 2026-12-04: vill ha en röst med mer effekter, som robot eller liknande. Robotfiltret vi byggde (F-030) är inte på den nivån. Tidigare försök att designa en robotröst direkt i ElevenLabs gav mänskliga röster (F-029).
 Förslag: ett "röstlabb" i två steg. (1) Samma mening läses upp med prylens röst och bearbetas på datorn med flera effekter: vocoder (stämman spelas av en syntetisk ton, som klassiska robotar), ringmodulator (metalliskt, burkigt), plattad tonhöjd med metallisk klang (kall dator), bitkross (gammal dator), samt nuvarande filter som jämförelse. Ägaren lyssnar på en sida och väljer. (2) Den valda effekten byggs in i prylen. Effekten körs på prylen, eftersom Cloudflares gratisplan bara ger 10 ms processortid per anrop. Prylens chip saknar flyttalsenhet, så effekten skrivs med heltalsräkning; en vocoder med cirka 16 band bör rymmas.
@@ -481,13 +483,9 @@ Röstinspelningar skickas till Cloudflare, taltjänsten och Anthropic. Privat br
 Ögonblicksbild 2026-12-19 – bygg alltid ett eget förslag från backloggen.
 Prioriterat för: synliga fel först.
 
-- **A** – standardmodell, låg nivå – Skärmen håller sig vaken under ett pågående Bricks-spel
-  - B-067
-- **B** – stark modell, medel nivå – Dela upp skärmkoden per skärm
-  - D-065 (punkt 14)
-- **C** – standardmodell, låg nivå – Slå på gränsen per IP – väntar på svar (INFRA: bindningen och dess id)
+- **A** – standardmodell, låg nivå – Slå på gränsen per IP – väntar på svar (INFRA: bindningen och dess id)
   - F-014 (rest)
-- **D** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
+- **B** – stark modell, hög nivå – Robotröst med riktiga effekter – väntar på svar (ägarens val i röstlabbet)
   - F-055
-- Väntar på provning på hårdvaran: B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
+- Väntar på provning på hårdvaran: B-067, B-066, D-065 (6, 12, 13), D-065 (8, 10, 11), D-065 (4, 5), F-053, D-065 (3, 9), F-052, D-065 (1, 2, 7), B-060–B-064, F-059, F-058, F-056, F-057, F-054, B-050, B-051.
 - Parkerat: F-036 (timer), F-032 (Claude-sessioner på prylen), D-017 (EU-väg), F-010 (väckningsord), F-011 (Hue), F-013 (ESP-Mosaico), F-018 (ljudeffekter och musik)
